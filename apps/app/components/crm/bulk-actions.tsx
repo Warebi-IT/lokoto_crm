@@ -26,6 +26,7 @@ import {
 import { Spinner } from "@crm/ui/components/spinner";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 
 export type BulkResult = {
 	requested: number;
@@ -39,15 +40,17 @@ export function reportBulk(
 	done: (count: number) => string,
 ): void {
 	if (result.succeeded === 0) {
-		toast.error(result.message ?? "Nothing changed.");
+		toast.error(result.message ?? t.common.aucunChangement);
 		return;
 	}
 
 	if (result.failed > 0) {
 		toast.error(
-			`${done(result.succeeded)} ${result.failed} ${
-				result.failed === 1 ? "was" : "were"
-			} left alone${result.message ? ` — ${result.message}` : "."}`,
+			t.common.partialResult(
+				done(result.succeeded),
+				result.failed,
+				result.message,
+			),
 		);
 		return;
 	}
@@ -67,7 +70,7 @@ export function BulkActionsMenu({
 			<DropdownMenuTrigger asChild>
 				<Button variant="outline" size="sm" disabled={pending}>
 					{pending ? <Spinner /> : null}
-					Actions
+					{t.common.actions}
 					<ChevronDown data-icon="inline-end" className="opacity-60" />
 				</Button>
 			</DropdownMenuTrigger>
@@ -89,7 +92,9 @@ export function BulkOwnerMenu({
 }) {
 	return (
 		<DropdownMenuSub>
-			<DropdownMenuSubTrigger>Assign owner</DropdownMenuSubTrigger>
+			<DropdownMenuSubTrigger>
+				{t.common.attribuerUnResponsable}
+			</DropdownMenuSubTrigger>
 			<DropdownMenuSubContent className="max-h-72 overflow-y-auto">
 				<DropdownMenuGroup>
 					{unassignedLabel && (
@@ -98,7 +103,9 @@ export function BulkOwnerMenu({
 						</DropdownMenuItem>
 					)}
 					{users.length === 0 ? (
-						<DropdownMenuLabel>Nobody else works here yet.</DropdownMenuLabel>
+						<DropdownMenuLabel>
+							{t.common.personneDAutreNeTravailleEncore}
+						</DropdownMenuLabel>
 					) : (
 						users.map((user) => (
 							<DropdownMenuItem
@@ -137,9 +144,9 @@ export function BulkDeleteDialog({
 				</AlertDialogHeader>
 
 				<AlertDialogFooter>
-					<AlertDialogCancel>Annuler</AlertDialogCancel>
+					<AlertDialogCancel>{t.common.annuler}</AlertDialogCancel>
 					<AlertDialogAction variant="destructive" onClick={onConfirm}>
-						Delete
+						{t.common.supprimer}
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

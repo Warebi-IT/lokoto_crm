@@ -8,10 +8,11 @@ import { Button } from "@crm/ui/components/button";
 import { Spinner } from "@crm/ui/components/spinner";
 import { useState } from "react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 
 const PROVIDERS = {
-	google: { label: "Continue with Google", Logo: GoogleLogo },
-	microsoft: { label: "Continue with Microsoft", Logo: MicrosoftLogo },
+	google: { label: t.auth.continuerAvecGoogle, Logo: GoogleLogo },
+	microsoft: { label: t.auth.continuerAvecMicrosoft, Logo: MicrosoftLogo },
 } as const satisfies Record<MailboxProviderId, unknown>;
 
 export function SocialSignIn({ provider }: { provider: MailboxProviderId }) {
@@ -21,7 +22,7 @@ export function SocialSignIn({ provider }: { provider: MailboxProviderId }) {
 
 	function fail(message?: string) {
 		setPending(false);
-		toast.error(message ?? "Could not reach the sign-in service.");
+		toast.error(message ?? t.auth.impossibleDeJoindreLeServiceDe);
 	}
 
 	async function handleClick() {

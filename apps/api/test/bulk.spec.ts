@@ -9,6 +9,7 @@ import { FieldsService } from "../src/fields/fields.service";
 import { RentalContractsService } from "../src/rental-contracts/rental-contracts.service";
 import { VehicleImagesService } from "../src/vehicles/vehicle-images.service";
 import { VehiclesService } from "../src/vehicles/vehicles.service";
+import { rejectionOf } from "./rejection";
 
 const suffix = process.env.TEST_RUN_ID ?? "bulk-spec";
 const domain = `bulk-${suffix}.test`;
@@ -157,7 +158,7 @@ describe("deleting a selection", () => {
 
 		expect(result.succeeded).toBe(1);
 		expect(result.failed).toBe(1);
-		expect(result.message).toMatch(/No contact with id/);
+		expect(result.message).toMatch(/Aucun client avec l’identifiant/);
 		expect(
 			await db.contact.findUnique({ where: { id: survivor.id } }),
 		).toBeNull();
@@ -193,12 +194,16 @@ describe("changing a rental contract's status", () => {
 		const vehicleId = await makeVehicle("reason-1");
 		const contractId = await makeContract(vehicleId, renter.id);
 
-		await expect(
-			rentalContracts.setStatus(
-				{ id: contractId, status: "CANCELLED" },
-				ownerId,
-			),
-		).rejects.toThrow(/cancelled/);
+		expect(
+			(
+				await rejectionOf(
+					rentalContracts.setStatus(
+						{ id: contractId, status: "CANCELLED" },
+						ownerId,
+					),
+				)
+			).message,
+		).toMatch(/annulation/);
 
 		expect(
 			await db.rentalContract.findUnique({

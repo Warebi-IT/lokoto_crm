@@ -14,6 +14,7 @@ import { normalizeCurrency } from "@crm/db/currency";
 import {
 	BadRequestException,
 	ConflictException,
+	ForbiddenException,
 	Injectable,
 	Logger,
 	NotFoundException,
@@ -23,13 +24,19 @@ import {
 	type StampTargets,
 } from "../crm/activity-stamp.service";
 import { type BulkResult, requireOwner, runBulk } from "../crm/bulk";
-import { decimalFromCents, parseDate, toCents } from "../crm/values";
+import {
+	assertWholeAmounts,
+	decimalFromCents,
+	parseDate,
+	toCents,
+} from "../crm/values";
 import {
 	ConversionService,
 	type Unconverted,
 } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
+import { allowed, assertAllowed } from "../permissions/actor";
 import {
 	countsByKey,
 	FACET_ALL,
@@ -134,9 +141,16 @@ function daysBetween(start: Date, end: Date): number {
 	return Math.max(1, Math.ceil(diff / (24 * 60 * 60 * 1000)));
 }
 
+function assertMayChangeClosed(status: RentalContractStatus): void {
+	if (status === RentalContractStatus.COMPLETED) {
+		assertAllowed("contract.reopenClosed");
+	}
+}
+
 function requireDate(value: string): Date {
 	const parsed = parseDate(value);
-	if (!parsed) throw new BadRequestException(`"${value}" is not a date.`);
+	if (!parsed)
+		throw new BadRequestException(`« ${value} » n’est pas une date.`);
 	return parsed;
 }
 
@@ -235,7 +249,9 @@ export class RentalContractsService {
 		const startDate = parseDate(input.startDate);
 		const endDate = parseDate(input.endDate);
 		if (!startDate || !endDate || endDate <= startDate) {
-			throw new BadRequestException("End date must be after start date.");
+			throw new BadRequestException(
+				"La date de retour doit suivre la date de départ.",
+			);
 		}
 
 		const [vehicles, contracts] = await Promise.all([
@@ -327,7 +343,7 @@ export class RentalContractsService {
 		});
 
 		if (!contract) {
-			throw new NotFoundException(`No rental contract with id ${id}.`);
+			throw new NotFoundException(`Aucun contrat avec l’identifiant ${id}.`);
 		}
 
 		const {
@@ -394,16 +410,22 @@ export class RentalContractsService {
 
 		if (endDate <= startDate) {
 			throw new BadRequestException(
-				"The end date must be after the start date.",
+				"La date de retour doit suivre la date de départ.",
 			);
 		}
 
 		await this.assertAvailable(input.vehicleId, startDate, endDate);
 
+		const imposed = allowed("tariff.write")
+			? null
+			: await this.imposedTariff(input);
 		const currency = normalizeCurrency(
-			input.currency ?? (await this.conversion.reportingCurrency()),
+			imposed?.currency ??
+				input.currency ??
+				(await this.conversion.reportingCurrency()),
 		);
 		const pricePerDay =
+			imposed?.pricePerDay ??
 			decimalFromCents(input.pricePerDayCents) ??
 			new PrismaNamespace.Decimal(0);
 		const totalAmount = pricePerDay.times(daysBetween(startDate, endDate));
@@ -415,6 +437,14 @@ export class RentalContractsService {
 		const depositAmount =
 			decimalFromCents(input.depositAmountCents) ??
 			new PrismaNamespace.Decimal(0);
+
+		assertWholeAmounts(
+			currency,
+			input.pricePerDayCents,
+			input.extraMileageFeePerKmCents,
+			...(input.mileagePricingRules?.map((rule) => rule.pricePerKmCents) ?? []),
+		);
+		assertWholeAmounts(depositCurrency, input.depositAmountCents);
 
 		try {
 			const contract = await this.db.$transaction(async (tx) => {
@@ -481,6 +511,16 @@ export class RentalContractsService {
 	}
 
 	async update(id: string, input: RentalContractUpdateInput) {
+		if (
+			input.pricePerDayCents !== undefined ||
+			input.currency !== undefined ||
+			input.mileageIncludedPerDay !== undefined ||
+			input.extraMileageFeePerKmCents !== undefined ||
+			input.mileagePricingRules !== undefined
+		) {
+			assertAllowed("tariff.write");
+		}
+
 		const current = await this.db.rentalContract.findUnique({
 			where: { id },
 			select: {
@@ -493,7 +533,7 @@ export class RentalContractsService {
 		});
 
 		if (!current) {
-			throw new NotFoundException(`No rental contract with id ${id}.`);
+			throw new NotFoundException(`Aucun contrat avec l’identifiant ${id}.`);
 		}
 
 		const data: Prisma.RentalContractUpdateInput = {};
@@ -519,7 +559,7 @@ export class RentalContractsService {
 		}
 		if (endDate <= startDate) {
 			throw new BadRequestException(
-				"The end date must be after the start date.",
+				"La date de retour doit suivre la date de départ.",
 			);
 		}
 
@@ -564,6 +604,13 @@ export class RentalContractsService {
 		}
 		if (input.notes !== undefined) data.notes = input.notes;
 
+		assertWholeAmounts(
+			currency,
+			input.pricePerDayCents,
+			input.extraMileageFeePerKmCents,
+			...(input.mileagePricingRules?.map((rule) => rule.pricePerKmCents) ?? []),
+		);
+
 		if (recompute) {
 			const totalAmount = pricePerDay.times(daysBetween(startDate, endDate));
 			data.totalAmount = totalAmount;
@@ -584,7 +631,7 @@ export class RentalContractsService {
 					);
 				}
 
-				return tx.rentalContract.update({
+				return await tx.rentalContract.update({
 					where: { id },
 					data,
 					select: { id: true },
@@ -596,6 +643,8 @@ export class RentalContractsService {
 	}
 
 	async delete(id: string): Promise<{ id: string }> {
+		assertAllowed("contract.delete");
+
 		let deleted: { targets: StampTargets };
 
 		try {
@@ -637,17 +686,21 @@ export class RentalContractsService {
 		});
 
 		if (!contract) {
-			throw new NotFoundException(`No rental contract with id ${input.id}.`);
+			throw new NotFoundException(
+				`Aucun contrat avec l’identifiant ${input.id}.`,
+			);
 		}
 
 		if (contract.status === input.status) {
 			return { id: contract.id, status: contract.status, changed: false };
 		}
 
+		assertMayChangeClosed(contract.status);
+
 		const cancelledReason = input.cancelledReason?.trim();
 		if (input.status === RentalContractStatus.CANCELLED && !cancelledReason) {
 			throw new BadRequestException(
-				"Say why the contract was cancelled — it helps when a client disputes a deposit later.",
+				"Indiquez le motif de l’annulation : il sert en cas de litige sur la caution.",
 			);
 		}
 
@@ -714,12 +767,16 @@ export class RentalContractsService {
 	async recordPickup(input: RecordPickupInput) {
 		const contract = await this.db.rentalContract.findUnique({
 			where: { id: input.id },
-			select: { id: true, vehicleId: true },
+			select: { id: true, vehicleId: true, status: true },
 		});
 
 		if (!contract) {
-			throw new NotFoundException(`No rental contract with id ${input.id}.`);
+			throw new NotFoundException(
+				`Aucun contrat avec l’identifiant ${input.id}.`,
+			);
 		}
+
+		assertMayChangeClosed(contract.status);
 
 		const actualPickupAt =
 			parseDate(input.actualPickupAt ?? null) ?? new Date();
@@ -760,6 +817,7 @@ export class RentalContractsService {
 			where: { id: input.id },
 			select: {
 				id: true,
+				status: true,
 				vehicleId: true,
 				startDate: true,
 				endDate: true,
@@ -776,8 +834,12 @@ export class RentalContractsService {
 		});
 
 		if (!contract) {
-			throw new NotFoundException(`No rental contract with id ${input.id}.`);
+			throw new NotFoundException(
+				`Aucun contrat avec l’identifiant ${input.id}.`,
+			);
 		}
+
+		assertMayChangeClosed(contract.status);
 
 		const actualReturnAt =
 			parseDate(input.actualReturnAt ?? null) ?? new Date();
@@ -786,7 +848,7 @@ export class RentalContractsService {
 			input.mileageAtReturn < contract.mileageAtPickup
 		) {
 			throw new BadRequestException(
-				"The return mileage cannot be lower than the pickup mileage.",
+				"Le kilométrage au retour ne peut pas être inférieur à celui du départ.",
 			);
 		}
 
@@ -874,12 +936,16 @@ export class RentalContractsService {
 		});
 
 		if (!contract) {
-			throw new NotFoundException(`No rental contract with id ${input.id}.`);
+			throw new NotFoundException(
+				`Aucun contrat avec l’identifiant ${input.id}.`,
+			);
 		}
 
 		if (contract.depositStatus !== DepositStatus.HELD) {
-			throw new BadRequestException("This deposit has already been settled.");
+			throw new BadRequestException("Cette caution a déjà été réglée.");
 		}
+
+		assertWholeAmounts(contract.currency, input.depositReturnedAmountCents);
 
 		const returnedAmount =
 			input.depositStatus === DepositStatus.FORFEITED
@@ -891,14 +957,12 @@ export class RentalContractsService {
 			returnedAmount === null
 		) {
 			throw new BadRequestException(
-				"Say how much of the deposit is being returned.",
+				"Indiquez le montant de la caution restitué.",
 			);
 		}
 
 		if (returnedAmount?.greaterThan(contract.depositAmount)) {
-			throw new BadRequestException(
-				"That is more than the deposit that was held.",
-			);
+			throw new BadRequestException("Ce montant dépasse la caution détenue.");
 		}
 
 		// The retained portion of the deposit (forfeited, or the unreturned
@@ -913,7 +977,7 @@ export class RentalContractsService {
 			contract.currency,
 		);
 
-		return this.db.rentalContract.update({
+		return await this.db.rentalContract.update({
 			where: { id: input.id },
 			data: {
 				depositStatus: input.depositStatus,
@@ -933,10 +997,12 @@ export class RentalContractsService {
 		});
 
 		if (!contract) {
-			throw new NotFoundException(`No rental contract with id ${contractId}.`);
+			throw new NotFoundException(
+				`Aucun contrat avec l’identifiant ${contractId}.`,
+			);
 		}
 
-		return this.db.contact.findMany({
+		return await this.db.contact.findMany({
 			where: { id: { notIn: contract.drivers.map((row) => row.contactId) } },
 			select: CONTACT_SELECT,
 			orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
@@ -951,7 +1017,9 @@ export class RentalContractsService {
 		});
 
 		if (!contact) {
-			throw new NotFoundException(`No contact with id ${input.contactId}.`);
+			throw new NotFoundException(
+				`Aucun client avec l’identifiant ${input.contactId}.`,
+			);
 		}
 
 		await this.db.rentalContractDriver.upsert({
@@ -979,7 +1047,7 @@ export class RentalContractsService {
 
 		if (count === 0) {
 			throw new NotFoundException(
-				"That person is not a driver on this contract.",
+				"Cette personne n’est pas conductrice sur ce contrat.",
 			);
 		}
 
@@ -994,7 +1062,7 @@ export class RentalContractsService {
 
 		if (count === 0) {
 			throw new NotFoundException(
-				"That person is not a driver on this contract.",
+				"Cette personne n’est pas conductrice sur ce contrat.",
 			);
 		}
 
@@ -1025,7 +1093,36 @@ export class RentalContractsService {
 	}
 
 	async bulkDelete(ids: string[]): Promise<BulkResult> {
+		assertAllowed("contract.delete");
+
 		return runBulk(ids, (id) => this.delete(id));
+	}
+
+	private async imposedTariff(input: RentalContractCreateInput) {
+		const vehicle = await this.db.vehicle.findUnique({
+			where: { id: input.vehicleId },
+			select: { dailyRate: true, currency: true },
+		});
+
+		if (!vehicle?.dailyRate) {
+			throw new ForbiddenException(
+				"Ce véhicule n’a pas de tarif. Demandez au gérant d’en définir un.",
+			);
+		}
+
+		const asked = decimalFromCents(input.pricePerDayCents);
+		const overridden =
+			(asked !== null && !asked.equals(vehicle.dailyRate)) ||
+			(input.currency !== undefined &&
+				normalizeCurrency(input.currency) !==
+					normalizeCurrency(vehicle.currency)) ||
+			(input.mileageIncludedPerDay ?? null) !== null ||
+			(input.extraMileageFeePerKmCents ?? null) !== null ||
+			(input.mileagePricingRules?.length ?? 0) > 0;
+
+		if (overridden) assertAllowed("tariff.write");
+
+		return { pricePerDay: vehicle.dailyRate, currency: vehicle.currency };
 	}
 
 	private async assertAvailable(
@@ -1052,7 +1149,7 @@ export class RentalContractsService {
 		]);
 
 		if (!vehicle) {
-			throw new NotFoundException("The vehicle was not found.");
+			throw new NotFoundException("Véhicule introuvable.");
 		}
 
 		if (
@@ -1061,13 +1158,13 @@ export class RentalContractsService {
 			vehicle.status === VehicleStatus.STOLEN
 		) {
 			throw new ConflictException(
-				"This vehicle is not available for a rental contract.",
+				"Ce véhicule n’est pas disponible à la location.",
 			);
 		}
 
 		if (conflict) {
 			throw new ConflictException(
-				`This vehicle is already booked from ${conflict.startDate.toISOString().slice(0, 10)} to ${conflict.endDate.toISOString().slice(0, 10)}.`,
+				`Ce véhicule est déjà réservé du ${conflict.startDate.toISOString().slice(0, 10)} au ${conflict.endDate.toISOString().slice(0, 10)}.`,
 			);
 		}
 	}
@@ -1193,7 +1290,7 @@ export class RentalContractsService {
 			error instanceof PrismaNamespace.PrismaClientKnownRequestError &&
 			error.code === "P2025"
 		) {
-			return new NotFoundException(`No rental contract with id ${id}.`);
+			return new NotFoundException(`Aucun contrat avec l’identifiant ${id}.`);
 		}
 		return this.translateRelations(error);
 	}
@@ -1204,7 +1301,7 @@ export class RentalContractsService {
 			(error.code === "P2003" || error.code === "P2025")
 		) {
 			return new BadRequestException(
-				"That vehicle, contact or owner does not exist any more.",
+				"Ce véhicule, ce client ou ce responsable n’existe plus.",
 			);
 		}
 		return error;

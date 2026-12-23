@@ -25,6 +25,7 @@ import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { LocalRelativeTime } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { formatReported } from "@/lib/reported-money";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
@@ -35,17 +36,17 @@ import { vehiclesSearchParams } from "./vehicles-search-params";
 type VehicleRow = RouterOutputs["vehicles"]["list"]["rows"][number];
 
 const TYPE_LABEL: Record<string, string> = {
-	CAR: "Car",
-	MOTORCYCLE: "Motorcycle",
-	SCOOTER: "Scooter",
-	TRUCK: "Truck",
-	MINIBUS: "Minibus",
+	CAR: t.vehicles.voiture,
+	MOTORCYCLE: t.vehicles.moto,
+	SCOOTER: t.vehicles.scooter,
+	TRUCK: t.vehicles.camion,
+	MINIBUS: t.vehicles.minibus,
 };
 
 const FUEL_LABEL: Record<string, string> = {
-	DIESEL: "Diesel",
-	GASOLINE: "Gasoline",
-	ELECTRIC: "Electric",
+	DIESEL: t.vehicles.diesel,
+	GASOLINE: t.vehicles.essence,
+	ELECTRIC: t.vehicles.electrique,
 };
 
 const STATUS_TONE: Record<
@@ -61,18 +62,18 @@ const STATUS_TONE: Record<
 };
 
 const STATUS_LABEL: Record<string, string> = {
-	AVAILABLE: "Disponible",
-	RESERVED: "Réservé",
-	RENTED: "Loué",
-	MAINTENANCE: "Entretien",
-	OUT_OF_SERVICE: "Hors service",
-	STOLEN: "Volé",
+	AVAILABLE: t.vehicles.disponible,
+	RESERVED: t.vehicles.reserve,
+	RENTED: t.vehicles.loue,
+	MAINTENANCE: t.vehicles.entretien,
+	OUT_OF_SERVICE: t.vehicles.horsService,
+	STOLEN: t.vehicles.vole,
 };
 
 const COLUMNS: DataTableColumn<VehicleRow>[] = [
 	{
 		id: "make",
-		header: "Véhicule",
+		header: t.vehicles.vehicule,
 		sortable: true,
 		hideable: false,
 		width: "w-[24%]",
@@ -87,20 +88,20 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 	},
 	{
 		id: "type",
-		header: "Type",
+		header: t.vehicles.type,
 		sortable: true,
 		width: "w-[12%]",
 		cell: (row) => TYPE_LABEL[row.type] ?? row.type,
 	},
 	{
 		id: "fuelType",
-		header: "Carburant",
+		header: t.vehicles.carburant,
 		width: "w-[12%]",
 		cell: (row) => FUEL_LABEL[row.fuelType] ?? row.fuelType,
 	},
 	{
 		id: "status",
-		header: "Statut",
+		header: t.vehicles.statut,
 		sortable: true,
 		width: "w-[14%]",
 		cell: (row) => (
@@ -112,7 +113,7 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 	},
 	{
 		id: "dailyRate",
-		header: "Tarif journalier",
+		header: t.vehicles.tarifJournalier,
 		sortable: true,
 		align: "right",
 		width: "w-[12%]",
@@ -128,20 +129,20 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 	},
 	{
 		id: "mileage",
-		header: "Kilométrage",
+		header: t.vehicles.kilometrage,
 		sortable: true,
 		align: "right",
 		width: "w-[10%]",
 		hideBelow: "md",
 		cell: (row) => (
 			<span className="tabular-nums text-muted-foreground">
-				{row.mileage.toLocaleString()} km
+				{row.mileage.toLocaleString("fr-FR")} km
 			</span>
 		),
 	},
 	{
 		id: "lastActivity",
-		header: "Dernière activité",
+		header: t.vehicles.derniereActivite,
 		sortable: true,
 		align: "right",
 		width: "w-[12%]",
@@ -197,7 +198,7 @@ function VehicleCard({ vehicle }: { vehicle: VehicleRow }) {
 					<Pill icon={FuelIcon}>
 						{FUEL_LABEL[vehicle.fuelType] ?? vehicle.fuelType}
 					</Pill>
-					<Pill icon={Meter}>{vehicle.mileage.toLocaleString()} km</Pill>
+					<Pill icon={Meter}>{vehicle.mileage.toLocaleString("fr-FR")} km</Pill>
 				</div>
 			</div>
 
@@ -217,7 +218,7 @@ function VehicleCard({ vehicle }: { vehicle: VehicleRow }) {
 				) : isAwaitingPhoto(vehicle.photoUrls, vehicle.createdAt) ? (
 					<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground text-xs">
 						<Spinner />
-						Image bientôt disponible
+						{t.vehicles.imageBientotDisponible}
 					</div>
 				) : null}
 			</div>
@@ -245,7 +246,9 @@ function VehicleCard({ vehicle }: { vehicle: VehicleRow }) {
 									vehicle.currency,
 								)}
 							</span>
-							<span className="ml-1 text-muted-foreground text-xs">/jour</span>
+							<span className="ml-1 text-muted-foreground text-xs">
+								{t.vehicles.jour}
+							</span>
 						</>
 					)}
 				</div>
@@ -280,14 +283,14 @@ export function VehiclesTable() {
 	const facets: DataTableFacet[] = [
 		{
 			id: "status",
-			label: "Status",
+			label: t.vehicles.statut,
 			options: Object.entries(STATUS_LABEL).flatMap(([value, label]) =>
 				(facetCounts?.status?.[value] ?? 0) > 0 ? [{ value, label }] : [],
 			),
 		},
 		{
 			id: "type",
-			label: "Type",
+			label: t.vehicles.type,
 			options: Object.entries(TYPE_LABEL).flatMap(([value, label]) =>
 				(facetCounts?.type?.[value] ?? 0) > 0 ? [{ value, label }] : [],
 			),
@@ -302,7 +305,9 @@ export function VehiclesTable() {
 	return (
 		<DataTable
 			query={query}
-			search={<ListSearch placeholder="Chercher le véhicule par plaque ..." />}
+			search={
+				<ListSearch placeholder={t.vehicles.chercherLeVehiculeParPlaque} />
+			}
 			columns={columns}
 			renderCard={(row) => <VehicleCard vehicle={row} />}
 			rows={rows}
@@ -320,15 +325,18 @@ export function VehiclesTable() {
 			loading={vehicles.isFetching}
 			onRowHover={(row) => prefetchRecord({ kind: "vehicle", id: row.id })}
 			onRowClick={(row) => openRecord({ kind: "vehicle", id: row.id })}
-			empty="No vehicles match this view."
+			empty={t.vehicles.aucunVehiculeNeCorrespondACette}
 			meta={
 				unconverted && unconverted.count > 0 ? (
 					<span className="text-muted-foreground">
-						{vehicles.data?.total ?? 0} vehicles · {unconverted.count} not
-						counted (no {unconverted.currencies.join(", ")} rate)
+						{vehicles.data?.total ?? 0} {t.vehicles.vehicules}{" "}
+						{unconverted.count} {t.vehicles.nonComptabiliseSAucunTauxPour}{" "}
+						{unconverted.currencies.join(", ")} {t.vehicles.n}
 					</span>
 				) : (
-					<span>{vehicles.data?.total ?? 0} vehicles</span>
+					<span>
+						{vehicles.data?.total ?? 0} {t.vehicles.vehicules2}
+					</span>
 				)
 			}
 		/>

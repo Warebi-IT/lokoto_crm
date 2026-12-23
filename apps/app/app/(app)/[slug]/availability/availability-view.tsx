@@ -9,27 +9,27 @@ import {
 	CardTitle,
 } from "@crm/ui/components/card";
 import { DatePicker } from "@crm/ui/components/date-picker";
+import { dayInAppZone } from "@crm/ui/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
 
 const FUEL_LABEL: Record<string, string> = {
-	DIESEL: "Diesel",
-	GASOLINE: "Gasoline",
-	ELECTRIC: "Electric",
+	DIESEL: t.availability.diesel,
+	GASOLINE: t.availability.essence,
+	ELECTRIC: t.availability.electrique,
 };
 
 export function AvailabilityView() {
 	const workspaceUrl = useWorkspaceUrl();
 	const trpc = useTRPC();
-	const [startDate, setStartDate] = useState(() => dateInput(new Date()));
-	const [endDate, setEndDate] = useState(() => {
-		const tomorrow = new Date();
-		tomorrow.setDate(tomorrow.getDate() + 1);
-		return dateInput(tomorrow);
-	});
+	const [startDate, setStartDate] = useState(() => dayInAppZone());
+	const [endDate, setEndDate] = useState(() =>
+		dayInAppZone(new Date(Date.now() + 86_400_000)),
+	);
 	const validRange = startDate !== "" && endDate !== "" && endDate > startDate;
 	const vehicles = useQuery(
 		trpc.vehicles.list.queryOptions({
@@ -50,9 +50,9 @@ export function AvailabilityView() {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Disponibilité de la flotte</CardTitle>
+				<CardTitle>{t.availability.disponibiliteDeLaFlotte}</CardTitle>
 				<CardDescription>
-					La disponibilité se met à jour lorsque vous changez une date.
+					{t.availability.laDisponibiliteSeMetAJour}
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
@@ -60,18 +60,20 @@ export function AvailabilityView() {
 					<DatePicker
 						value={startDate}
 						onChange={setStartDate}
-						placeholder="Date de départ"
+						placeholder={t.availability.dateDeDepart}
 					/>
 					<DatePicker
 						value={endDate}
 						onChange={setEndDate}
-						placeholder="Date de retour"
+						placeholder={t.availability.dateDeRetour}
 					/>
 				</div>
 				{vehicles.isPending ? (
-					<CardPanelEmpty>Chargement des véhicules…</CardPanelEmpty>
+					<CardPanelEmpty>
+						{t.availability.chargementDesVehicules}
+					</CardPanelEmpty>
 				) : vehicles.data?.rows.length === 0 ? (
-					<CardPanelEmpty>Aucun véhicule trouvé.</CardPanelEmpty>
+					<CardPanelEmpty>{t.availability.aucunVehiculeTrouve}</CardPanelEmpty>
 				) : (
 					<ul className="grid gap-x-6 divide-y border-y sm:grid-cols-2 sm:divide-y-0">
 						{vehicles.data?.rows.map((vehicle) => {
@@ -98,12 +100,12 @@ export function AvailabilityView() {
 										</span>
 										<span className="shrink-0 text-muted-foreground text-xs">
 											{!validRange
-												? "Choisissez les dates"
+												? t.availability.choisissezLesDates
 												: availability.isPending
-													? "Vérification…"
+													? t.availability.verification
 													: isAvailable
-														? "Disponible"
-														: "Indisponible"}
+														? t.availability.disponible
+														: t.availability.indisponible}
 										</span>
 									</Link>
 								</li>
@@ -114,10 +116,4 @@ export function AvailabilityView() {
 			</CardContent>
 		</Card>
 	);
-}
-
-function dateInput(date: Date): string {
-	const month = String(date.getMonth() + 1).padStart(2, "0");
-	const day = String(date.getDate()).padStart(2, "0");
-	return `${date.getFullYear()}-${month}-${day}`;
 }

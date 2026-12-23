@@ -92,14 +92,14 @@ export async function completeTask(
 
 	if (count === 0) return null;
 
-	return db.agentTask.findUnique({
+	return await db.agentTask.findUnique({
 		where: { id: taskId },
 		select: { id: true, contactId: true, kind: true },
 	});
 }
 
 export async function taskSubject(taskId: string): Promise<TaskSubject | null> {
-	return db.agentTask.findUnique({
+	return await db.agentTask.findUnique({
 		where: { id: taskId },
 		select: { id: true, contactId: true, kind: true },
 	});
@@ -140,7 +140,7 @@ export async function scheduleTask(input: {
 		return existing;
 	}
 
-	return db.agentTask.create({
+	return await db.agentTask.create({
 		data: {
 			organizationId: await organizationOfRecord({
 				contactId: input.contactId,
@@ -157,7 +157,7 @@ export async function scheduleTask(input: {
 }
 
 export async function lastDecision(contactId: string) {
-	return db.agentTask.findFirst({
+	return await db.agentTask.findFirst({
 		where: { contactId },
 		orderBy: { createdAt: "desc" },
 		select: {

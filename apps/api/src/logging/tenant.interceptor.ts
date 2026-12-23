@@ -39,7 +39,9 @@ export class TenantInterceptor implements NestInterceptor {
 		).pipe(
 			mergeMap((organizationId) => {
 				if (!organizationId) {
-					throw new ForbiddenException("Enter your company code to continue.");
+					throw new ForbiddenException(
+						"Saisissez le code de votre agence pour continuer.",
+					);
 				}
 
 				return new Observable<unknown>((subscriber) => {

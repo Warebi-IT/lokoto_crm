@@ -253,16 +253,15 @@ async function seedContacts(): Promise<SeededContact[]> {
 }
 
 const SEED_RATES: Record<string, number> = {
-	EUR: 1.09,
-	GBP: 1.27,
-	CAD: 0.73,
-	AUD: 0.66,
-	JPY: 0.0067,
+	EUR: 655.957,
+	USD: 600,
+	GBP: 762,
+	CAD: 438,
 };
 
-const RENTAL_CURRENCIES = ["USD", "USD", "USD", "EUR"];
+const RENTAL_CURRENCIES = ["XOF", "XOF", "XOF", "EUR"];
 
-let seedBase = "USD";
+let seedBase = "XOF";
 
 async function seedRates(): Promise<number> {
 	const asOf = daysFromNow(-1);
@@ -279,7 +278,7 @@ async function seedRates(): Promise<number> {
 
 	seedBase = await readReportingCurrency(db);
 
-	if (seedBase !== "USD") {
+	if (seedBase !== "XOF") {
 		console.log(
 			`Reporting currency is ${seedBase} — seeding a converted figure only for ` +
 				`records already in ${seedBase}; the rates cron converts the rest.`,
@@ -290,13 +289,13 @@ async function seedRates(): Promise<number> {
 		await db.exchangeRate.upsert({
 			where: {
 				baseCurrency_quoteCurrency_source: {
-					baseCurrency: "USD",
+					baseCurrency: "XOF",
 					quoteCurrency,
 					source: RateSource.FETCHED,
 				},
 			},
 			create: {
-				baseCurrency: "USD",
+				baseCurrency: "XOF",
 				quoteCurrency,
 				rate,
 				asOf,
@@ -310,16 +309,16 @@ async function seedRates(): Promise<number> {
 	return Object.keys(SEED_RATES).length;
 }
 
-function money(usdAmount: number, currency: string) {
+function money(xofAmount: number, currency: string) {
 	const rate = SEED_RATES[currency] ?? 1;
-	const places = currency === "JPY" ? 0 : 2;
-	const amount = Number((usdAmount / rate).toFixed(places));
+	const places = currency === "XOF" ? 0 : 2;
+	const amount = Number((xofAmount / rate).toFixed(places));
 
 	const converted =
 		currency === seedBase
 			? { baseAmount: amount, fxRate: 1 }
-			: seedBase === "USD"
-				? { baseAmount: Number((amount * rate).toFixed(2)), fxRate: rate }
+			: seedBase === "XOF"
+				? { baseAmount: Math.round(amount * rate), fxRate: rate }
 				: null;
 
 	return {
@@ -338,7 +337,7 @@ type SeedVehicleSpec = {
 	year: number;
 	plateNumber: string;
 	color: string;
-	dailyRateUsd: number;
+	dailyRateXof: number;
 	mileage: number;
 	status?: VehicleStatus;
 };
@@ -351,7 +350,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2021,
 		plateNumber: "DK-1234-AA",
 		color: "White",
-		dailyRateUsd: 45,
+		dailyRateXof: 25000,
 		mileage: 38000,
 	},
 	{
@@ -361,7 +360,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2022,
 		plateNumber: "DK-2201-AB",
 		color: "Grey",
-		dailyRateUsd: 70,
+		dailyRateXof: 40000,
 		mileage: 21000,
 	},
 	{
@@ -371,7 +370,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2020,
 		plateNumber: "DK-3120-AC",
 		color: "Black",
-		dailyRateUsd: 55,
+		dailyRateXof: 35000,
 		mileage: 61000,
 	},
 	{
@@ -381,7 +380,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2019,
 		plateNumber: "DK-3388-AD",
 		color: "Blue",
-		dailyRateUsd: 38,
+		dailyRateXof: 22000,
 		mileage: 84000,
 		status: VehicleStatus.OUT_OF_SERVICE,
 	},
@@ -392,7 +391,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2023,
 		plateNumber: "DK-4410-MB",
 		color: "Red",
-		dailyRateUsd: 12,
+		dailyRateXof: 7000,
 		mileage: 9000,
 	},
 	{
@@ -402,7 +401,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2022,
 		plateNumber: "DK-4521-MB",
 		color: "White",
-		dailyRateUsd: 14,
+		dailyRateXof: 8000,
 		mileage: 15000,
 	},
 	{
@@ -412,7 +411,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2023,
 		plateNumber: "DK-5502-SC",
 		color: "Yellow",
-		dailyRateUsd: 9,
+		dailyRateXof: 5000,
 		mileage: 4200,
 	},
 	{
@@ -422,7 +421,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2024,
 		plateNumber: "DK-5610-SC",
 		color: "Green",
-		dailyRateUsd: 8,
+		dailyRateXof: 5000,
 		mileage: 1800,
 	},
 	{
@@ -432,7 +431,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2019,
 		plateNumber: "DK-6011-CT",
 		color: "White",
-		dailyRateUsd: 90,
+		dailyRateXof: 60000,
 		mileage: 92000,
 		status: VehicleStatus.MAINTENANCE,
 	},
@@ -443,7 +442,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2020,
 		plateNumber: "DK-6120-CT",
 		color: "White",
-		dailyRateUsd: 110,
+		dailyRateXof: 70000,
 		mileage: 74000,
 	},
 	{
@@ -453,7 +452,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2021,
 		plateNumber: "DK-7002-TP",
 		color: "White",
-		dailyRateUsd: 130,
+		dailyRateXof: 80000,
 		mileage: 55000,
 	},
 	{
@@ -463,7 +462,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 		year: 2018,
 		plateNumber: "DK-7110-TP",
 		color: "Blue",
-		dailyRateUsd: 140,
+		dailyRateXof: 90000,
 		mileage: 103000,
 	},
 ];
@@ -471,7 +470,7 @@ const VEHICLES: readonly SeedVehicleSpec[] = [
 type SeededVehicle = {
 	id: string;
 	plateNumber: string;
-	dailyRateUsd: number;
+	dailyRateXof: number;
 	status: VehicleStatus;
 };
 
@@ -481,7 +480,7 @@ async function seedVehicles(): Promise<SeededVehicle[]> {
 	for (const spec of VEHICLES) {
 		const currency = pick(RENTAL_CURRENCIES);
 		const { amount, baseAmount, baseCurrency, fxRate } = money(
-			spec.dailyRateUsd,
+			spec.dailyRateXof,
 			currency,
 		);
 
@@ -520,7 +519,7 @@ async function seedVehicles(): Promise<SeededVehicle[]> {
 		vehicles.push({
 			id: row.id,
 			plateNumber: row.plateNumber,
-			dailyRateUsd: spec.dailyRateUsd,
+			dailyRateXof: spec.dailyRateXof,
 			status: row.status,
 		});
 	}
@@ -534,7 +533,7 @@ type SeededContract = {
 	contactId: string;
 	ownerId: string;
 	status: RentalContractStatus;
-	pricePerDayUsd: number;
+	pricePerDayXof: number;
 	days: number;
 	currency: string;
 };
@@ -615,16 +614,16 @@ async function seedRentalContracts(
 		const startDate = daysFromNow(entry.startOffsetDays, 6);
 		const endDate = daysFromNow(entry.startOffsetDays + entry.durationDays, 6);
 		const currency = pick(RENTAL_CURRENCIES);
-		const totalUsd = vehicle.dailyRateUsd * entry.durationDays;
+		const totalXof = vehicle.dailyRateXof * entry.durationDays;
 		const {
 			amount: totalAmount,
 			baseAmount,
 			baseCurrency,
 			fxRate,
-		} = money(totalUsd, currency);
-		const { amount: pricePerDay } = money(vehicle.dailyRateUsd, currency);
-		const depositUsd = Math.round(vehicle.dailyRateUsd * 2);
-		const { amount: depositAmount } = money(depositUsd, currency);
+		} = money(totalXof, currency);
+		const { amount: pricePerDay } = money(vehicle.dailyRateXof, currency);
+		const depositXof = Math.round(vehicle.dailyRateXof * 2);
+		const { amount: depositAmount } = money(depositXof, currency);
 
 		const isCompleted = entry.status === RentalContractStatus.COMPLETED;
 		const isActive = entry.status === RentalContractStatus.ACTIVE;
@@ -653,7 +652,7 @@ async function seedRentalContracts(
 				fxRate,
 				fxRateAt: fxRate === null ? null : daysFromNow(-1),
 				mileageIncludedPerDay: 150,
-				extraMileageFeePerKm: money(0.3, currency).amount,
+				extraMileageFeePerKm: money(150, currency).amount,
 				mileageAtPickup: isCompleted || isActive ? integer(1000, 90000) : null,
 				mileageAtReturn: isCompleted
 					? integer(1000, 90000) + integer(50, 600)
@@ -724,7 +723,7 @@ async function seedRentalContracts(
 			contactId: renter.id,
 			ownerId,
 			status: entry.status,
-			pricePerDayUsd: vehicle.dailyRateUsd,
+			pricePerDayXof: vehicle.dailyRateXof,
 			days: entry.durationDays,
 			currency,
 		});
@@ -739,18 +738,18 @@ async function seedPayments(contracts: SeededContract[]): Promise<number> {
 	for (const [index, contract] of contracts.entries()) {
 		if (contract.status === RentalContractStatus.DRAFT) continue;
 
-		const totalUsd = contract.pricePerDayUsd * contract.days;
-		const depositUsd = Math.round(contract.pricePerDayUsd * 2);
+		const totalXof = contract.pricePerDayXof * contract.days;
+		const depositXof = Math.round(contract.pricePerDayXof * 2);
 		const split = index === 0;
 
 		const rentalPayments = split
 			? [
-					{ shareUsd: totalUsd * 0.5, method: PaymentMethod.CASH },
-					{ shareUsd: totalUsd * 0.5, method: PaymentMethod.WAVE },
+					{ shareUsd: totalXof * 0.5, method: PaymentMethod.CASH },
+					{ shareUsd: totalXof * 0.5, method: PaymentMethod.WAVE },
 				]
 			: [
 					{
-						shareUsd: totalUsd,
+						shareUsd: totalXof,
 						method: pick([
 							PaymentMethod.CASH,
 							PaymentMethod.WAVE,
@@ -791,7 +790,7 @@ async function seedPayments(contracts: SeededContract[]): Promise<number> {
 		}
 
 		const { amount, currency, baseAmount, baseCurrency, fxRate } = money(
-			depositUsd,
+			depositXof,
 			contract.currency,
 		);
 		await db.payment.upsert({
@@ -848,7 +847,7 @@ async function seedIncidents(
 				insuranceStatus: InsuranceClaimStatus.PAID,
 				estimatedCost: 120,
 				actualCost: 95,
-				currency: "USD",
+				currency: "XOF",
 				resolvedAt: daysFromNow(-2),
 			},
 			update: {},
@@ -869,7 +868,7 @@ async function seedIncidents(
 				responsibleParty: ResponsibleParty.AGENCY,
 				insuranceStatus: InsuranceClaimStatus.NOT_FILED,
 				estimatedCost: 60,
-				currency: "USD",
+				currency: "XOF",
 			},
 			update: {},
 		});
@@ -897,8 +896,8 @@ async function seedMaintenanceRecords(
 				completedAt: daysFromNow(-15),
 				odometerAtService: integer(30000, 40000),
 				mechanic: "Garage Diallo",
-				cost: 45,
-				currency: "USD",
+				cost: 25000,
+				currency: "XOF",
 				invoiceReference: "INV-2211",
 			},
 			update: {},
@@ -991,15 +990,15 @@ async function seedVehicleFinancing(
 			baseAmount,
 			baseCurrency,
 			fxRate,
-		} = money(350, "USD");
+		} = money(200_000, "XOF");
 		await db.vehicleFinancing.upsert({
 			where: { vehicleId: financed.id },
 			create: {
 				vehicleId: financed.id,
 				type: FinancingType.LOAN,
-				principalAmount: 18000,
+				principalAmount: 10_000_000,
 				monthlyPayment,
-				currency: "USD",
+				currency: "XOF",
 				baseAmount,
 				baseCurrency,
 				fxRate,
@@ -1020,14 +1019,14 @@ async function seedVehicleFinancing(
 			baseAmount,
 			baseCurrency,
 			fxRate,
-		} = money(300, "USD");
+		} = money(150_000, "XOF");
 		await db.vehicleFinancing.upsert({
 			where: { vehicleId: leased.id },
 			create: {
 				vehicleId: leased.id,
 				type: FinancingType.LEASING,
 				monthlyPayment,
-				currency: "USD",
+				currency: "XOF",
 				baseAmount,
 				baseCurrency,
 				fxRate,
@@ -1048,7 +1047,7 @@ async function seedVehicleCharges(vehicles: SeededVehicle[]): Promise<number> {
 
 	const insured = vehicles[2];
 	if (insured) {
-		const { amount, baseAmount, baseCurrency, fxRate } = money(40, "USD");
+		const { amount, baseAmount, baseCurrency, fxRate } = money(25_000, "XOF");
 		await db.vehicleCharge.upsert({
 			where: { id: "seed-charge-insurance" },
 			create: {
@@ -1056,7 +1055,7 @@ async function seedVehicleCharges(vehicles: SeededVehicle[]): Promise<number> {
 				vehicleId: insured.id,
 				label: "Assurance mensuelle",
 				amount,
-				currency: "USD",
+				currency: "XOF",
 				baseAmount,
 				baseCurrency,
 				fxRate,
@@ -1071,7 +1070,7 @@ async function seedVehicleCharges(vehicles: SeededVehicle[]): Promise<number> {
 
 	const taxed = vehicles[3];
 	if (taxed) {
-		const { amount, baseAmount, baseCurrency, fxRate } = money(80, "USD");
+		const { amount, baseAmount, baseCurrency, fxRate } = money(45_000, "XOF");
 		await db.vehicleCharge.upsert({
 			where: { id: "seed-charge-tax" },
 			create: {
@@ -1079,7 +1078,7 @@ async function seedVehicleCharges(vehicles: SeededVehicle[]): Promise<number> {
 				vehicleId: taxed.id,
 				label: "Vignette annuelle",
 				amount,
-				currency: "USD",
+				currency: "XOF",
 				baseAmount,
 				baseCurrency,
 				fxRate,

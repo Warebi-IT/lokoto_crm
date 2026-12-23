@@ -21,7 +21,7 @@ export type { FieldEntity, FieldType, RecordField, SerializedField };
 async function definitionsFor(
 	entity: FieldEntity,
 ): Promise<FieldDefinitionWithOptions[]> {
-	return db.fieldDefinition.findMany({
+	return await db.fieldDefinition.findMany({
 		where: { entity, archivedAt: null },
 		include: WITH_OPTIONS,
 		orderBy: { position: "asc" },

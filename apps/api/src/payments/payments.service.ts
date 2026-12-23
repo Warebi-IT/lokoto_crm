@@ -1,7 +1,13 @@
 import { type Db, PaymentStatus, Prisma as PrismaNamespace } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { decimalFromCents, fromCents, parseDate, toCents } from "../crm/values";
+import {
+	assertWholeAmounts,
+	decimalFromCents,
+	fromCents,
+	parseDate,
+	toCents,
+} from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
 import type {
@@ -58,6 +64,7 @@ export class PaymentsService {
 		const currency = normalizeCurrency(
 			input.currency ?? (await this.conversion.reportingCurrency()),
 		);
+		assertWholeAmounts(currency, input.amountCents);
 		const fx = await this.conversion.convertFields(
 			decimalFromCents(input.amountCents),
 			currency,
@@ -127,7 +134,7 @@ export class PaymentsService {
 			error instanceof PrismaNamespace.PrismaClientKnownRequestError &&
 			error.code === "P2025"
 		) {
-			return new NotFoundException(`No payment with id ${id}.`);
+			return new NotFoundException(`Aucun paiement avec l’identifiant ${id}.`);
 		}
 		return error;
 	}

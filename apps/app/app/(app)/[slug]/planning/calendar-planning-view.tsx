@@ -4,10 +4,12 @@ import ChevronLeft from "@carbon/icons-react/es/ChevronLeft";
 import ChevronRight from "@carbon/icons-react/es/ChevronRight";
 import { Button } from "@crm/ui/components/button";
 import { Spinner } from "@crm/ui/components/spinner";
+import { dayInAppZone } from "@crm/ui/lib/format";
 import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
+import { t } from "@/lib/i18n";
 import { rentalStatusPresentation } from "@/lib/rental-status";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
@@ -15,7 +17,6 @@ import {
 	addDays,
 	DAY_PX,
 	type DayEvent,
-	dateInput,
 	dayIndexOf,
 	HOUR_PX,
 	layoutDayEvents,
@@ -39,8 +40,8 @@ interface Booking extends DayEvent {
 const SLOT_MINUTES = 15;
 
 const KIND_LABEL: Record<BookingKind, string> = {
-	pickup: "Départ",
-	return: "Retour",
+	pickup: t.planning.depart,
+	return: t.planning.retour,
 };
 
 const TONE_CLASS: Record<string, string> = {
@@ -76,7 +77,7 @@ export function CalendarPlanningView({
 	const trpc = useTRPC();
 	const openRecord = useOpenRecord();
 	const [weekStart, setWeekStart] = useState(initialStart);
-	const today = useMemo(() => dateInput(new Date()), []);
+	const today = useMemo(() => dayInAppZone(), []);
 	const weekEnd = useMemo(() => addDays(weekStart, WEEK_DAYS), [weekStart]);
 
 	const planning = useQuery({
@@ -150,7 +151,7 @@ export function CalendarPlanningView({
 					<Button
 						variant="outline"
 						size="icon-sm"
-						aria-label="Semaine précédente"
+						aria-label={t.planning.semainePrecedente}
 						onClick={() => setWeekStart((prev) => addDays(prev, -WEEK_DAYS))}
 					>
 						<ChevronLeft />
@@ -160,12 +161,12 @@ export function CalendarPlanningView({
 						size="sm"
 						onClick={() => setWeekStart(today)}
 					>
-						Aujourd’hui
+						{t.planning.aujourdHui}
 					</Button>
 					<Button
 						variant="outline"
 						size="icon-sm"
-						aria-label="Semaine suivante"
+						aria-label={t.planning.semaineSuivante}
 						onClick={() => setWeekStart((prev) => addDays(prev, WEEK_DAYS))}
 					>
 						<ChevronRight />
@@ -254,7 +255,7 @@ export function CalendarPlanningView({
 												<button
 													key={event.id}
 													type="button"
-													title={`${KIND_LABEL[event.kind]} · ${renterName || "Sans nom"} · ${vehicleLabel} · ${minutesLabel(event.startMinutes)}`}
+													title={`${KIND_LABEL[event.kind]} · ${renterName || t.planning.sansNom} · ${vehicleLabel} · ${minutesLabel(event.startMinutes)}`}
 													onClick={() =>
 														openRecord({
 															kind: "rentalContract",
@@ -279,7 +280,7 @@ export function CalendarPlanningView({
 												>
 													<div className="truncate font-medium text-[11px]">
 														{KIND_LABEL[event.kind]} ·{" "}
-														{renterName || "Sans nom"}
+														{renterName || t.planning.sansNom}
 													</div>
 													<div className="truncate text-[10px] opacity-80">
 														{vehicleLabel}

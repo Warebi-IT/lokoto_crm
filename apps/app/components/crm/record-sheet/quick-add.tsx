@@ -3,6 +3,7 @@
 import { Button } from "@crm/ui/components/button";
 import { Spinner } from "@crm/ui/components/spinner";
 import { cn } from "@crm/ui/lib/utils";
+import { t } from "@/lib/i18n";
 
 export function QuickAddForm({
 	submitLabel,
@@ -48,7 +49,7 @@ export function QuickAddForm({
 					disabled={pending}
 					onClick={onCancel}
 				>
-					Cancel
+					{t.common.annuler}
 				</Button>
 				<Button type="submit" size="sm" disabled={pending || !ready}>
 					{pending ? <Spinner /> : null}

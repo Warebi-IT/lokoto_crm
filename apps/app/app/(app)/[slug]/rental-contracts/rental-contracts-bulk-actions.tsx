@@ -16,11 +16,13 @@ import {
 	BulkOwnerMenu,
 	reportBulk,
 } from "@/components/crm/bulk-actions";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
+import { usePermission } from "@/lib/use-permission";
 
 function contracts(count: number): string {
-	return formatCount(count, "contract");
+	return formatCount(count, "contrat");
 }
 
 export function RentalContractsBulkActions({
@@ -34,6 +36,7 @@ export function RentalContractsBulkActions({
 	const cache = useCrmCache();
 	const users = useQuery(trpc.users.list.queryOptions());
 	const [confirming, setConfirming] = useState(false);
+	const mayDelete = usePermission("contract.delete");
 
 	const onError = (error: { message: string }) => toast.error(error.message);
 
@@ -41,7 +44,9 @@ export function RentalContractsBulkActions({
 		trpc.rentalContracts.bulkAssignOwner.mutationOptions({
 			onSuccess: async (result) => {
 				await cache.rentalContract();
-				reportBulk(result, (count) => `${contracts(count)} reassigned.`);
+				reportBulk(result, (count) =>
+					t.rentalContracts.reassigned(contracts(count)),
+				);
 				onDone();
 			},
 			onError,
@@ -52,7 +57,9 @@ export function RentalContractsBulkActions({
 		trpc.rentalContracts.bulkDelete.mutationOptions({
 			onSuccess: async (result, variables) => {
 				await cache.removedMany({ kind: "rentalContract", ids: variables.ids });
-				reportBulk(result, (count) => `${contracts(count)} deleted.`);
+				reportBulk(result, (count) =>
+					t.rentalContracts.bulkDeleted(contracts(count)),
+				);
 				setConfirming(false);
 				onDone();
 			},
@@ -71,23 +78,27 @@ export function RentalContractsBulkActions({
 						ownerId && assignOwner.mutate({ ids, ownerId })
 					}
 				/>
-				<DropdownMenuSeparator />
-				<DropdownMenuGroup>
-					<DropdownMenuItem
-						variant="destructive"
-						onSelect={() => setConfirming(true)}
-					>
-						<TrashCan />
-						Delete
-					</DropdownMenuItem>
-				</DropdownMenuGroup>
+				{mayDelete ? (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuGroup>
+							<DropdownMenuItem
+								variant="destructive"
+								onSelect={() => setConfirming(true)}
+							>
+								<TrashCan />
+								{t.rentalContracts.supprimer}
+							</DropdownMenuItem>
+						</DropdownMenuGroup>
+					</>
+				) : null}
 			</BulkActionsMenu>
 
 			<BulkDeleteDialog
 				open={confirming}
 				onOpenChange={setConfirming}
-				title={`Delete ${contracts(ids.length)}?`}
-				description="Their payments, incidents and inspections go too. This cannot be undone."
+				title={t.rentalContracts.confirmDelete(contracts(ids.length))}
+				description={t.rentalContracts.leursPaiementsIncidentsEtEtatsDes}
 				onConfirm={() => remove.mutate({ ids })}
 			/>
 		</>

@@ -19,6 +19,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { AreaTrend, DonutStat } from "@/components/dashboard-charts";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 
@@ -27,20 +28,20 @@ type TopClient = RouterOutputs["profitability"]["topClients"][number];
 type Segment = RouterOutputs["profitability"]["bySegment"][number];
 
 const TREND_CONFIG: ChartConfig = {
-	revenueCents: { label: "Revenus", color: "var(--success)" },
-	expensesCents: { label: "Dépenses", color: "var(--chart-5)" },
+	revenueCents: { label: t.finance.revenus, color: "var(--success)" },
+	expensesCents: { label: t.finance.depenses, color: "var(--chart-5)" },
 };
 
 const MARGIN_CONFIG: ChartConfig = {
-	marginPercent: { label: "Marge nette", color: "var(--success)" },
+	marginPercent: { label: t.finance.margeNette, color: "var(--success)" },
 };
 
 const TYPE_LABEL: Record<string, string> = {
-	CAR: "Voitures",
-	MOTORCYCLE: "Motos",
-	SCOOTER: "Scooters",
-	TRUCK: "Camions",
-	MINIBUS: "Minibus",
+	CAR: t.finance.voitures,
+	MOTORCYCLE: t.finance.motos,
+	SCOOTER: t.finance.scooters,
+	TRUCK: t.finance.camions,
+	MINIBUS: t.finance.minibus,
 };
 
 const TYPE_COLOR: Record<string, string> = {
@@ -108,37 +109,37 @@ export function FinanceView() {
 	const expenseSlices = [
 		{
 			key: "loan",
-			label: "Crédit",
+			label: t.finance.credit,
 			value: expenses.loanCents,
 			color: "var(--chart-2)",
 		},
 		{
 			key: "leasing",
-			label: "Leasing",
+			label: t.finance.leasing,
 			value: expenses.leasingCents,
 			color: "var(--chart-4)",
 		},
 		{
 			key: "purchase",
-			label: "Achats comptants",
+			label: t.finance.achatsComptants,
 			value: expenses.purchaseCents,
 			color: "var(--chart-1)",
 		},
 		{
 			key: "charges",
-			label: "Charges diverses",
+			label: t.finance.chargesDiverses,
 			value: expenses.chargesCents,
 			color: "var(--chart-5)",
 		},
 		{
 			key: "maintenance",
-			label: "Entretien",
+			label: t.finance.entretien,
 			value: expenses.maintenanceCents,
 			color: "var(--warning)",
 		},
 		{
 			key: "incidents",
-			label: "Incidents",
+			label: t.finance.incidents,
 			value: expenses.incidentsCents,
 			color: "var(--destructive)",
 		},
@@ -175,36 +176,40 @@ export function FinanceView() {
 	return (
 		<div className="flex flex-col gap-6">
 			<DashboardSection
-				title="Chiffre d’affaires"
-				description="Depuis le début de l’activité"
+				title={t.finance.chiffreDAffaires}
+				description={t.finance.depuisLeDebutDeLActivite}
 			>
 				<StatGroup>
 					<StatCard
-						label="CA depuis le début"
+						label={t.finance.caDepuisLeDebut}
 						value={money(data.lifetime.revenueCents)}
 						description={exact(data.lifetime.revenueCents)}
 					/>
 					<StatCard
-						label="Dépenses depuis le début"
+						label={t.finance.depensesDepuisLeDebut}
 						value={money(data.lifetime.expensesCents)}
 					/>
 					<StatCard
-						label="Seuil de rentabilité"
+						label={t.finance.seuilDeRentabilite}
 						value={money(data.lifetime.minimumRevenueToBeProfitableCents)}
-						description="Revenus minimum pour couvrir tous les coûts"
+						description={t.finance.revenusMinimumPourCouvrirTousLes}
 					/>
 					<StatCard
-						label="Net"
+						label={t.finance.net}
 						value={money(data.lifetime.netCents)}
-						description={`Marge de ${ratio(data.lifetime.netCents, data.lifetime.revenueCents)}`}
+						description={t.finance.marginOf(
+							ratio(data.lifetime.netCents, data.lifetime.revenueCents),
+						)}
 					/>
 					<StatCard
-						label="Ce mois-ci vs l’an dernier"
+						label={t.finance.ceMoisCiVsLAn}
 						value={money(data.monthly.revenueCents)}
 						delta={changeDelta(
 							data.monthly.revenueCents,
 							data.previousYearMonth.revenueCents,
-							`vs ${money(data.previousYearMonth.revenueCents)} même mois l’an dernier`,
+							t.finance.sameMonthLastYear(
+								money(data.previousYearMonth.revenueCents),
+							),
 						)}
 					/>
 				</StatGroup>
@@ -213,8 +218,8 @@ export function FinanceView() {
 			<DashboardRow split="hero">
 				<ChartCard
 					className="min-w-0"
-					title="Revenus et dépenses"
-					description="Six derniers mois, sur l’ensemble de la flotte"
+					title={t.finance.revenusEtDepenses}
+					description={t.finance.sixDerniersMoisSurLEnsemble}
 				>
 					{hasTrend ? (
 						<div className="flex flex-1 flex-col justify-center py-4">
@@ -230,14 +235,14 @@ export function FinanceView() {
 							/>
 						</div>
 					) : (
-						<EmptyChart label="Aucun revenu ou coût enregistré pour le moment" />
+						<EmptyChart label={t.finance.aucunRevenuOuCoutEnregistrePour} />
 					)}
 				</ChartCard>
 
 				<ChartCard
 					className="min-w-0"
-					title="Composition des charges"
-					description="Crédit, leasing, charges, entretien et incidents"
+					title={t.finance.compositionDesCharges}
+					description={t.finance.creditLeasingChargesEntretienEtIncidents}
 				>
 					{expenseSlices.length > 0 ? (
 						<div className="flex flex-1 flex-col justify-between gap-1 pt-4">
@@ -245,7 +250,7 @@ export function FinanceView() {
 								data={expenseSlices}
 								height={168}
 								centerValue={money(data.lifetime.expensesCents)}
-								centerLabel="dépenses"
+								centerLabel={t.finance.depenses2}
 								formatValue={exact}
 							/>
 							<ul className="flex flex-col px-5 pb-1 md:px-6">
@@ -269,14 +274,14 @@ export function FinanceView() {
 							</ul>
 						</div>
 					) : (
-						<EmptyChart label="Aucune charge enregistrée pour le moment" />
+						<EmptyChart label={t.finance.aucuneChargeEnregistreePourLeMoment} />
 					)}
 				</ChartCard>
 			</DashboardRow>
 
 			<DashboardSection
-				title="Évolution de la marge"
-				description="Marge nette (net / revenus), six derniers mois"
+				title={t.finance.evolutionDeLaMarge}
+				description={t.finance.margeNetteNetRevenusSixDerniers}
 			>
 				<ChartCard className="min-w-0">
 					{hasMarginTrend ? (
@@ -292,64 +297,82 @@ export function FinanceView() {
 							/>
 						</div>
 					) : (
-						<EmptyChart label="Aucun revenu enregistré pour le moment" />
+						<EmptyChart label={t.finance.aucunRevenuEnregistrePourLeMoment} />
 					)}
 				</ChartCard>
 			</DashboardSection>
 
 			<DashboardSection
-				title="Poids du financement"
-				description="Part du crédit, du leasing et des achats dans les charges totales"
+				title={t.finance.poidsDuFinancement}
+				description={t.finance.partDuCreditDuLeasingEt}
 			>
 				<StatGroup>
 					<StatCard
-						label="Crédit"
+						label={t.finance.credit}
 						value={money(expenses.loanCents)}
-						description={`${ratio(expenses.loanCents, data.lifetime.expensesCents)} des charges`}
+						description={t.finance.shareOfCharges(
+							ratio(expenses.loanCents, data.lifetime.expensesCents),
+						)}
 					/>
 					<StatCard
-						label="Leasing"
+						label={t.finance.leasing}
 						value={money(expenses.leasingCents)}
-						description={`${ratio(expenses.leasingCents, data.lifetime.expensesCents)} des charges`}
+						description={t.finance.shareOfCharges(
+							ratio(expenses.leasingCents, data.lifetime.expensesCents),
+						)}
 					/>
 					<StatCard
-						label="Achats comptants"
+						label={t.finance.achatsComptants}
 						value={money(expenses.purchaseCents)}
-						description={`${ratio(expenses.purchaseCents, data.lifetime.expensesCents)} des charges`}
+						description={t.finance.shareOfCharges(
+							ratio(expenses.purchaseCents, data.lifetime.expensesCents),
+						)}
 					/>
 					<StatCard
-						label="Amortissement crédit"
+						label={t.finance.amortissementCredit}
 						value={money(expenses.amortizationCents)}
-						description={`${ratio(expenses.amortizationCents, data.lifetime.expensesCents)} des charges`}
+						description={t.finance.shareOfCharges(
+							ratio(expenses.amortizationCents, data.lifetime.expensesCents),
+						)}
 					/>
 					<StatCard
-						label="Financement total"
+						label={t.finance.financementTotal}
 						value={money(expenses.financingCents)}
-						description={`${ratio(expenses.financingCents, data.lifetime.expensesCents)} des charges`}
+						description={t.finance.shareOfCharges(
+							ratio(expenses.financingCents, data.lifetime.expensesCents),
+						)}
 					/>
 					<StatCard
-						label="Reste (charges, entretien, incidents)"
+						label={t.finance.resteChargesEntretienIncidents}
 						value={money(data.lifetime.expensesCents - expenses.financingCents)}
-						description={`${ratio(data.lifetime.expensesCents - expenses.financingCents, data.lifetime.expensesCents)} des charges`}
+						description={t.finance.shareOfCharges(
+							ratio(
+								data.lifetime.expensesCents - expenses.financingCents,
+								data.lifetime.expensesCents,
+							),
+						)}
 					/>
 				</StatGroup>
 			</DashboardSection>
 
 			<DashboardSection
-				title="Rentabilité par secteur"
-				description="Revenus et marge nette par type de véhicule"
+				title={t.finance.rentabiliteParSecteur}
+				description={t.finance.revenusEtMargeNetteParType}
 			>
 				<DashboardRow split="hero">
 					<SegmentTable segments={segments} money={money} ratio={ratio} />
 
-					<ChartCard className="min-w-0" title="Répartition du CA par type">
+					<ChartCard
+						className="min-w-0"
+						title={t.finance.repartitionDuCaParType}
+					>
 						{segmentSlices.length > 0 ? (
 							<div className="flex flex-1 flex-col justify-between gap-1 pt-4">
 								<DonutStat
 									data={segmentSlices}
 									height={168}
 									centerValue={money(data.lifetime.revenueCents)}
-									centerLabel="CA total"
+									centerLabel={t.finance.caTotal}
 									formatValue={exact}
 								/>
 								<ul className="flex flex-col px-5 pb-1 md:px-6">
@@ -373,7 +396,7 @@ export function FinanceView() {
 								</ul>
 							</div>
 						) : (
-							<EmptyChart label="Aucun revenu par type pour le moment" />
+							<EmptyChart label={t.finance.aucunRevenuParTypePourLe} />
 						)}
 					</ChartCard>
 				</DashboardRow>
@@ -381,28 +404,31 @@ export function FinanceView() {
 
 			<DashboardRow split="even">
 				<DashboardSection
-					title="Véhicules les plus rentables"
-					description="Net le plus élevé (revenus moins charges)"
+					title={t.finance.vehiculesLesPlusRentables}
+					description={t.finance.netLePlusEleveRevenusMoins}
 				>
 					<VehicleTable vehicles={mostProfitable} money={money} metric="net" />
 				</DashboardSection>
 
 				<DashboardSection
-					title="Véhicules qui rapportent le plus"
-					description="Chiffre d’affaires brut le plus élevé"
+					title={t.finance.vehiculesQuiRapportentLePlus}
+					description={t.finance.chiffreDAffairesBrutLePlus}
 				>
 					<VehicleTable vehicles={mostRevenue} money={money} metric="revenue" />
 				</DashboardSection>
 			</DashboardRow>
 
 			<DashboardSection
-				title="Top clients"
-				description="Chiffre d’affaires cumulé par client"
+				title={t.finance.topClients}
+				description={t.finance.chiffreDAffairesCumuleParClient}
 			>
 				<DashboardRow split="hero">
 					<ClientTable clients={clients} money={money} />
 
-					<ChartCard className="min-w-0" title="Répartition du CA par client">
+					<ChartCard
+						className="min-w-0"
+						title={t.finance.repartitionDuCaParClient}
+					>
 						{clientSlices.length > 0 ? (
 							<div className="flex flex-1 flex-col justify-between gap-1 pt-4">
 								<DonutStat
@@ -414,7 +440,7 @@ export function FinanceView() {
 											0,
 										),
 									)}
-									centerLabel="top clients"
+									centerLabel={t.finance.topClients2}
 									formatValue={exact}
 								/>
 								<ul className="flex flex-col px-5 pb-1 md:px-6">
@@ -427,7 +453,7 @@ export function FinanceView() {
 													style={{ backgroundColor: slice.color }}
 												/>
 												<span className="min-w-0 flex-1 truncate">
-													{slice.label || "Sans nom"}
+													{slice.label || t.finance.sansNom}
 												</span>
 												<span className="w-14 shrink-0 text-right font-medium tabular-nums">
 													{money(slice.value)}
@@ -438,7 +464,9 @@ export function FinanceView() {
 								</ul>
 							</div>
 						) : (
-							<EmptyChart label="Aucun client avec des paiements enregistrés" />
+							<EmptyChart
+								label={t.finance.aucunClientAvecDesPaiementsEnregistres}
+							/>
 						)}
 					</ChartCard>
 				</DashboardRow>
@@ -459,7 +487,7 @@ function SegmentTable({
 	if (segments.length === 0) {
 		return (
 			<p className="text-muted-foreground text-sm">
-				Aucune donnée par secteur pour le moment.
+				{t.finance.aucuneDonneeParSecteurPourLe}
 			</p>
 		);
 	}
@@ -467,11 +495,11 @@ function SegmentTable({
 	return (
 		<SimpleTable
 			columns={[
-				{ id: "type", header: "Type" },
-				{ id: "count", header: "Véhicules", align: "right" },
+				{ id: "type", header: t.finance.type },
+				{ id: "count", header: t.finance.vehicules, align: "right" },
 				{ id: "revenue", header: "CA", align: "right" },
-				{ id: "net", header: "Net", align: "right" },
-				{ id: "margin", header: "Marge", align: "right" },
+				{ id: "net", header: t.finance.net, align: "right" },
+				{ id: "margin", header: t.finance.marge, align: "right" },
 			]}
 		>
 			{segments.map((segment) => (
@@ -480,7 +508,7 @@ function SegmentTable({
 						{TYPE_LABEL[segment.type] ?? segment.type}
 					</TableCell>
 					<TableCell className="py-2.5 text-right text-muted-foreground tabular-nums">
-						{formatCount(segment.vehicleCount, "véhicule")}
+						{formatCount(segment.vehicleCount, t.finance.vehicule)}
 					</TableCell>
 					<TableCell className="py-2.5 text-right tabular-nums">
 						{money(segment.revenueCents)}
@@ -511,7 +539,7 @@ function VehicleTable({
 	if (vehicles.length === 0) {
 		return (
 			<p className="text-muted-foreground text-sm">
-				Aucun véhicule avec des revenus enregistrés.
+				{t.finance.aucunVehiculeAvecDesRevenusEnregistres}
 			</p>
 		);
 	}
@@ -519,10 +547,10 @@ function VehicleTable({
 	return (
 		<SimpleTable
 			columns={[
-				{ id: "vehicle", header: "Véhicule" },
+				{ id: "vehicle", header: t.finance.vehicule2 },
 				{
 					id: "value",
-					header: metric === "net" ? "Net" : "CA",
+					header: metric === "net" ? t.finance.net : "CA",
 					align: "right",
 				},
 			]}
@@ -561,7 +589,7 @@ function ClientTable({
 	if (clients.length === 0) {
 		return (
 			<p className="text-muted-foreground text-sm">
-				Aucun client avec des paiements enregistrés.
+				{t.finance.aucunClientAvecDesPaiementsEnregistres2}
 			</p>
 		);
 	}
@@ -569,8 +597,8 @@ function ClientTable({
 	return (
 		<SimpleTable
 			columns={[
-				{ id: "client", header: "Client" },
-				{ id: "contracts", header: "Contrats", align: "right" },
+				{ id: "client", header: t.finance.client },
+				{ id: "contracts", header: t.finance.contrats, align: "right" },
 				{ id: "revenue", header: "CA", align: "right" },
 			]}
 		>

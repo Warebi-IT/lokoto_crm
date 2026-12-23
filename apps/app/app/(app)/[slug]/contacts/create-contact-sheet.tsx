@@ -28,6 +28,7 @@ import { parseAsBoolean, useQueryState } from "nuqs";
 import { type ComponentProps, Suspense, useId, useState } from "react";
 import { toast } from "sonner";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 
@@ -35,7 +36,7 @@ function AddButton(props: ComponentProps<typeof Button>) {
 	return (
 		<Button {...props}>
 			<Icon icon={Add} data-icon="inline-start" />
-			New client
+			{t.contacts.nouveauClient}
 		</Button>
 	);
 }
@@ -71,7 +72,9 @@ function CreateContactForm() {
 			onSuccess: async (contact) => {
 				await cache.contact(contact.id);
 				toast.success(
-					`${[contact.firstName, contact.lastName].filter(Boolean).join(" ")} added.`,
+					t.contacts.added(
+						[contact.firstName, contact.lastName].filter(Boolean).join(" "),
+					),
 				);
 				await setOpen(null);
 				setFirstName("");
@@ -91,10 +94,9 @@ function CreateContactForm() {
 			</SheetTrigger>
 			<SheetContent side="right">
 				<SheetHeader>
-					<SheetTitle>New client</SheetTitle>
+					<SheetTitle>{t.contacts.nouveauClient}</SheetTitle>
 					<SheetDescription>
-						L’adresse e-mail est unique. Un même client ne sera pas créé deux
-						fois.
+						{t.contacts.lAdresseEMailEstUnique}
 					</SheetDescription>
 				</SheetHeader>
 
@@ -113,7 +115,7 @@ function CreateContactForm() {
 				>
 					<FieldGroup>
 						<Field>
-							<FieldLabel htmlFor={firstNameId}>Prénom</FieldLabel>
+							<FieldLabel htmlFor={firstNameId}>{t.contacts.prenom}</FieldLabel>
 							<Input
 								id={firstNameId}
 								value={firstName}
@@ -124,7 +126,7 @@ function CreateContactForm() {
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={lastNameId}>Nom</FieldLabel>
+							<FieldLabel htmlFor={lastNameId}>{t.contacts.nom}</FieldLabel>
 							<Input
 								id={lastNameId}
 								value={lastName}
@@ -134,7 +136,9 @@ function CreateContactForm() {
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor="create-contact-gender">Sexe</FieldLabel>
+							<FieldLabel htmlFor="create-contact-gender">
+								{t.contacts.sexe}
+							</FieldLabel>
 							<Select
 								value={gender}
 								onValueChange={(value) => setGender(value as "H" | "F")}
@@ -143,14 +147,14 @@ function CreateContactForm() {
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
-									<SelectItem value="H">Homme</SelectItem>
-									<SelectItem value="F">Femme</SelectItem>
+									<SelectItem value="H">{t.contacts.homme}</SelectItem>
+									<SelectItem value="F">{t.contacts.femme}</SelectItem>
 								</SelectContent>
 							</Select>
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={emailId}>E-mail</FieldLabel>
+							<FieldLabel htmlFor={emailId}>{t.contacts.eMail}</FieldLabel>
 							<Input
 								id={emailId}
 								type="email"
@@ -169,10 +173,10 @@ function CreateContactForm() {
 						disabled={create.isPending || firstName.trim() === ""}
 					>
 						{create.isPending ? <Spinner /> : null}
-						Ajouter le client
+						{t.contacts.ajouterLeClient}
 					</Button>
 					<SheetClose asChild>
-						<Button variant="outline">Annuler</Button>
+						<Button variant="outline">{t.contacts.annuler}</Button>
 					</SheetClose>
 				</SheetFooter>
 			</SheetContent>

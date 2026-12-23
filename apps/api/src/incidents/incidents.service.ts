@@ -103,11 +103,11 @@ export class IncidentsService {
 				},
 			});
 			if (!contract) {
-				throw new NotFoundException("The rental contract was not found.");
+				throw new NotFoundException("Contrat introuvable.");
 			}
 			if (contract.vehicleId !== input.vehicleId) {
 				throw new BadRequestException(
-					"The incident vehicle must match the rental contract vehicle.",
+					"Le véhicule de l’incident doit être celui du contrat.",
 				);
 			}
 			const deductedAmountCents =
@@ -117,7 +117,7 @@ export class IncidentsService {
 					: null);
 			if (input.depositOutcome !== "NONE" && deductedAmountCents === null) {
 				throw new BadRequestException(
-					"A deposit deduction amount is required for this outcome.",
+					"Indiquez le montant retenu sur la caution.",
 				);
 			}
 			if (
@@ -126,7 +126,7 @@ export class IncidentsService {
 				deductedAmountCents > (toCents(contract.depositAmount) ?? 0)
 			) {
 				throw new BadRequestException(
-					"The deposit deduction cannot exceed the held deposit.",
+					"La retenue ne peut pas dépasser la caution détenue.",
 				);
 			}
 			if (
@@ -134,7 +134,7 @@ export class IncidentsService {
 				input.depositCurrency !== contract.depositCurrency
 			) {
 				throw new BadRequestException(
-					"The deposit currency must match the rental contract.",
+					"La devise de la caution doit être celle du contrat.",
 				);
 			}
 			contractForIncident = contract;
@@ -145,7 +145,7 @@ export class IncidentsService {
 			(input.depositOutcome && input.depositOutcome !== "NONE")
 		) {
 			throw new BadRequestException(
-				"Deposit deductions must be linked to a rental contract.",
+				"Une retenue sur caution doit être rattachée à un contrat.",
 			);
 		}
 
@@ -314,7 +314,7 @@ export class IncidentsService {
 			where: { id: incidentId },
 			select: { vehicleId: true, reportedAt: true },
 		});
-		if (!incident) throw new NotFoundException("The incident was not found.");
+		if (!incident) throw new NotFoundException("Incident introuvable.");
 		if (!blobEnabled())
 			return { stored: false as const, reason: "storage_unavailable" };
 
@@ -354,7 +354,7 @@ export class IncidentsService {
 			error instanceof PrismaNamespace.PrismaClientKnownRequestError &&
 			error.code === "P2025"
 		) {
-			return new NotFoundException(`No incident with id ${id}.`);
+			return new NotFoundException(`Aucun incident avec l’identifiant ${id}.`);
 		}
 		return error;
 	}

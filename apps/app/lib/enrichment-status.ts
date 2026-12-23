@@ -1,18 +1,23 @@
 import type { EnrichmentStatus } from "@crm/db/enums";
 import type { StatusTone } from "@crm/ui/components/status-indicator";
+import { t } from "@/lib/i18n";
 
 const PRESENTATION: Record<
 	EnrichmentStatus,
 	{ label: string; tone: StatusTone; busy?: boolean }
 > = {
-	PENDING: { label: "Not researched", tone: "neutral" },
-	RUNNING: { label: "Researching", tone: "info", busy: true },
-	COMPLETE: { label: "Enriched", tone: "success" },
-	FAILED: { label: "Enrichment failed", tone: "error" },
-	SKIPPED: { label: "Nothing found", tone: "neutral" },
+	PENDING: { label: t.common.pasDeRecherche, tone: "neutral" },
+	RUNNING: { label: t.common.rechercheEnCours, tone: "info", busy: true },
+	COMPLETE: { label: t.common.enrichi, tone: "success" },
+	FAILED: { label: t.common.laRechercheAEchoue, tone: "error" },
+	SKIPPED: { label: t.common.rienTrouve, tone: "neutral" },
 };
 
-const QUEUED = { label: "Queued", tone: "neutral" as StatusTone, busy: false };
+const QUEUED = {
+	label: t.common.enAttente,
+	tone: "neutral" as StatusTone,
+	busy: false,
+};
 
 export const ENRICHMENT_POLL_MS = 3_000;
 

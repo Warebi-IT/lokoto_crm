@@ -19,6 +19,9 @@ if (process.env.BDD_URL) {
 	});
 
 	setFallbackTenant(TEST_ORGANIZATION_ID);
+
+	const { setFallbackRole } = await import("../src/permissions/actor");
+	setFallbackRole("owner");
 }
 
 afterAll(async () => {

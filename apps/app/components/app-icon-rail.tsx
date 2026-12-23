@@ -10,6 +10,7 @@ import Dashboard from "@carbon/icons-react/es/Dashboard";
 import DocumentSigned from "@carbon/icons-react/es/DocumentSigned";
 import Settings from "@carbon/icons-react/es/Settings";
 import UserMultiple from "@carbon/icons-react/es/UserMultiple";
+import type { Permission } from "@crm/auth/permissions";
 import { Button } from "@crm/ui/components/button";
 import { Icon } from "@crm/ui/components/icon";
 import {
@@ -30,6 +31,8 @@ import { useMemo } from "react";
 import { AgentBuilderSidebar } from "@/components/agent-builder/agent-builder-sidebar";
 import { usePrefetchSection } from "@/components/crm/section-prefetch";
 import { useMobileNav } from "@/components/mobile-nav";
+import { t } from "@/lib/i18n";
+import { usePermission } from "@/lib/use-permission";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
 
 type RailItem = {
@@ -38,44 +41,66 @@ type RailItem = {
 	icon: CarbonIconType;
 	match: "exact" | "prefix";
 	related?: string[];
+	permission?: Permission;
 };
 
 const ITEMS: RailItem[] = [
-	{ title: "Vue d’ensemble", href: "/", icon: Dashboard, match: "exact" },
-	{ title: "Finance", href: "/finance", icon: Currency, match: "prefix" },
 	{
-		title: "Clients",
+		title: t.navigation.vueDEnsemble,
+		href: "/",
+		icon: Dashboard,
+		match: "exact",
+	},
+	{
+		title: t.navigation.finance,
+		href: "/finance",
+		icon: Currency,
+		match: "prefix",
+		permission: "revenue.view",
+	},
+	{
+		title: t.navigation.clients,
 		href: "/contacts",
 		icon: UserMultiple,
 		match: "prefix",
 	},
-	{ title: "Véhicules", href: "/vehicles", icon: CarFront, match: "prefix" },
 	{
-		title: "Planning",
+		title: t.navigation.vehicules,
+		href: "/vehicles",
+		icon: CarFront,
+		match: "prefix",
+	},
+	{
+		title: t.navigation.planning,
 		href: "/planning",
 		icon: Calendar,
 		match: "prefix",
 	},
 	{
-		title: "Availability",
+		title: t.navigation.disponibilite,
 		href: "/availability",
 		icon: Calendar,
 		match: "prefix",
 	},
 	{
-		title: "Contrats de location",
+		title: t.navigation.contratsDeLocation,
 		href: "/rental-contracts",
 		icon: DocumentSigned,
 		match: "prefix",
 	},
 	{
-		title: "Chat",
+		title: t.navigation.chat,
 		href: "/chat",
 		icon: Chat,
 		match: "prefix",
 		related: ["/agents"],
 	},
-	{ title: "Settings", href: "/settings", icon: Settings, match: "prefix" },
+	{
+		title: t.navigation.parametres,
+		href: "/settings",
+		icon: Settings,
+		match: "prefix",
+	},
 ];
 
 function isActive(item: RailItem, pathname: string): boolean {
@@ -155,7 +180,7 @@ function MobileRailLink({
 				aria-current={active ? "page" : undefined}
 				onClick={onNavigate}
 				transitionTypes={[
-					item.title === "Chat" ? "nav-forward" : "nav-lateral",
+					item.title === t.navigation.chat ? "nav-forward" : "nav-lateral",
 				]}
 			>
 				<Icon icon={item.icon} />
@@ -205,7 +230,7 @@ function MobileRailIconLink({
 export function AppIconRailFallback() {
 	return (
 		<nav
-			aria-label="Primary"
+			aria-label={t.navigation.navigationPrincipale}
 			aria-busy="true"
 			className="hidden w-14 shrink-0 flex-col items-center gap-1 rail-surface border-sidebar-border border-r py-3 md:flex [view-transition-name:app-rail]"
 		>
@@ -230,25 +255,26 @@ export function AppIconRail() {
 	const workspaceUrl = useWorkspaceUrl();
 	const { open, setOpen } = useMobileNav();
 	const prefetchSection = usePrefetchSection();
+	const seesRevenue = usePermission("revenue.view");
 
 	const items = useMemo(
 		() =>
-			ITEMS.map((item) => ({
+			ITEMS.filter((item) => !item.permission || seesRevenue).map((item) => ({
 				...item,
 				section: item.href,
 				href: workspaceUrl(item.href),
 				related: item.related?.map((path) => workspaceUrl(path)),
 			})),
-		[workspaceUrl],
+		[workspaceUrl, seesRevenue],
 	);
 	const inChat = items.some(
-		(item) => item.title === "Chat" && isActive(item, pathname),
+		(item) => item.title === t.navigation.chat && isActive(item, pathname),
 	);
 
 	return (
 		<>
 			<nav
-				aria-label="Primary"
+				aria-label={t.navigation.navigationPrincipale}
 				className="hidden w-14 shrink-0 flex-col items-center gap-1 rail-surface border-sidebar-border border-r py-3 md:flex [view-transition-name:app-rail]"
 			>
 				{items.map((item) => (
@@ -269,16 +295,18 @@ export function AppIconRail() {
 						className="w-5/6 max-w-sm flex-row gap-0 p-0"
 					>
 						<SheetHeader className="sr-only">
-							<SheetTitle>Navigation and agent chats</SheetTitle>
+							<SheetTitle>
+								{t.navigation.navigationEtConversationsDeLAgent}
+							</SheetTitle>
 						</SheetHeader>
 						<nav
-							aria-label="Primary"
+							aria-label={t.navigation.navigationPrincipale}
 							className="flex w-14 shrink-0 flex-col items-center gap-1 border-r py-3"
 						>
 							<Button
 								variant="ghost"
 								size="icon"
-								aria-label="Close navigation"
+								aria-label={t.navigation.fermerLaNavigation}
 								onClick={() => setOpen(false)}
 							>
 								<Icon icon={Close} />
@@ -302,10 +330,10 @@ export function AppIconRail() {
 				) : (
 					<SheetContent side="left" className="w-64 gap-0 p-0">
 						<SheetHeader>
-							<SheetTitle>Navigation</SheetTitle>
+							<SheetTitle>{t.navigation.navigation}</SheetTitle>
 						</SheetHeader>
 						<nav
-							aria-label="Primary"
+							aria-label={t.navigation.navigationPrincipale}
 							className="flex flex-1 flex-col gap-1 p-2"
 						>
 							{items.map((item) => (

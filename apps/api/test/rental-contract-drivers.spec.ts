@@ -152,7 +152,7 @@ describe("bringing an additional driver onto a rental contract", () => {
 				contactId: candidateBId,
 				role: "ADDITIONAL",
 			}),
-		).rejects.toThrow("That person is not a driver on this contract.");
+		).rejects.toThrow("Cette personne n’est pas conductrice sur ce contrat.");
 	});
 
 	it("takes them off again, leaving the contact in the CRM", async () => {
@@ -167,6 +167,6 @@ describe("bringing an additional driver onto a rental contract", () => {
 	it("says so when they were never driving", async () => {
 		await expect(
 			rentalContracts.detachDriver({ contractId, contactId: candidateAId }),
-		).rejects.toThrow("That person is not a driver on this contract.");
+		).rejects.toThrow("Cette personne n’est pas conductrice sur ce contrat.");
 	});
 });

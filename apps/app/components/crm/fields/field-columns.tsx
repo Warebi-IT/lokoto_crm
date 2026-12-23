@@ -6,6 +6,7 @@ import { formatDay } from "@crm/ui/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { type Owner, OwnerCell } from "@/components/crm/owner-cell";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import type { FieldEntity } from "./fields-entity";
 
@@ -19,7 +20,7 @@ function render(
 ) {
 	if (value === null || value === "") return <EmptyCellValue />;
 
-	if (type === "CHECKBOX") return value === true ? "Yes" : "No";
+	if (type === "CHECKBOX") return value === true ? t.fields.oui : t.fields.non;
 	if (type === "DATE") return formatDay(String(value));
 	if (type === "SELECT") {
 		return (

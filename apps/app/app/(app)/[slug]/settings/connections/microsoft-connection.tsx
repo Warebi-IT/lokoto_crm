@@ -36,15 +36,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { LocalRelativeTime } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { isSyncing, SYNC_POLL_MS } from "@/lib/sync-status";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 
-const AUTO_CREATE = "Add a contact when you reply to someone new";
+const AUTO_CREATE = t.connections.creerUnClientQuandVousRepondez;
 
 const CONNECT_ERRORS: Record<string, string> = {
-	"email_doesn't_match":
-		"That Microsoft account has a different email address to the one you sign in with, so it cannot be attached to your account. Connect the Microsoft account that matches your sign-in address.",
+	"email_doesn't_match": t.connections.ceCompteMicrosoftUtiliseUneAutre,
 };
 
 function MicrosoftUnavailable() {
@@ -53,13 +53,16 @@ function MicrosoftUnavailable() {
 			<CardHeader>
 				<CardTitle>
 					<div className="flex items-center gap-2">
-						Microsoft
-						<StatusIndicator size="sm" tone="neutral" label="Not configured" />
+						{t.connections.microsoft}
+						<StatusIndicator
+							size="sm"
+							tone="neutral"
+							label={t.connections.nonConfigure}
+						/>
 					</div>
 				</CardTitle>
 				<CardDescription>
-					Set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET in the root .env
-					file and restart.
+					{t.connections.definissezMicrosoftClientIdEtMicrosoft}
 				</CardDescription>
 			</CardHeader>
 		</Card>
@@ -71,7 +74,7 @@ function ConnectMicrosoft({ connectError }: { connectError?: string }) {
 
 	function fail(message?: string) {
 		setPending(false);
-		toast.error(message ?? "Could not reach Microsoft.");
+		toast.error(message ?? t.connections.impossibleDeJoindreMicrosoft);
 	}
 
 	async function handleConnect() {
@@ -94,13 +97,16 @@ function ConnectMicrosoft({ connectError }: { connectError?: string }) {
 			<CardHeader>
 				<CardTitle>
 					<div className="flex items-center gap-2">
-						Microsoft
-						<StatusIndicator size="sm" tone="neutral" label="Not connected" />
+						{t.connections.microsoft}
+						<StatusIndicator
+							size="sm"
+							tone="neutral"
+							label={t.connections.nonConnecte}
+						/>
 					</div>
 				</CardTitle>
 				<CardDescription>
-					Read-only Outlook mail. Only conversations with contacts in the CRM
-					are stored.
+					{t.connections.messagerieOutlookEnLectureSeuleSeules}
 				</CardDescription>
 
 				<CardAction>
@@ -117,7 +123,7 @@ function ConnectMicrosoft({ connectError }: { connectError?: string }) {
 						) : (
 							<MicrosoftLogo data-icon="inline-start" className="size-4" />
 						)}
-						Connect
+						{t.connections.connecter}
 					</Button>
 				</CardAction>
 			</CardHeader>
@@ -126,10 +132,10 @@ function ConnectMicrosoft({ connectError }: { connectError?: string }) {
 				<CardContent>
 					<Alert variant="destructive">
 						<Icon icon={Warning} />
-						<AlertTitle>Microsoft did not finish connecting</AlertTitle>
+						<AlertTitle>{t.connections.laConnexionAMicrosoftNA}</AlertTitle>
 						<AlertDescription>
 							{CONNECT_ERRORS[connectError] ??
-								"Microsoft returned an error before the connection was made. Try again."}
+								t.connections.microsoftARenvoyeUneErreurAvant}
 						</AlertDescription>
 					</Alert>
 				</CardContent>
@@ -158,7 +164,7 @@ export function MicrosoftConnection({
 		trpc.microsoft.purgeSyncedData.mutationOptions({
 			onSuccess: async (result) => {
 				await cache.microsoft();
-				toast.success(`Removed ${result.purged} synced items.`);
+				toast.success(t.connections.syncedRemoved(result.purged));
 			},
 			onError: (error) => toast.error(error.message),
 		}),
@@ -212,16 +218,16 @@ export function MicrosoftConnection({
 			<CardHeader>
 				<CardTitle>
 					<div className="flex items-center gap-2">
-						Microsoft
+						{t.connections.microsoft}
 						<StatusIndicator
 							size="sm"
 							tone={healthy ? "success" : "warning"}
-							label={healthy ? "Connected" : "Needs attention"}
+							label={healthy ? t.connections.connecte : t.connections.aVerifier}
 						/>
 					</div>
 				</CardTitle>
 				<CardDescription>
-					Email threads land on the matching contact as they happen.
+					{t.connections.lesEMailsArriventSurLa}
 				</CardDescription>
 
 				<CardAction>
@@ -231,7 +237,9 @@ export function MicrosoftConnection({
 						disabled={syncNow.isPending}
 						onClick={() => syncNow.mutate()}
 					>
-						{syncNow.isPending ? "Checking…" : "Check now"}
+						{syncNow.isPending
+							? t.connections.verification
+							: t.connections.verifierMaintenant}
 					</Button>
 				</CardAction>
 			</CardHeader>
@@ -240,20 +248,21 @@ export function MicrosoftConnection({
 				{!hasRefreshToken ? (
 					<Alert variant="destructive">
 						<Icon icon={Warning} />
-						<AlertTitle>
-							Microsoft n’a pas renvoyé de jeton de renouvellement
-						</AlertTitle>
+						<AlertTitle>{t.connections.microsoftNAPasRenvoyeDe}</AlertTitle>
 						<AlertDescription>
-							Déconnectez-vous puis reconnectez-vous.
+							{t.connections.deconnectezVousPuisReconnectezVous}
 						</AlertDescription>
 					</Alert>
 				) : failing.length > 0 ? (
 					failing.map((source) => (
 						<Alert key={source.source} variant="destructive">
 							<Icon icon={Warning} />
-							<AlertTitle>Échec de la synchronisation des e-mails</AlertTitle>
+							<AlertTitle>
+								{t.connections.echecDeLaSynchronisationDesE}
+							</AlertTitle>
 							<AlertDescription>
-								{source.lastError ?? "Microsoft needs reconnecting."}
+								{source.lastError ??
+									t.connections.laConnexionAMicrosoftDoitEtre}
 							</AlertDescription>
 						</Alert>
 					))
@@ -261,11 +270,11 @@ export function MicrosoftConnection({
 					<p className="text-muted-foreground text-xs">
 						{lastSyncedAt ? (
 							<>
-								Dernière vérification :{" "}
+								{t.connections.derniereVerification}{" "}
 								<LocalRelativeTime date={lastSyncedAt} />
 							</>
 						) : (
-							"En attente de la première vérification"
+							t.connections.enAttenteDeLaPremiereVerification
 						)}
 					</p>
 				)}
@@ -279,7 +288,7 @@ export function MicrosoftConnection({
 							htmlFor={`auto-create-${source.source}`}
 							className="flex flex-col items-start gap-1"
 						>
-							<span className="text-sm">E-mail</span>
+							<span className="text-sm">{t.connections.eMail}</span>
 							<span className="font-normal text-muted-foreground text-xs">
 								{AUTO_CREATE}
 							</span>
@@ -301,29 +310,27 @@ export function MicrosoftConnection({
 						<AlertDialog>
 							<AlertDialogTrigger asChild>
 								<Button variant="ghost" size="xs" disabled={purge.isPending}>
-									Supprimer les données synchronisées
+									{t.connections.supprimerLesDonneesSynchronisees}
 								</Button>
 							</AlertDialogTrigger>
 
 							<AlertDialogContent>
 								<AlertDialogHeader>
 									<AlertDialogTitle>
-										Supprimer les données synchronisées ?
+										{t.connections.supprimerLesDonneesSynchronisees2}
 									</AlertDialogTitle>
 									<AlertDialogDescription>
-										Every email brought in from Outlook is removed from the CRM.
-										The next check starts from now, so nothing deleted here
-										comes back.
+										{t.connections.tousLesEMailsImportesD}
 									</AlertDialogDescription>
 								</AlertDialogHeader>
 
 								<AlertDialogFooter>
-									<AlertDialogCancel>Annuler</AlertDialogCancel>
+									<AlertDialogCancel>{t.connections.annuler}</AlertDialogCancel>
 									<AlertDialogAction
 										variant="destructive"
 										onClick={() => purge.mutate()}
 									>
-										Supprimer
+										{t.connections.supprimer}
 									</AlertDialogAction>
 								</AlertDialogFooter>
 							</AlertDialogContent>
@@ -332,29 +339,30 @@ export function MicrosoftConnection({
 						<AlertDialog>
 							<AlertDialogTrigger asChild>
 								<Button variant="ghost" size="xs" disabled={revoke.isPending}>
-									Déconnecter Microsoft
+									{t.connections.deconnecterMicrosoft}
 								</Button>
 							</AlertDialogTrigger>
 
 							<AlertDialogContent>
 								<AlertDialogHeader>
-									<AlertDialogTitle>Déconnecter Microsoft ?</AlertDialogTitle>
+									<AlertDialogTitle>
+										{t.connections.deconnecterMicrosoft2}
+									</AlertDialogTitle>
 									<AlertDialogDescription>
 										{required
-											? "You will be signed out, and you cannot use the CRM again until you grant access."
-											: "New email stops arriving. Everything already synced stays, and you can connect Microsoft again from this page."}{" "}
-										Microsoft has no way for us to withdraw the consent itself —
-										remove this app from your Microsoft account to do that.
+											? t.connections.vousSerezDeconnecteEtNePourrez
+											: t.connections.lesNouveauxEMailsNArriveront}{" "}
+										{t.connections.microsoftNeNousPermetPasDe}
 									</AlertDialogDescription>
 								</AlertDialogHeader>
 
 								<AlertDialogFooter>
-									<AlertDialogCancel>Annuler</AlertDialogCancel>
+									<AlertDialogCancel>{t.connections.annuler}</AlertDialogCancel>
 									<AlertDialogAction
 										variant="destructive"
 										onClick={() => revoke.mutate()}
 									>
-										Déconnecter
+										{t.connections.deconnecter}
 									</AlertDialogAction>
 								</AlertDialogFooter>
 							</AlertDialogContent>
@@ -366,7 +374,7 @@ export function MicrosoftConnection({
 								target="_blank"
 								rel="noreferrer"
 							>
-								Manage in your Microsoft account
+								{t.connections.gererDansVotreCompteMicrosoft}
 							</Link>
 						</Button>
 					</div>

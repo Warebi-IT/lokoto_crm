@@ -47,6 +47,7 @@ import {
 	LocalRelativeDate,
 } from "@/components/local-date-time";
 import { ENRICHMENT_POLL_MS, isEnriching } from "@/lib/enrichment-status";
+import { t } from "@/lib/i18n";
 import { savingField } from "@/lib/pending-field";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
@@ -65,21 +66,26 @@ const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
 };
 
 const GENDER_OPTIONS = [
-	{ value: "H", label: "Homme" },
-	{ value: "F", label: "Femme" },
+	{ value: "H", label: t.contactSheet.homme },
+	{ value: "F", label: t.contactSheet.femme },
 ] as const;
 
 const RENTAL_CONTRACT_COLUMNS = [
-	{ id: "vehicle", header: "Véhicule", width: "w-[26%]", className: "pl-5" },
-	{ id: "role", header: "Rôle", width: "w-[16%]" },
-	{ id: "status", header: "Statut", width: "w-[18%]" },
+	{
+		id: "vehicle",
+		header: t.contactSheet.vehicule,
+		width: "w-[26%]",
+		className: "pl-5",
+	},
+	{ id: "role", header: t.contactSheet.role, width: "w-[16%]" },
+	{ id: "status", header: t.contactSheet.statut, width: "w-[18%]" },
 	{
 		id: "amount",
-		header: "Montant",
+		header: t.contactSheet.montant,
 		width: "w-[16%]",
 		align: "right" as const,
 	},
-	{ id: "dates", header: "Dates", width: "w-[24%]" },
+	{ id: "dates", header: t.contactSheet.dates, width: "w-[24%]" },
 ];
 
 export function ContactSheet({ contactId }: { contactId: string }) {
@@ -101,29 +107,29 @@ export function ContactSheet({ contactId }: { contactId: string }) {
 		? [
 				{
 					value: "overview",
-					label: "Vue d’ensemble",
+					label: t.contactSheet.vueDEnsemble,
 					content: <ContactOverview contact={contact} />,
 				},
 				{
 					value: "rentalContracts",
-					label: "Contrats de location",
+					label: t.contactSheet.contratsDeLocation,
 					count: contact.rentalContracts.length,
 					content: <ContactRentalContracts contact={contact} />,
 				},
 				{
 					value: "documents",
-					label: "Documents",
+					label: t.contactSheet.documents,
 					count: contact.documents.length,
 					content: <ContactDocuments contact={contact} />,
 				},
 				{
 					value: "activity",
-					label: "Activité",
+					label: t.contactSheet.activite,
 					content: <Timeline anchor={{ contactId: contact.id }} />,
 				},
 				{
 					value: "agent",
-					label: "Assistant",
+					label: t.contactSheet.assistant,
 					content: <AgentPanel record={{ kind: "contact", id: contact.id }} />,
 					keepMounted: true,
 				},
@@ -134,7 +140,7 @@ export function ContactSheet({ contactId }: { contactId: string }) {
 		<RecordSheetFrame
 			loading={query.isPending}
 			error={query.error?.message ?? null}
-			title={contact ? contactName(contact) : "Client"}
+			title={contact ? contactName(contact) : t.contactSheet.client}
 			note={
 				contact && contact.enrichmentStatus !== "COMPLETE" ? (
 					<EnrichmentIndicator
@@ -160,14 +166,16 @@ export function ContactSheet({ contactId }: { contactId: string }) {
 							<Button asChild variant="outline" size="sm">
 								<a href={`mailto:${contact.email}`}>
 									<Icon icon={Email} data-icon="inline-start" />
-									<span className="hidden sm:inline">E-mail</span>
+									<span className="hidden sm:inline">
+										{t.contactSheet.eMail}
+									</span>
 								</a>
 							</Button>
 						) : null}
 						<RecordActions
 							record={{ kind: "contact", id: contact.id }}
 							name={contactName(contact)}
-							consequence={`Their notes, agent conversations and everything the agent found go too.${contact.email ? ` The sync will not bring ${contact.email} back — only adding them yourself will.` : ""}`}
+							consequence={t.contactSheet.deleteWarning(contact.email)}
 						/>
 					</>
 				) : null
@@ -175,7 +183,7 @@ export function ContactSheet({ contactId }: { contactId: string }) {
 			stats={
 				contact ? (
 					<DetailSheetStats>
-						<DetailSheetStat label="Email" icon={Email}>
+						<DetailSheetStat label={t.contactSheet.eMail} icon={Email}>
 							{contact.email ? (
 								<a
 									href={`mailto:${contact.email}`}
@@ -187,7 +195,7 @@ export function ContactSheet({ contactId }: { contactId: string }) {
 								<EmptyCellValue />
 							)}
 						</DetailSheetStat>
-						<DetailSheetStat label="Phone" icon={Phone}>
+						<DetailSheetStat label={t.contactSheet.telephone} icon={Phone}>
 							{contact.phone ? (
 								<a
 									href={`tel:${contact.phone}`}
@@ -232,36 +240,39 @@ function ContactOverview({ contact }: { contact: Contact }) {
 
 	return (
 		<DetailSheetBody>
-			<DetailSheetSection title="Détails" action={<FieldsCog kind="contact" />}>
+			<DetailSheetSection
+				title={t.contactSheet.details}
+				action={<FieldsCog kind="contact" />}
+			>
 				<DetailSheetProperties>
 					<InlineField
-						label="Prénom"
+						label={t.contactSheet.prenom}
 						value={contact.firstName}
 						saving={isSaving("firstName")}
 						onSave={(firstName) => firstName && save({ firstName })}
 					/>
 					<InlineField
-						label="Nom"
+						label={t.contactSheet.nom}
 						value={contact.lastName}
 						saving={isSaving("lastName")}
 						onSave={(lastName) => save({ lastName })}
 					/>
 					<InlineSelectField
-						label="Sexe"
+						label={t.contactSheet.sexe}
 						value={contact.gender}
 						options={[...GENDER_OPTIONS]}
 						saving={isSaving("gender")}
 						onSave={(gender) => save({ gender })}
 					/>
 					<InlineField
-						label="E-mail"
+						label={t.contactSheet.eMail}
 						value={contact.email}
 						type="email"
 						saving={isSaving("email")}
 						onSave={(email) => save({ email })}
 					/>
 					<InlineField
-						label="Téléphone"
+						label={t.contactSheet.telephone}
 						value={contact.phone}
 						type="tel"
 						saving={isSaving("phone")}
@@ -290,16 +301,16 @@ function Background({ brief }: { brief: NonNullable<Contact["brief"]> }) {
 	const previous = sections.previousRoles ?? [];
 
 	const lines = [
-		{ label: "Fonction actuelle", value: sections.currentRole },
-		{ label: "Ancienneté", value: sections.tenure },
-		{ label: "Séniorité", value: sections.seniority },
-		{ label: "Fonction", value: sections.function },
-		{ label: "Localisation", value: sections.location },
+		{ label: t.contactSheet.fonctionActuelle, value: sections.currentRole },
+		{ label: t.contactSheet.anciennete, value: sections.tenure },
+		{ label: t.contactSheet.seniorite, value: sections.seniority },
+		{ label: t.contactSheet.fonction, value: sections.function },
+		{ label: t.contactSheet.localisation, value: sections.location },
 	].filter((line) => Boolean(line.value));
 
 	return (
 		<DetailSheetSection
-			title="Profil"
+			title={t.contactSheet.profil}
 			action={
 				<span className="text-muted-foreground text-xs">
 					{brief.sourceUrl ? (
@@ -309,7 +320,7 @@ function Background({ brief }: { brief: NonNullable<Contact["brief"]> }) {
 							rel="noreferrer noopener"
 							className="underline-offset-2 hover:underline"
 						>
-							Source
+							{t.contactSheet.source}
 						</a>
 					) : null}
 					{brief.sourceUrl ? " · " : null}
@@ -327,7 +338,10 @@ function Background({ brief }: { brief: NonNullable<Contact["brief"]> }) {
 				))}
 
 				{previous.length > 0 ? (
-					<DetailSheetProperty label="Expériences précédentes" wide>
+					<DetailSheetProperty
+						label={t.contactSheet.experiencesPrecedentes}
+						wide
+					>
 						<PreviousRoles roles={previous} />
 					</DetailSheetProperty>
 				) : null}
@@ -341,7 +355,9 @@ function PreviousRoles({ roles }: { roles: string[] }) {
 		<Accordion type="single" collapsible>
 			<AccordionItem value="previous">
 				<AccordionTrigger variant="subtle">
-					{roles.length === 1 ? "1 poste" : `${roles.length} postes`}
+					{roles.length === 1
+						? t.contactSheet.n1Poste
+						: t.contactSheet.positions(roles.length)}
 				</AccordionTrigger>
 				<AccordionContent>
 					<ul className="space-y-1">
@@ -369,33 +385,34 @@ function WeKnowThem({
 	const first = name.split(" ")[0] ?? name;
 
 	return (
-		<DetailSheetSection title="Historique client">
+		<DetailSheetSection title={t.contactSheet.historiqueClient}>
 			<DetailSheetProperties>
 				{emails > 0 ? (
-					<DetailSheetProperty label="E-mails">
+					<DetailSheetProperty label={t.contactSheet.eMails}>
 						<span className="tabular-nums">{emails}</span>
 						<span className="text-muted-foreground">
 							{" · "}
 							{lastReplyAt ? (
 								<>
-									dernière réponse <LocalRelativeDate date={lastReplyAt} />
+									{t.contactSheet.derniereReponse}{" "}
+									<LocalRelativeDate date={lastReplyAt} />
 								</>
 							) : (
-								`${first} n’a jamais répondu`
+								t.contactSheet.neverReplied(first)
 							)}
 						</span>
 					</DetailSheetProperty>
 				) : null}
 
 				{meetings > 0 ? (
-					<DetailSheetProperty label="Rendez-vous">
+					<DetailSheetProperty label={t.contactSheet.rendezVous}>
 						<span className="tabular-nums">{meetings}</span>
 					</DetailSheetProperty>
 				) : null}
 
 				{nextMeeting ? (
-					<DetailSheetProperty label="Prochain rendez-vous" wide>
-						{nextMeeting.title ?? "Rendez-vous"}
+					<DetailSheetProperty label={t.contactSheet.prochainRendezVous} wide>
+						{nextMeeting.title ?? t.contactSheet.rendezVous}
 						<span className="text-muted-foreground">
 							{" · "}
 							<LocalDateTime
@@ -417,8 +434,8 @@ function ContactRentalContracts({ contact }: { contact: Contact }) {
 		return (
 			<DetailSheetEmpty
 				icon={CarFront}
-				title="Aucun contrat de location"
-				description={`${contactName(contact)} n’a encore loué de véhicule et n’est pas enregistré comme conducteur additionnel.`}
+				title={t.contactSheet.aucunContratDeLocation}
+				description={t.contactSheet.neverRented(contactName(contact))}
 			/>
 		);
 	}
@@ -442,8 +459,8 @@ function ContactRentalContracts({ contact }: { contact: Contact }) {
 					</TableCell>
 					<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
 						{contract.role === "PRIMARY"
-							? "Locataire"
-							: "Conducteur additionnel"}
+							? t.contactSheet.locataire
+							: t.contactSheet.conducteurAdditionnel}
 					</TableCell>
 					<TableCell className="px-3 py-2.5">
 						<RentalStatusIndicator status={contract.status} />

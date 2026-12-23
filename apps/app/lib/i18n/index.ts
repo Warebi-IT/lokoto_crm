@@ -1,0 +1,45 @@
+import { agentCost } from "./fr/agent-cost";
+import { auth } from "./fr/auth";
+import { availability } from "./fr/availability";
+import { common } from "./fr/common";
+import { connections } from "./fr/connections";
+import { contactSheet } from "./fr/contact-sheet";
+import { contacts } from "./fr/contacts";
+import { contractSheet } from "./fr/contract-sheet";
+import { damage } from "./fr/damage";
+import { dashboard } from "./fr/dashboard";
+import { fields } from "./fr/fields";
+import { finance } from "./fr/finance";
+import { navigation } from "./fr/navigation";
+import { planning } from "./fr/planning";
+import { rentalContracts } from "./fr/rental-contracts";
+import { settings } from "./fr/settings";
+import { sso } from "./fr/sso";
+import { timeline } from "./fr/timeline";
+import { vehicleSheet } from "./fr/vehicle-sheet";
+import { vehicles } from "./fr/vehicles";
+
+export const fr = {
+	agentCost,
+	auth,
+	availability,
+	common,
+	connections,
+	contactSheet,
+	contacts,
+	contractSheet,
+	damage,
+	dashboard,
+	fields,
+	finance,
+	navigation,
+	planning,
+	rentalContracts,
+	settings,
+	sso,
+	timeline,
+	vehicleSheet,
+	vehicles,
+} as const;
+
+export const t = fr;

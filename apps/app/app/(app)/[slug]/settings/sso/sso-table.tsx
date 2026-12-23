@@ -19,6 +19,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
@@ -35,7 +36,7 @@ function columns(
 	return [
 		{
 			id: "providerId",
-			header: "Provider",
+			header: t.sso.fournisseur,
 			sortable: true,
 			hideable: false,
 			width: "w-[30%]",
@@ -43,15 +44,17 @@ function columns(
 				<span className="flex min-w-0 flex-col">
 					<span className="truncate font-medium">{row.name}</span>
 					<span className="truncate text-muted-foreground text-xs">
-						{row.type === "saml" ? "SAML" : "OpenID Connect"}
-						{row.clientIdLastFour ? ` · client …${row.clientIdLastFour}` : ""}
+						{row.type === "saml" ? "SAML" : t.sso.openidConnect}
+						{row.clientIdLastFour
+							? t.sso.clientSuffix(row.clientIdLastFour)
+							: ""}
 					</span>
 				</span>
 			),
 		},
 		{
 			id: "domain",
-			header: "Email domain",
+			header: t.sso.domaineEMail,
 			sortable: true,
 			width: "w-[22%]",
 			hideBelow: "sm",
@@ -63,7 +66,7 @@ function columns(
 		},
 		{
 			id: "issuer",
-			header: "Issuer",
+			header: t.sso.emetteur,
 			sortable: true,
 			width: "w-[22%]",
 			hideBelow: "md",
@@ -73,20 +76,20 @@ function columns(
 		},
 		{
 			id: "callbackURL",
-			header: "Redirect URI",
+			header: t.sso.uriDeRedirection,
 			width: "w-[20%]",
 			hideBelow: "lg",
 			cell: (row) => (
 				<span className="flex min-w-0 items-center gap-1 text-muted-foreground">
 					<span className="truncate">{row.callbackURL}</span>
-					<CopyValue value={row.callbackURL} label="Redirect URI" />
+					<CopyValue value={row.callbackURL} label={t.sso.uriDeRedirection} />
 				</span>
 			),
 		},
 		{
 			id: "actions",
-			header: <span className="sr-only">Actions</span>,
-			label: "Actions",
+			header: <span className="sr-only">{t.sso.actions}</span>,
+			label: t.sso.actions,
 			hideable: false,
 			align: "right",
 			width: "w-[6%]",
@@ -96,26 +99,29 @@ function columns(
 						<AlertDialogTrigger asChild>
 							<Button variant="ghost" size="icon" disabled={pending}>
 								<Icon icon={TrashCan} />
-								<span className="sr-only">Remove {row.name}</span>
+								<span className="sr-only">
+									{t.sso.supprimer} {row.name}
+								</span>
 							</Button>
 						</AlertDialogTrigger>
 
 						<AlertDialogContent>
 							<AlertDialogHeader>
-								<AlertDialogTitle>Remove {row.name}?</AlertDialogTitle>
+								<AlertDialogTitle>
+									{t.sso.supprimer} {row.name}?
+								</AlertDialogTitle>
 								<AlertDialogDescription>
-									Nobody can sign in through it again. If this is the only
-									provider, the sign-in page goes back to Google.
+									{t.sso.plusPersonneNePourraSeConnecter}
 								</AlertDialogDescription>
 							</AlertDialogHeader>
 
 							<AlertDialogFooter>
-								<AlertDialogCancel>Cancel</AlertDialogCancel>
+								<AlertDialogCancel>{t.sso.annuler}</AlertDialogCancel>
 								<AlertDialogAction
 									variant="destructive"
 									onClick={() => onRemove(row)}
 								>
-									Remove
+									{t.sso.supprimer}
 								</AlertDialogAction>
 							</AlertDialogFooter>
 						</AlertDialogContent>
@@ -140,7 +146,7 @@ export function SsoTable() {
 		trpc.sso.remove.mutationOptions({
 			onSuccess: async () => {
 				await cache.sso();
-				toast.success("Identity provider removed.");
+				toast.success(t.sso.fournisseurDIdentiteSupprime);
 			},
 			onError: (error) => toast.error(error.message),
 		}),
@@ -149,7 +155,9 @@ export function SsoTable() {
 	return (
 		<DataTable
 			query={query}
-			search={<ListSearch placeholder="Search by name, domain or issuer…" />}
+			search={
+				<ListSearch placeholder={t.sso.rechercherParNomDomaineOuEmetteur} />
+			}
 			columns={columns(
 				settings.data?.canConfigure ?? false,
 				(provider) => remove.mutate({ providerId: provider.providerId }),
@@ -159,7 +167,7 @@ export function SsoTable() {
 			total={providers.data?.total ?? 0}
 			getRowId={(row) => row.providerId}
 			loading={providers.isFetching}
-			empty="No identity provider yet — everyone signs in with Google."
+			empty={t.sso.aucunFournisseurDIdentitePourLe}
 		/>
 	);
 }

@@ -976,7 +976,7 @@ model Vehicle {
   status         VehicleStatus @default(AVAILABLE)
 
   dailyRate Decimal? @db.Decimal(14, 2)
-  currency  String   @default("USD")
+  currency  String   @default("XOF")
 
   baseAmount   Decimal?  @db.Decimal(24, 4)
   baseCurrency String?
@@ -1060,7 +1060,7 @@ model VehicleFinancing {
 
   principalAmount Decimal? @db.Decimal(14, 2)
   monthlyPayment  Decimal  @db.Decimal(14, 2)
-  currency        String   @default("USD")
+  currency        String   @default("XOF")
 
   baseAmount   Decimal?  @db.Decimal(24, 4)
   baseCurrency String?
@@ -1089,7 +1089,7 @@ model VehicleCharge {
   label  String
   amount Decimal @db.Decimal(14, 2)
 
-  currency String @default("USD")
+  currency String @default("XOF")
 
   baseAmount   Decimal?  @db.Decimal(24, 4)
   baseCurrency String?
@@ -1130,7 +1130,7 @@ model RentalContract {
   actualReturnAt DateTime?
 
   pricePerDay Decimal @db.Decimal(14, 2)
-  currency    String  @default("USD")
+  currency    String  @default("XOF")
   totalAmount Decimal @db.Decimal(14, 2)
 
   baseAmount   Decimal?  @db.Decimal(24, 4)
@@ -1147,7 +1147,7 @@ model RentalContract {
   fuelLevelAtReturn     FuelLevel?
 
   depositAmount         Decimal       @db.Decimal(14, 2)
-  depositCurrency       String        @default("USD")
+  depositCurrency       String        @default("XOF")
   depositMethod         DepositMethod @default(NONE)
   depositStatus         DepositStatus @default(HELD)
   depositReturnedAmount Decimal?      @db.Decimal(14, 2)
@@ -1235,7 +1235,7 @@ model Payment {
 
   type     PaymentType
   amount   Decimal     @db.Decimal(14, 2)
-  currency String      @default("USD")
+  currency String      @default("XOF")
 
   baseAmount   Decimal?  @db.Decimal(24, 4)
   baseCurrency String?

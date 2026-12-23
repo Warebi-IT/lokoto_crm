@@ -5,6 +5,7 @@ import {
 	WORKSPACE_ID,
 	workspaceSlug,
 } from "@crm/db/workspace";
+import { can } from "./permissions";
 
 export { WORKSPACE_ID };
 
@@ -23,15 +24,27 @@ export function isWorkspaceAdmin(role: WorkspaceRole | null): boolean {
 }
 
 export function canRenameWorkspace(role: WorkspaceRole | null): boolean {
-	return isWorkspaceAdmin(role);
+	return can(role, "agency.manage");
 }
 
 export function canChangeRole(role: WorkspaceRole | null): boolean {
-	return isWorkspaceAdmin(role);
+	return can(role, "team.manage");
 }
 
 export function canManageCurrency(role: WorkspaceRole | null): boolean {
-	return isWorkspaceAdmin(role);
+	return can(role, "agency.manage");
+}
+
+export async function memberRoleOf(
+	userId: string,
+	organizationId: string,
+): Promise<string | null> {
+	const member = await db.member.findUnique({
+		where: { organizationId_userId: { organizationId, userId } },
+		select: { role: true },
+	});
+
+	return member?.role ?? null;
 }
 
 export async function activeOrganizationOf(

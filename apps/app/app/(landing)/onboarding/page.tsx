@@ -1,11 +1,12 @@
 import { DEFAULT_WORKSPACE_NAME } from "@crm/auth";
 import type { Metadata } from "next";
 import { AuthHeading, AuthShell } from "@/components/auth-shell";
+import { t } from "@/lib/i18n";
 import { requireMailboxAccess } from "@/lib/session";
 import { OnboardingForm } from "./onboarding-form";
 
 export const metadata: Metadata = {
-	title: "Set up",
+	title: t.auth.configuration,
 };
 
 export const instant = false;
@@ -16,8 +17,8 @@ export default async function OnboardingPage() {
 	return (
 		<AuthShell>
 			<AuthHeading
-				title="Tell us about your company"
-				description="Two things, once. The name is what the CRM calls you; the website is how the agent learns what you sell."
+				title={t.auth.presentezNousVotreAgence}
+				description={t.auth.deuxInformationsUneSeuleFoisLe}
 			/>
 
 			<OnboardingForm placeholder={DEFAULT_WORKSPACE_NAME} />

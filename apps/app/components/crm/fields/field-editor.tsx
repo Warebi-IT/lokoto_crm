@@ -41,6 +41,7 @@ import { Textarea } from "@crm/ui/components/textarea";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
@@ -70,7 +71,7 @@ import { type FieldEntity, kindOf } from "./fields-entity";
 const COVERAGE_NOUN: Record<FieldEntity, string> = {
 	CONTACT: "contacts",
 	VEHICLE: "vehicles",
-	RENTAL_CONTRACT: "rental contracts",
+	RENTAL_CONTRACT: t.fields.contratsDeLocation2,
 };
 
 type FieldRecord = RouterOutputs["fields"]["list"][number];
@@ -86,16 +87,16 @@ type Draft = {
 };
 
 const TYPE_HINTS: Record<string, string> = {
-	TEXT: "Text — a short line",
-	LONG_TEXT: "Long text — a paragraph",
-	NUMBER: "Number",
-	DATE: "Date",
-	CHECKBOX: "Checkbox — yes or no",
-	SELECT: "Select — one of a fixed list",
+	TEXT: t.fields.texteUneLigneCourte,
+	LONG_TEXT: t.fields.texteLongUnParagraphe,
+	NUMBER: t.fields.nombre,
+	DATE: t.fields.date,
+	CHECKBOX: t.fields.caseACocherOuiOuNon,
+	SELECT: t.fields.listeUnChoixParmiDesValeurs,
 	URL: "URL",
-	EMAIL: "Email",
-	PHONE: "Phone",
-	USER: "User — someone in the workspace",
+	EMAIL: t.fields.eMail,
+	PHONE: t.fields.telephone,
+	USER: t.fields.utilisateurUnMembreDeLAgence,
 };
 
 function optionId(option: { id?: string }, index: number): string {
@@ -130,7 +131,7 @@ function Coverage({ field }: { field: FieldRecord }) {
 	const backfill = useMutation(
 		trpc.fields.backfill.mutationOptions({
 			onSuccess: async () => {
-				toast.success("Your agents will pick this up.");
+				toast.success(t.fields.lesAgentsVontSEnOccuper);
 				await cache.fieldCoverage(field.id);
 			},
 			onError: (error) => toast.error(error.message),
@@ -150,10 +151,10 @@ function Coverage({ field }: { field: FieldRecord }) {
 					<StatusIndicator
 						tone="primary"
 						className="font-medium text-foreground"
-						label={`Filled on ${filled} of ${total} ${noun}`}
+						label={t.fields.filledOn(filled, total, noun)}
 					/>
 					<span className="pl-4 text-muted-foreground text-xs">
-						{covered ? ALL_FILLED : `${total - filled} still to go`}
+						{covered ? ALL_FILLED : t.fields.stillToGo(total - filled)}
 					</span>
 				</div>
 				<Button
@@ -361,7 +362,7 @@ export function FieldEditor({
 											>
 												<Icon icon={Close} />
 												<span className="sr-only">
-													Remove {optionLabel(index)}
+													{t.fields.supprimer} {optionLabel(index)}
 												</span>
 											</Button>
 										</SortableItem>
@@ -426,9 +427,11 @@ export function FieldEditor({
 				<AlertDialog open={confirming} onOpenChange={setConfirming}>
 					<AlertDialogContent>
 						<AlertDialogHeader>
-							<AlertDialogTitle>Archive {field.label}?</AlertDialogTitle>
+							<AlertDialogTitle>
+								{t.fields.archiver} {field.label}?
+							</AlertDialogTitle>
 							<AlertDialogDescription>
-								Hidden everywhere. Its values are kept.
+								{t.fields.masquePartoutLesValeursSontConservees}
 							</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>
@@ -437,7 +440,7 @@ export function FieldEditor({
 								variant="destructive"
 								onClick={() => archive.mutate({ id: field.id })}
 							>
-								Archive field
+								{t.fields.archiverLeChamp}
 							</AlertDialogAction>
 						</AlertDialogFooter>
 					</AlertDialogContent>

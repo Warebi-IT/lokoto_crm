@@ -6,6 +6,7 @@ import { Icon } from "@crm/ui/components/icon";
 import { Spinner } from "@crm/ui/components/spinner";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 
@@ -17,9 +18,7 @@ export function ContactEnrichmentAction({ contactId }: { contactId: string }) {
 		trpc.contacts.enrich.mutationOptions({
 			onSuccess: async () => {
 				await cache.contact(contactId);
-				toast.success(
-					"Taking another look — this page will update when it finishes.",
-				);
+				toast.success(t.common.nouvelleRechercheEnCoursLaPage);
 			},
 			onError: (error) => toast.error(error.message),
 		}),
@@ -37,7 +36,7 @@ export function ContactEnrichmentAction({ contactId }: { contactId: string }) {
 			) : (
 				<Icon icon={Renew} data-icon="inline-start" />
 			)}
-			<span className="hidden sm:inline">Re-enrich</span>
+			<span className="hidden sm:inline">{t.common.relancerLaRecherche}</span>
 		</Button>
 	);
 }

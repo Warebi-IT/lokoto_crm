@@ -1,4 +1,4 @@
-import { resolveRequestOrganization } from "@crm/auth";
+import { memberRoleOf, resolveRequestOrganization } from "@crm/auth";
 import { runInTenant } from "@crm/db/tenant";
 import { Injectable } from "@nestjs/common";
 import { TRPCError } from "@trpc/server";
@@ -8,6 +8,7 @@ import type {
 	TRPCMiddleware,
 } from "nestjs-trpc";
 import { setRequestUserId } from "../../logging/request-context";
+import { runAsRole } from "../../permissions/actor";
 import type {
 	AuthedTrpcContext,
 	BaseTrpcContext,
@@ -15,7 +16,7 @@ import type {
 } from "../context.types";
 
 export const ORGANIZATION_REQUIRED_MESSAGE =
-	"Enter your company code to continue.";
+	"Saisissez le code de votre agence pour continuer.";
 
 @Injectable()
 export class UserMiddleware implements TRPCMiddleware {
@@ -59,6 +60,10 @@ export class AuthMiddleware implements TRPCMiddleware {
 		setRequestUserId(user.id);
 
 		const nextCtx: AuthedTrpcContext = { ...ctx, user, organizationId };
-		return runInTenant(organizationId, () => opts.next({ ctx: nextCtx }));
+		const role = await memberRoleOf(user.id, organizationId);
+
+		return runInTenant(organizationId, () =>
+			runAsRole(role, () => opts.next({ ctx: nextCtx })),
+		);
 	}
 }

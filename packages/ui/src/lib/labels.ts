@@ -1,0 +1,23 @@
+export const labels = {
+	all: "Tous",
+	selected: "sélectionnés",
+	clear: "Effacer",
+	filters: "Filtres",
+	sort: "Trier",
+	sortBy: "Trier par",
+	detail: "Détail",
+	ascending: "Croissant",
+	descending: "Décroissant",
+	columns: "Colonnes",
+	toggleColumns: "Afficher les colonnes",
+	noResults: "Aucun résultat.",
+	selectRow: "Sélectionner la ligne",
+	selectNamed: (name: string) => `Sélectionner ${name}`,
+	selectPage: "Sélectionner toutes les lignes de la page",
+	selectDate: "Choisir une date",
+	close: "Fermer",
+	previous: "Précédent",
+	next: "Suivant",
+	range: (start: string, end: string, total: string) =>
+		`${start}–${end} sur ${total}`,
+};

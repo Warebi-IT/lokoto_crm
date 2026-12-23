@@ -10,6 +10,7 @@ import { Injectable } from "@nestjs/common";
 import { toCents } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
+import { allowed } from "../permissions/actor";
 import type { DashboardSummaryInput } from "./dashboard.contracts";
 import {
 	dayIso,
@@ -20,6 +21,7 @@ import {
 	monthKey,
 	monthStart,
 } from "./month-bucket";
+import { withoutFigures } from "./without-figures";
 
 const OWNER_SELECT = {
 	id: true,
@@ -401,8 +403,9 @@ export class DashboardService {
 
 		const decided = completedCount + cancelledCount;
 
-		return {
+		const summary = {
 			scope: input.scope,
+			figuresHidden: false,
 			reportingCurrency: base,
 			unconverted,
 			fleet: {
@@ -471,5 +474,7 @@ export class DashboardService {
 				meta: meta as Record<string, unknown> | null,
 			})),
 		};
+
+		return allowed("revenue.view") ? summary : withoutFigures(summary);
 	}
 }

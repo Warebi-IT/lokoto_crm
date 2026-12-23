@@ -37,7 +37,9 @@ export class VehicleImagesController {
 			this.logger.error({
 				message: "CRON_SECRET is not set — refusing to run the images route.",
 			});
-			throw new ServiceUnavailableException("Images are not configured.");
+			throw new ServiceUnavailableException(
+				"Le stockage des images n’est pas configuré.",
+			);
 		}
 
 		if (!timingSafeEquals(authorization ?? "", `Bearer ${this.secret}`)) {

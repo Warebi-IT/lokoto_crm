@@ -27,6 +27,7 @@ import { parseAsString, useQueryStates } from "nuqs";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { RentalStatusIndicator } from "@/components/crm/rental-status";
+import { t } from "@/lib/i18n";
 import { RENTAL_STATUS_OPTIONS } from "@/lib/rental-status";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
@@ -128,7 +129,7 @@ export function CancelReasonDialog() {
 	};
 
 	const setStatus = useStatusMutation(() => {
-		toast.success("Contract cancelled.");
+		toast.success(t.common.contratAnnule);
 		close();
 	});
 
@@ -138,10 +139,9 @@ export function CancelReasonDialog() {
 		<Dialog open={open} onOpenChange={(next) => !next && close()}>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Annuler ce contrat</DialogTitle>
+					<DialogTitle>{t.common.annulerCeContrat}</DialogTitle>
 					<DialogDescription>
-						Why is it being cancelled? It helps if a deposit dispute comes up
-						later.
+						{t.common.pourquoiEstIlAnnuleCEst}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -159,12 +159,12 @@ export function CancelReasonDialog() {
 					}}
 				>
 					<Field>
-						<FieldLabel htmlFor={reasonId}>Motif</FieldLabel>
+						<FieldLabel htmlFor={reasonId}>{t.common.motif}</FieldLabel>
 						<Textarea
 							id={reasonId}
 							value={reason}
 							onChange={(event) => setReason(event.target.value)}
-							placeholder="Client no-show, deposit refunded"
+							placeholder={t.common.clientNonPresenteCautionRemboursee}
 							rows={3}
 						/>
 					</Field>
@@ -177,10 +177,10 @@ export function CancelReasonDialog() {
 						disabled={setStatus.isPending || reason.trim() === ""}
 					>
 						{setStatus.isPending ? <Spinner /> : null}
-						Save
+						{t.common.enregistrer}
 					</Button>
 					<Button variant="outline" onClick={close}>
-						Cancel
+						{t.common.fermer}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

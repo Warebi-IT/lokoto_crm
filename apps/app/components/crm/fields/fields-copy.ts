@@ -1,72 +1,68 @@
 import type { RecordKind } from "@/components/crm/record-sheet/record-stack";
+import { t } from "@/lib/i18n";
 import type { FieldEntity } from "./fields-entity";
 
-export const SHEET_TITLE = "Fields";
+export const SHEET_TITLE = t.fields.champs;
 
 const SUBTITLE: Record<RecordKind, string> = {
-	contact: "This shapes every contact in your CRM.",
-	vehicle: "This shapes every vehicle in your fleet.",
-	rentalContract: "This shapes every rental contract in your CRM.",
+	contact: t.fields.ceReglageSAppliqueAToutes,
+	vehicle: t.fields.ceReglageSAppliqueATous,
+	rentalContract: t.fields.ceReglageSAppliqueATous2,
 };
 
 export function subtitleFor(kind: RecordKind): string {
 	return SUBTITLE[kind];
 }
 
-export const STANDARD_ROW = "Standard fields";
-export const STANDARD_NOTE = "reorder and hide only";
-export const CUSTOM_GROUP = "Custom fields";
-export const DRAG_NOTE = "Drag to order";
-export const ARCHIVED_ROW = "Archived";
-export const ARCHIVED_NOTE = "values kept, hidden everywhere";
-export const NEW_FIELD = "New field";
-export const ORDER_NOTE = "Order here is the order on the sheet";
-export const MANUAL_ONLY = "Manual only";
-export const TABLE_NOTE = "also a column on the table";
+export const STANDARD_ROW = t.fields.champsStandard;
+export const STANDARD_NOTE = t.fields.reorganiserEtMasquerSeulement;
+export const CUSTOM_GROUP = t.fields.champsPersonnalises;
+export const DRAG_NOTE = t.fields.glissezPourOrdonner;
+export const ARCHIVED_ROW = t.fields.archives;
+export const ARCHIVED_NOTE = t.fields.valeursConserveesMasquesPartout;
+export const NEW_FIELD = t.fields.nouveauChamp;
+export const ORDER_NOTE = t.fields.lOrdreIciEstCeluiDe;
+export const MANUAL_ONLY = t.fields.saisieManuelleSeulement;
+export const TABLE_NOTE = t.fields.aussiUneColonneDuTableau;
 
-export const EMPTY_TITLE = "No custom fields yet";
-export const EMPTY_BODY =
-	"Create dynamic fields that your agents can research and pre-fill.";
+export const EMPTY_TITLE = t.fields.aucunChampPersonnalise;
+export const EMPTY_BODY = t.fields.creezDesChampsQueLesAgents;
 
-export const ERROR_TITLE = "We could not load your fields";
-export const ERROR_BODY =
-	"Your fields are still there. Try again in a moment, before you create anything new.";
-export const RETRY = "Try again";
+export const ERROR_TITLE = t.fields.impossibleDeChargerVosChamps;
+export const ERROR_BODY = t.fields.vosChampsSontToujoursLaReessayez;
+export const RETRY = t.fields.reessayer;
 
-export const LABEL_LABEL = "Label";
-export const KEY_LABEL = "Key";
-export const KEY_HELP =
-	"What the API and your agents call it. Set from the label, fixed once saved — renaming the label later never breaks a caller.";
-export const AGENT_LABEL = "Let your agents fill this";
-export const AGENT_HELP =
-	"They propose a value with a source, and never overwrite yours.";
-export const BRIEF_LABEL = "What counts as an answer";
-export const BRIEF_HELP =
-	"Leave it empty and your agents work from the label and type alone.";
-export const TYPE_LABEL = "Type";
-export const OPTIONS_LABEL = "Options";
-export const ADD_OPTION = "Add option";
-export const ALL_FILLED = "Nothing left to fill";
+export const LABEL_LABEL = t.fields.libelle;
+export const KEY_LABEL = t.fields.cle;
+export const KEY_HELP = t.fields.leNomUtiliseParLApi;
+export const AGENT_LABEL = t.fields.laisserLesAgentsRemplirCeChamp;
+export const AGENT_HELP = t.fields.ilsProposentUneValeurAvecSa;
+export const BRIEF_LABEL = t.fields.ceQuiCompteCommeReponse;
+export const BRIEF_HELP = t.fields.laissezVidePourQueLesAgents;
+export const TYPE_LABEL = t.fields.type;
+export const OPTIONS_LABEL = t.fields.options;
+export const ADD_OPTION = t.fields.ajouterUneOption;
+export const ALL_FILLED = t.fields.plusRienARemplir;
 
 export function optionLabel(index: number): string {
-	return `Option ${index + 1}`;
+	return t.fields.optionNumber(index + 1);
 }
-export const ADD_FIELD = "Create field";
-export const CANCEL = "Cancel";
-export const SAVE = "Save changes";
-export const ARCHIVE = "Archive";
-export const FILL_REST = "Fill the rest";
+export const ADD_FIELD = t.fields.creerLeChamp;
+export const CANCEL = t.fields.annuler;
+export const SAVE = t.fields.enregistrerLesModifications;
+export const ARCHIVE = t.fields.archiver;
+export const FILL_REST = t.fields.remplirLeReste;
 
 const SHEET_PLACEMENT: Record<FieldEntity, string> = {
-	CONTACT: "Show on the contact sheet",
-	VEHICLE: "Show on the vehicle sheet",
-	RENTAL_CONTRACT: "Show on the rental contract sheet",
+	CONTACT: t.fields.afficherSurLaFicheClient,
+	VEHICLE: t.fields.afficherSurLaFicheVehicule,
+	RENTAL_CONTRACT: t.fields.afficherSurLaFicheContrat,
 };
 
 const TABLE_PLACEMENT: Record<FieldEntity, string> = {
-	CONTACT: "Offer as a column on the Contacts table",
-	VEHICLE: "Offer as a column on the Vehicles table",
-	RENTAL_CONTRACT: "Offer as a column on the Rental Contracts table",
+	CONTACT: t.fields.proposerCommeColonneDuTableauClients,
+	VEHICLE: t.fields.proposerCommeColonneDuTableauVehicules,
+	RENTAL_CONTRACT: t.fields.proposerCommeColonneDuTableauContrats,
 };
 
 export function sheetPlacement(entity: FieldEntity): string {
@@ -78,7 +74,7 @@ export function tablePlacement(entity: FieldEntity): string {
 }
 
 export const ENTITY_TABS = [
-	{ kind: "contact", label: "Contacts" },
-	{ kind: "vehicle", label: "Vehicles" },
-	{ kind: "rentalContract", label: "Rental contracts" },
+	{ kind: "contact", label: t.fields.clients },
+	{ kind: "vehicle", label: t.fields.vehicules },
+	{ kind: "rentalContract", label: t.fields.contratsDeLocation },
 ] as const satisfies readonly { kind: RecordKind; label: string }[];

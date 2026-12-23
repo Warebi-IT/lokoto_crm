@@ -30,6 +30,7 @@ import { RecordLink } from "@/components/crm/record-sheet/record-link";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { RentalStatusIndicator } from "@/components/crm/rental-status";
 import { LocalRelativeTime } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
@@ -48,25 +49,30 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 const CONTRACT_COLUMNS: SimpleTableColumn[] = [
-	{ id: "contract", header: "Contrat" },
+	{ id: "contract", header: t.dashboard.contrat },
 	{
 		id: "status",
-		header: "Statut",
+		header: t.dashboard.statut,
 		width: "w-32",
 		className: "hidden lg:table-cell",
 	},
 	{
 		id: "share",
-		srLabel: "Part du contrat le plus important",
+		srLabel: t.dashboard.partDuContratLePlusImportant,
 		width: "w-24",
 		className: "hidden sm:table-cell",
 	},
-	{ id: "value", header: "Valeur", width: "w-20", align: "right" },
+	{ id: "value", header: t.dashboard.valeur, width: "w-20", align: "right" },
 ];
 const TASK_COLUMNS: SimpleTableColumn[] = [
-	{ id: "done", srLabel: "Terminée", width: "w-8" },
-	{ id: "task", header: "Tâche" },
-	{ id: "overdue", header: "En retard", width: "w-24", align: "right" },
+	{ id: "done", srLabel: t.dashboard.terminee, width: "w-8" },
+	{ id: "task", header: t.dashboard.tache },
+	{
+		id: "overdue",
+		header: t.dashboard.enRetard,
+		width: "w-24",
+		align: "right",
+	},
 ];
 export function DashboardSummary() {
 	const trpc = useTRPC();
@@ -108,14 +114,14 @@ export function DashboardSummary() {
 			<div className="grid gap-6 @3xl/page-content:grid-cols-2">
 				<Card className="min-w-0">
 					<CardHeader>
-						<CardTitle>Contrats actifs</CardTitle>
+						<CardTitle>{t.dashboard.contratsActifs}</CardTitle>
 						<CardDescription>
-							Les réservations et locations en cours les plus importantes
+							{t.dashboard.lesReservationsEtLocationsEnCours}
 						</CardDescription>
 						<CardAction>
 							<Button asChild variant="contrast" size="sm">
 								<Link href={workspaceUrl("/rental-contracts")}>
-									Voir les contrats
+									{t.dashboard.voirLesContrats}
 								</Link>
 							</Button>
 						</CardAction>
@@ -123,7 +129,7 @@ export function DashboardSummary() {
 					<CardPanel>
 						{topActiveContracts.length === 0 ? (
 							<CardPanelEmpty>
-								Aucun contrat actif pour le moment.
+								{t.dashboard.aucunContratActifPourLeMoment}
 							</CardPanelEmpty>
 						) : (
 							<SimpleTable
@@ -181,16 +187,18 @@ export function DashboardSummary() {
 
 				<Card className="min-w-0">
 					<CardHeader>
-						<CardTitle>Tâches en retard</CardTitle>
+						<CardTitle>{t.dashboard.tachesEnRetard}</CardTitle>
 						<CardDescription>
 							{overdueTasks.length === 0
-								? "Toutes vos tâches sont terminées ou à venir"
-								: `${formatCount(overdueTasks.length, "tâche")} en retard`}
+								? t.dashboard.toutesVosTachesSontTermineesOu
+								: t.dashboard.overdueCount(
+										formatCount(overdueTasks.length, "tâche"),
+									)}
 						</CardDescription>
 					</CardHeader>
 					<CardPanel>
 						{overdueTasks.length === 0 ? (
-							<CardPanelEmpty>Aucune tâche en retard.</CardPanelEmpty>
+							<CardPanelEmpty>{t.dashboard.aucuneTacheEnRetard}</CardPanelEmpty>
 						) : (
 							<SimpleTable
 								variant="panel"
@@ -203,7 +211,7 @@ export function DashboardSummary() {
 											<Checkbox
 												checked={false}
 												disabled={complete.isPending}
-												aria-label="Marquer comme terminée"
+												aria-label={t.dashboard.marquerCommeTerminee}
 												onCheckedChange={() =>
 													complete.mutate({ id: task.id, completed: true })
 												}
@@ -231,7 +239,7 @@ export function DashboardSummary() {
 													task.dueAt ? (
 														<LocalRelativeTime date={task.dueAt} />
 													) : (
-														"Aucune échéance"
+														t.dashboard.aucuneEcheance
 													)
 												}
 											/>

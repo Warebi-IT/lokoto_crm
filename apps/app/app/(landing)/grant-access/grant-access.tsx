@@ -12,16 +12,17 @@ import { Button } from "@crm/ui/components/button";
 import { Spinner } from "@crm/ui/components/spinner";
 import { useState } from "react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { signOutAndRedirect } from "@/lib/sign-out";
 
 const PROVIDERS = {
 	google: {
-		label: "Grant Google access",
+		label: t.auth.autoriserLAccesGoogle,
 		scopes: [...SYNC_SCOPES],
 		Logo: GoogleLogo,
 	},
 	microsoft: {
-		label: "Grant Microsoft access",
+		label: t.auth.autoriserLAccesMicrosoft,
 		scopes: [...MICROSOFT_SYNC_SCOPES],
 		Logo: MicrosoftLogo,
 	},
@@ -36,7 +37,7 @@ export function GrantAccess({
 
 	function fail(message?: string) {
 		setPending(null);
-		toast.error(message ?? "Could not reach the provider.");
+		toast.error(message ?? t.auth.impossibleDeJoindreLeFournisseur);
 	}
 
 	async function handleGrant(provider: MailboxProviderId) {
@@ -76,7 +77,7 @@ export function GrantAccess({
 						) : (
 							<Logo data-icon="inline-start" className="size-4" />
 						)}
-						{single ? "Grant access" : label}
+						{single ? t.auth.autoriserLAcces : label}
 					</Button>
 				);
 			})}
@@ -84,12 +85,14 @@ export function GrantAccess({
 			<Button
 				className="w-full"
 				onClick={() => {
-					signOutAndRedirect().catch(() => toast.error("Could not sign out."));
+					signOutAndRedirect().catch(() =>
+						toast.error(t.auth.laDeconnexionAEchoue),
+					);
 				}}
 				type="button"
 				variant="ghost"
 			>
-				Sign out
+				{t.auth.seDeconnecter}
 			</Button>
 		</div>
 	);

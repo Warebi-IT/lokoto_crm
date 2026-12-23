@@ -1,5 +1,6 @@
 import { RentalContractStatus } from "@crm/db/enums";
 import type { StatusTone } from "@crm/ui/components/status-indicator";
+import { t } from "@/lib/i18n";
 
 const ORDER = [
 	RentalContractStatus.DRAFT,
@@ -13,11 +14,11 @@ const PRESENTATION: Record<
 	RentalContractStatus,
 	{ label: string; tone: StatusTone }
 > = {
-	DRAFT: { label: "Brouillon", tone: "neutral" },
-	RESERVED: { label: "Réservé", tone: "info" },
-	ACTIVE: { label: "Actif", tone: "warning" },
-	COMPLETED: { label: "Terminé", tone: "success" },
-	CANCELLED: { label: "Annulé", tone: "error" },
+	DRAFT: { label: t.common.brouillon, tone: "neutral" },
+	RESERVED: { label: t.common.reserve, tone: "info" },
+	ACTIVE: { label: t.common.actif, tone: "warning" },
+	COMPLETED: { label: t.common.termine, tone: "success" },
+	CANCELLED: { label: t.common.annule, tone: "error" },
 };
 
 export const OPEN_STATUSES = ORDER.slice(

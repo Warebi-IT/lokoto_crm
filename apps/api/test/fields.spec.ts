@@ -15,6 +15,7 @@ import { ConversionService } from "../src/currency/conversion.service";
 import { FieldsService } from "../src/fields/fields.service";
 import { VehicleImagesService } from "../src/vehicles/vehicle-images.service";
 import { VehiclesService } from "../src/vehicles/vehicles.service";
+import { rejectionOf } from "./rejection";
 
 const suffix = process.env.TEST_RUN_ID ?? "fields-spec";
 const domain = `fields-${suffix}.test`;
@@ -124,19 +125,23 @@ describe("field definitions", () => {
 	});
 
 	it("refuses a duplicate key", async () => {
-		await expect(
-			fields.create({
-				entity: "CONTACT",
-				label: "Spec runs on",
-				type: "TEXT",
-				options: [],
-				agentFilled: false,
-				agentBrief: null,
-				required: false,
-				showOnSheet: true,
-				showOnTable: false,
-			}),
-		).rejects.toThrow(/already a field/);
+		expect(
+			(
+				await rejectionOf(
+					fields.create({
+						entity: "CONTACT",
+						label: "Spec runs on",
+						type: "TEXT",
+						options: [],
+						agentFilled: false,
+						agentBrief: null,
+						required: false,
+						showOnSheet: true,
+						showOnTable: false,
+					}),
+				)
+			).message,
+		).toMatch(/already a field/);
 	});
 
 	it("keeps the same key when the label is renamed", async () => {
@@ -155,9 +160,9 @@ describe("field definitions", () => {
 			spec_runs_on: "AWS",
 		});
 
-		await expect(fields.update(field.id, { type: "TEXT" })).rejects.toThrow(
-			/cannot change/,
-		);
+		expect(
+			(await rejectionOf(fields.update(field.id, { type: "TEXT" }))).message,
+		).toMatch(/cannot change/);
 	});
 
 	it("will not turn a field into a select with nothing to choose", async () => {
@@ -173,9 +178,9 @@ describe("field definitions", () => {
 			showOnTable: false,
 		});
 
-		await expect(fields.update(field.id, { type: "SELECT" })).rejects.toThrow(
-			/at least one option/,
-		);
+		expect(
+			(await rejectionOf(fields.update(field.id, { type: "SELECT" }))).message,
+		).toMatch(/au moins une option/);
 	});
 
 	it("archives without losing values, and restores them", async () => {
@@ -197,9 +202,15 @@ describe("field definitions", () => {
 	it("says a field is missing without swallowing other failures", async () => {
 		const missing = `missing-${suffix}`;
 
-		await expect(fields.archive(missing)).rejects.toThrow(/does not exist/);
-		await expect(fields.restore(missing)).rejects.toThrow(/does not exist/);
-		await expect(fields.delete(missing)).rejects.toThrow(/does not exist/);
+		expect((await rejectionOf(fields.archive(missing))).message).toMatch(
+			/n’existe pas/,
+		);
+		expect((await rejectionOf(fields.restore(missing))).message).toMatch(
+			/n’existe pas/,
+		);
+		expect((await rejectionOf(fields.delete(missing))).message).toMatch(
+			/n’existe pas/,
+		);
 	});
 
 	it("reorders inside one entity only", async () => {
@@ -229,9 +240,13 @@ describe("field definitions", () => {
 			keys.indexOf("spec_runs_on"),
 		);
 
-		await expect(
-			fields.reorder({ entity: "VEHICLE", ids: [first.id] }),
-		).rejects.toThrow(/not on this record type/);
+		expect(
+			(
+				await rejectionOf(
+					fields.reorder({ entity: "VEHICLE", ids: [first.id] }),
+				)
+			).message,
+		).toMatch(/absent de ce type de fiche/);
 	});
 });
 
@@ -273,9 +288,13 @@ describe("field values", () => {
 		expect(renewal?.value).toBe("2027-03-31T12:30:00.000Z");
 
 		for (const raw of ["2027/03/31", "03-31-2027", "31 March 2027"]) {
-			await expect(
-				fields.applyValues(db, "CONTACT", record, { spec_renewal: raw }),
-			).rejects.toThrow(/takes a date/);
+			expect(
+				(
+					await rejectionOf(
+						fields.applyValues(db, "CONTACT", record, { spec_renewal: raw }),
+					)
+				).message,
+			).toMatch(/takes a date/);
 		}
 
 		expect(
@@ -286,26 +305,38 @@ describe("field values", () => {
 	});
 
 	it("rejects a value the type cannot hold", async () => {
-		await expect(
-			fields.applyValues(db, "CONTACT", contactId, { spec_seats: "loads" }),
-		).rejects.toThrow(/takes a number/);
+		expect(
+			(
+				await rejectionOf(
+					fields.applyValues(db, "CONTACT", contactId, { spec_seats: "loads" }),
+				)
+			).message,
+		).toMatch(/takes a number/);
 	});
 
 	it("rejects an unknown key", async () => {
-		await expect(
-			fields.applyValues(db, "CONTACT", contactId, { nope: "x" }),
-		).rejects.toThrow(/no field called/);
+		expect(
+			(
+				await rejectionOf(
+					fields.applyValues(db, "CONTACT", contactId, { nope: "x" }),
+				)
+			).message,
+		).toMatch(/no field called/);
 	});
 
 	it("writes none of a batch when one value in it is refused", async () => {
 		const record = await makeContact("batch");
 
-		await expect(
-			fields.applyValues(db, "CONTACT", record, {
-				spec_seats: "12",
-				spec_renewal: "the spring",
-			}),
-		).rejects.toThrow(/takes a date/);
+		expect(
+			(
+				await rejectionOf(
+					fields.applyValues(db, "CONTACT", record, {
+						spec_seats: "12",
+						spec_renewal: "the spring",
+					}),
+				)
+			).message,
+		).toMatch(/takes a date/);
 
 		expect(await db.fieldValue.count({ where: { contactId: record } })).toBe(0);
 	});
@@ -325,12 +356,16 @@ describe("field values", () => {
 			showOnTable: false,
 		});
 
-		await expect(
-			fields.applyValues(db, "CONTACT", record, {
-				spec_seats: "12",
-				spec_champion: `nobody-${suffix}`,
-			}),
-		).rejects.toThrow(/works here/);
+		expect(
+			(
+				await rejectionOf(
+					fields.applyValues(db, "CONTACT", record, {
+						spec_seats: "12",
+						spec_champion: `nobody-${suffix}`,
+					}),
+				)
+			).message,
+		).toMatch(/works here/);
 
 		expect(await db.fieldValue.count({ where: { contactId: record } })).toBe(0);
 
@@ -407,9 +442,13 @@ describe("a select option that was taken away", () => {
 			),
 		).toEqual(["Silver"]);
 
-		await expect(
-			fields.applyValues(db, "CONTACT", record, { spec_tier: "Gold" }),
-		).rejects.toThrow(/no option/);
+		expect(
+			(
+				await rejectionOf(
+					fields.applyValues(db, "CONTACT", record, { spec_tier: "Gold" }),
+				)
+			).message,
+		).toMatch(/no option/);
 	});
 
 	it("still reads as a label in a table, not as an option id", async () => {
@@ -460,11 +499,11 @@ describe("a record update that fails", () => {
 			select: { id: true },
 		});
 
-		await expect(
+		await rejectionOf(
 			contacts.update(contact.id, {
 				fields: { spec_unknown: "Reads the docs" },
 			}),
-		).rejects.toThrow();
+		);
 
 		expect(
 			await db.fieldValue.count({ where: { contactId: contact.id } }),

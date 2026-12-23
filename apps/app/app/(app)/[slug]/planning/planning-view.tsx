@@ -2,6 +2,7 @@
 
 import { Button } from "@crm/ui/components/button";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 import { CalendarPlanningView } from "./calendar-planning-view";
 import { VehiclePlanningView } from "./vehicle-planning-view";
 
@@ -18,14 +19,14 @@ export function PlanningView({ initialStart }: { initialStart: string }) {
 					size="sm"
 					onClick={() => setMode("calendar")}
 				>
-					Calendrier
+					{t.planning.calendrier}
 				</Button>
 				<Button
 					variant={mode === "vehicles" ? "secondary" : "ghost"}
 					size="sm"
 					onClick={() => setMode("vehicles")}
 				>
-					Planning véhicules
+					{t.planning.planningVehicules}
 				</Button>
 			</div>
 

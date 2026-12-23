@@ -18,6 +18,7 @@ import { RentalStatusIndicator } from "@/components/crm/rental-status";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { LocalDay, LocalRelativeTime } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { RENTAL_STATUS_OPTIONS } from "@/lib/rental-status";
 import { formatReported } from "@/lib/reported-money";
 import { useTRPC } from "@/lib/trpc/client";
@@ -28,14 +29,14 @@ import { rentalContractsSearchParams } from "./rental-contracts-search-params";
 type ContractRow = RouterOutputs["rentalContracts"]["list"]["rows"][number];
 
 const CHANNEL_LABEL: Record<string, string> = {
-	AGENT: "Agent",
-	ONLINE: "Online",
+	AGENT: t.rentalContracts.agence,
+	ONLINE: t.rentalContracts.enLigne,
 };
 
 const COLUMNS: DataTableColumn<ContractRow>[] = [
 	{
 		id: "vehicle",
-		header: "Véhicule",
+		header: t.rentalContracts.vehicule,
 		sortable: true,
 		hideable: false,
 		width: "w-[18%]",
@@ -53,28 +54,30 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 	},
 	{
 		id: "contact",
-		header: "Client",
+		header: t.rentalContracts.client,
 		sortable: true,
 		width: "w-[16%]",
 		cell: (row) => <span className="truncate">{contactName(row.contact)}</span>,
 	},
 	{
 		id: "status",
-		header: "Statut",
+		header: t.rentalContracts.statut,
 		sortable: true,
 		width: "w-[14%]",
 		cell: (row) => (
 			<span className="flex items-center gap-2">
 				<RentalStatusIndicator status={row.status} />
 				{row.isLate ? (
-					<span className="text-destructive text-xs">En retard</span>
+					<span className="text-destructive text-xs">
+						{t.rentalContracts.enRetard}
+					</span>
 				) : null}
 			</span>
 		),
 	},
 	{
 		id: "startDate",
-		header: "Dates",
+		header: t.rentalContracts.dates,
 		sortable: true,
 		width: "w-[18%]",
 		hideBelow: "sm",
@@ -86,7 +89,7 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 	},
 	{
 		id: "amount",
-		header: "Montant",
+		header: t.rentalContracts.montant,
 		sortable: true,
 		align: "right",
 		width: "w-[12%]",
@@ -102,7 +105,7 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 	},
 	{
 		id: "owner",
-		header: "Vendeur",
+		header: t.rentalContracts.vendeur,
 		sortable: true,
 		width: "w-[12%]",
 		hideBelow: "md",
@@ -110,7 +113,7 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 	},
 	{
 		id: "lastActivity",
-		header: "Dernière activité",
+		header: t.rentalContracts.derniereActivite,
 		sortable: true,
 		align: "right",
 		width: "w-[10%]",
@@ -149,7 +152,7 @@ export function RentalContractsTable() {
 	const facets: DataTableFacet[] = [
 		{
 			id: "owner",
-			label: "Vendeur",
+			label: t.rentalContracts.vendeur,
 			options: (users.data ?? []).flatMap((user) =>
 				(facetCounts?.owner?.[user.id] ?? 0) > 0
 					? [{ value: user.id, label: user.name }]
@@ -158,14 +161,14 @@ export function RentalContractsTable() {
 		},
 		{
 			id: "status",
-			label: "Statut",
+			label: t.rentalContracts.statut,
 			options: RENTAL_STATUS_OPTIONS.filter(
 				(option) => (facetCounts?.status?.[option.value] ?? 0) > 0,
 			),
 		},
 		{
 			id: "channel",
-			label: "Canal",
+			label: t.rentalContracts.canal,
 			options: Object.entries(CHANNEL_LABEL).flatMap(([value, label]) =>
 				(facetCounts?.channel?.[value] ?? 0) > 0 ? [{ value, label }] : [],
 			),
@@ -180,7 +183,11 @@ export function RentalContractsTable() {
 	return (
 		<DataTable
 			query={query}
-			search={<ListSearch placeholder="Rechercher un véhicule ou un client…" />}
+			search={
+				<ListSearch
+					placeholder={t.rentalContracts.rechercherUnVehiculeOuUnClient}
+				/>
+			}
 			columns={columns}
 			rows={rows}
 			total={contracts.data?.total ?? 0}
@@ -202,16 +209,19 @@ export function RentalContractsTable() {
 				prefetchRecord({ kind: "rentalContract", id: row.id })
 			}
 			onRowClick={(row) => openRecord({ kind: "rentalContract", id: row.id })}
-			empty="Aucun contrat de location ne correspond à cette vue."
+			empty={t.rentalContracts.aucunContratDeLocationNeCorrespond}
 			meta={
 				unconverted && unconverted.count > 0 ? (
 					<span className="text-muted-foreground">
-						{contracts.data?.total ?? 0} contrats · {unconverted.count} non
-						comptabilisé(s) (aucun taux pour {unconverted.currencies.join(", ")}
-						)
+						{contracts.data?.total ?? 0} {t.rentalContracts.contrats}{" "}
+						{unconverted.count}{" "}
+						{t.rentalContracts.nonComptabiliseSAucunTauxPour}{" "}
+						{unconverted.currencies.join(", ")})
 					</span>
 				) : (
-					<span>{contracts.data?.total ?? 0} contracts</span>
+					<span>
+						{contracts.data?.total ?? 0} {t.rentalContracts.contrats2}
+					</span>
 				)
 			}
 		/>

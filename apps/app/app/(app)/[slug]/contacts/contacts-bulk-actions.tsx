@@ -16,8 +16,10 @@ import {
 	BulkDeleteDialog,
 	reportBulk,
 } from "@/components/crm/bulk-actions";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
+import { usePermission } from "@/lib/use-permission";
 
 function contacts(count: number): string {
 	return formatCount(count, "client");
@@ -33,6 +35,7 @@ export function ContactsBulkActions({
 	const trpc = useTRPC();
 	const cache = useCrmCache();
 	const [confirming, setConfirming] = useState(false);
+	const mayDelete = usePermission("client.delete");
 
 	const onError = (error: { message: string }) => toast.error(error.message);
 
@@ -40,11 +43,7 @@ export function ContactsBulkActions({
 		trpc.contacts.bulkEnrich.mutationOptions({
 			onSuccess: async (result) => {
 				await cache.contact();
-				reportBulk(
-					result,
-					(count) =>
-						`Recherche d’informations sur ${contacts(count)} — la liste sera mise à jour.`,
-				);
+				reportBulk(result, (count) => t.contacts.enriching(contacts(count)));
 				onDone();
 			},
 			onError,
@@ -55,7 +54,7 @@ export function ContactsBulkActions({
 		trpc.contacts.bulkDelete.mutationOptions({
 			onSuccess: async (result, variables) => {
 				await cache.removedMany({ kind: "contact", ids: variables.ids });
-				reportBulk(result, (count) => `${contacts(count)} supprimé(s).`);
+				reportBulk(result, (count) => t.contacts.bulkDeleted(contacts(count)));
 				setConfirming(false);
 				onDone();
 			},
@@ -71,26 +70,30 @@ export function ContactsBulkActions({
 				<DropdownMenuGroup>
 					<DropdownMenuItem onSelect={() => enrich.mutate({ ids })}>
 						<Renew />
-						Actualiser les informations
+						{t.contacts.actualiserLesInformations}
 					</DropdownMenuItem>
 				</DropdownMenuGroup>
-				<DropdownMenuSeparator />
-				<DropdownMenuGroup>
-					<DropdownMenuItem
-						variant="destructive"
-						onSelect={() => setConfirming(true)}
-					>
-						<TrashCan />
-						Supprimer
-					</DropdownMenuItem>
-				</DropdownMenuGroup>
+				{mayDelete ? (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuGroup>
+							<DropdownMenuItem
+								variant="destructive"
+								onSelect={() => setConfirming(true)}
+							>
+								<TrashCan />
+								{t.contacts.supprimer}
+							</DropdownMenuItem>
+						</DropdownMenuGroup>
+					</>
+				) : null}
 			</BulkActionsMenu>
 
 			<BulkDeleteDialog
 				open={confirming}
 				onOpenChange={setConfirming}
-				title={`Supprimer ${contacts(ids.length)} ?`}
-				description="Leurs adresses e-mail seront exclues de la synchronisation. Cette action est irréversible."
+				title={t.contacts.confirmDelete(contacts(ids.length))}
+				description={t.contacts.leursAdressesEMailSerontExclues}
 				onConfirm={() => remove.mutate({ ids })}
 			/>
 		</>

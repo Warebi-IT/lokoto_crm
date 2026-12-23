@@ -1,3 +1,4 @@
+import { can } from "@crm/auth/permissions";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
@@ -9,13 +10,14 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
 import { FinanceView } from "./finance-view";
 
 export const metadata: Metadata = {
-	title: "Finance",
+	title: t.finance.finance,
 };
 
 export default function FinancePage() {
@@ -23,9 +25,9 @@ export default function FinancePage() {
 		<PageShell>
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Finance</PageShellTitle>
+					<PageShellTitle>{t.finance.finance}</PageShellTitle>
 					<PageShellDescription>
-						Chiffre d’affaires, charges et rentabilité de la flotte.
+						{t.finance.chiffreDAffairesChargesEtRentabilite}
 					</PageShellDescription>
 				</PageShellHeading>
 			</PageShellHeader>
@@ -44,6 +46,18 @@ async function Finance() {
 
 	const trpc = getServerTrpc();
 	const queryClient = getServerQueryClient();
+	const workspace = await queryClient.fetchQuery(
+		trpc.workspace.get.queryOptions(),
+	);
+
+	if (!can(workspace.viewerRole, "revenue.view")) {
+		return (
+			<p className="text-muted-foreground text-sm">
+				{t.finance.reservedToManagers}
+			</p>
+		);
+	}
+
 	await Promise.all([
 		queryClient.prefetchQuery(trpc.profitability.summary.queryOptions({})),
 		queryClient.prefetchQuery(trpc.profitability.topVehicles.queryOptions({})),

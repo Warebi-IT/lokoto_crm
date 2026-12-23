@@ -13,6 +13,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { signOutAndRedirect } from "@/lib/sign-out";
 import { useTRPC } from "@/lib/trpc/client";
 
@@ -42,7 +43,7 @@ export function JoinForm() {
 		>
 			<FieldGroup>
 				<Field>
-					<FieldLabel htmlFor={codeId}>Code de l'entreprise</FieldLabel>
+					<FieldLabel htmlFor={codeId}>{t.auth.codeDeLEntreprise}</FieldLabel>
 					<Input
 						id={codeId}
 						name="code"
@@ -56,20 +57,17 @@ export function JoinForm() {
 						autoFocus
 						required
 					/>
-					<FieldDescription>
-						Vous n'avez pas de code ? Demandez-le à l'administrateur de votre
-						agence.
-					</FieldDescription>
+					<FieldDescription>{t.auth.vousNAvezPasDeCode}</FieldDescription>
 				</Field>
 			</FieldGroup>
 
 			<Button type="submit" disabled={join.isPending || code.trim() === ""}>
 				{join.isPending ? <Spinner data-icon="inline-start" /> : null}
-				Rejoindre
+				{t.auth.rejoindre}
 			</Button>
 
 			<Button type="button" variant="ghost" onClick={signOutAndRedirect}>
-				Changer de compte
+				{t.auth.changerDeCompte}
 			</Button>
 		</form>
 	);

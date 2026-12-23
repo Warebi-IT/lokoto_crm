@@ -10,6 +10,7 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
@@ -18,7 +19,7 @@ import { ContactsTable } from "./contacts-table";
 import { CreateContactSheet } from "./create-contact-sheet";
 
 export const metadata: Metadata = {
-	title: "Clients",
+	title: t.contacts.clients,
 };
 
 export default function ContactsPage({
@@ -28,8 +29,10 @@ export default function ContactsPage({
 		<PageShell className="min-h-0">
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Clients</PageShellTitle>
-					<PageShellDescription>Liste de clients</PageShellDescription>
+					<PageShellTitle>{t.contacts.clients}</PageShellTitle>
+					<PageShellDescription>
+						{t.contacts.listeDeClients}
+					</PageShellDescription>
 				</PageShellHeading>
 				<PageShellActions>
 					<CreateContactSheet />

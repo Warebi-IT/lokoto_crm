@@ -18,20 +18,22 @@ import {
 	BulkDeleteDialog,
 	reportBulk,
 } from "@/components/crm/bulk-actions";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
+import { usePermission } from "@/lib/use-permission";
 
 const STATUS_OPTIONS = [
-	{ value: "AVAILABLE", label: "Available" },
-	{ value: "RESERVED", label: "Reserved" },
-	{ value: "RENTED", label: "Rented" },
-	{ value: "MAINTENANCE", label: "Maintenance" },
-	{ value: "OUT_OF_SERVICE", label: "Out of service" },
-	{ value: "STOLEN", label: "Stolen" },
+	{ value: "AVAILABLE", label: t.vehicles.disponible },
+	{ value: "RESERVED", label: t.vehicles.reserve },
+	{ value: "RENTED", label: t.vehicles.loue },
+	{ value: "MAINTENANCE", label: t.vehicles.entretien },
+	{ value: "OUT_OF_SERVICE", label: t.vehicles.horsService },
+	{ value: "STOLEN", label: t.vehicles.vole },
 ] as const;
 
 function vehicles(count: number): string {
-	return formatCount(count, "vehicle");
+	return formatCount(count, "véhicule");
 }
 
 export function VehiclesBulkActions({
@@ -44,6 +46,7 @@ export function VehiclesBulkActions({
 	const trpc = useTRPC();
 	const cache = useCrmCache();
 	const [confirming, setConfirming] = useState(false);
+	const mayDelete = usePermission("vehicle.write");
 
 	const onError = (error: { message: string }) => toast.error(error.message);
 
@@ -51,7 +54,7 @@ export function VehiclesBulkActions({
 		trpc.vehicles.bulkSetStatus.mutationOptions({
 			onSuccess: async (result) => {
 				await cache.vehicle();
-				reportBulk(result, (count) => `${vehicles(count)} updated.`);
+				reportBulk(result, (count) => t.vehicles.bulkUpdated(vehicles(count)));
 				onDone();
 			},
 			onError,
@@ -62,7 +65,7 @@ export function VehiclesBulkActions({
 		trpc.vehicles.bulkDelete.mutationOptions({
 			onSuccess: async (result, variables) => {
 				await cache.removedMany({ kind: "vehicle", ids: variables.ids });
-				reportBulk(result, (count) => `${vehicles(count)} deleted.`);
+				reportBulk(result, (count) => t.vehicles.bulkDeleted(vehicles(count)));
 				setConfirming(false);
 				onDone();
 			},
@@ -76,7 +79,9 @@ export function VehiclesBulkActions({
 		<>
 			<BulkActionsMenu pending={pending}>
 				<DropdownMenuSub>
-					<DropdownMenuSubTrigger>Modifier le statut</DropdownMenuSubTrigger>
+					<DropdownMenuSubTrigger>
+						{t.vehicles.modifierLeStatut}
+					</DropdownMenuSubTrigger>
 					<DropdownMenuSubContent className="max-h-72 overflow-y-auto">
 						<DropdownMenuGroup>
 							{STATUS_OPTIONS.map((option) => (
@@ -92,23 +97,27 @@ export function VehiclesBulkActions({
 						</DropdownMenuGroup>
 					</DropdownMenuSubContent>
 				</DropdownMenuSub>
-				<DropdownMenuSeparator />
-				<DropdownMenuGroup>
-					<DropdownMenuItem
-						variant="destructive"
-						onSelect={() => setConfirming(true)}
-					>
-						<TrashCan />
-						Delete
-					</DropdownMenuItem>
-				</DropdownMenuGroup>
+				{mayDelete ? (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuGroup>
+							<DropdownMenuItem
+								variant="destructive"
+								onSelect={() => setConfirming(true)}
+							>
+								<TrashCan />
+								{t.vehicles.supprimer}
+							</DropdownMenuItem>
+						</DropdownMenuGroup>
+					</>
+				) : null}
 			</BulkActionsMenu>
 
 			<BulkDeleteDialog
 				open={confirming}
 				onOpenChange={setConfirming}
-				title={`Delete ${vehicles(ids.length)}?`}
-				description="Their rental history, maintenance record and incidents go too. This cannot be undone."
+				title={t.vehicles.confirmDelete(vehicles(ids.length))}
+				description={t.vehicles.leurHistoriqueDeLocationLeursEntretiens}
 				onConfirm={() => remove.mutate({ ids })}
 			/>
 		</>

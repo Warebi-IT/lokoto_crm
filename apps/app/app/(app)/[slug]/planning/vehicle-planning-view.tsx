@@ -4,17 +4,18 @@ import ChevronLeft from "@carbon/icons-react/es/ChevronLeft";
 import ChevronRight from "@carbon/icons-react/es/ChevronRight";
 import { Button } from "@crm/ui/components/button";
 import { Spinner } from "@crm/ui/components/spinner";
+import { dayInAppZone } from "@crm/ui/lib/format";
 import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
+import { t } from "@/lib/i18n";
 import { rentalStatusPresentation } from "@/lib/rental-status";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import {
 	addDays,
 	addMonths,
-	dateInput,
 	dayIndexOf,
 	daysInMonth,
 	startOfMonth,
@@ -62,7 +63,7 @@ export function VehiclePlanningView({
 	const openRecord = useOpenRecord();
 	const [scale, setScale] = useState<Scale>("week");
 	const [anchor, setAnchor] = useState(initialStart);
-	const today = useMemo(() => dateInput(new Date()), []);
+	const today = useMemo(() => dayInAppZone(), []);
 
 	const rangeStart = scale === "month" ? startOfMonth(anchor) : anchor;
 	const dayCount = scale === "month" ? daysInMonth(rangeStart) : WEEK_DAYS;
@@ -121,18 +122,18 @@ export function VehiclePlanningView({
 					<Button
 						variant="outline"
 						size="icon-sm"
-						aria-label="Précédent"
+						aria-label={t.planning.precedent}
 						onClick={goPrev}
 					>
 						<ChevronLeft />
 					</Button>
 					<Button variant="outline" size="sm" onClick={() => setAnchor(today)}>
-						Aujourd’hui
+						{t.planning.aujourdHui}
 					</Button>
 					<Button
 						variant="outline"
 						size="icon-sm"
-						aria-label="Suivant"
+						aria-label={t.planning.suivant}
 						onClick={goNext}
 					>
 						<ChevronRight />
@@ -153,14 +154,14 @@ export function VehiclePlanningView({
 							size="sm"
 							onClick={() => setScale("week")}
 						>
-							Semaine
+							{t.planning.semaine}
 						</Button>
 						<Button
 							variant={scale === "month" ? "secondary" : "ghost"}
 							size="sm"
 							onClick={() => setScale("month")}
 						>
-							Mois
+							{t.planning.mois}
 						</Button>
 					</div>
 				</div>
@@ -172,7 +173,7 @@ export function VehiclePlanningView({
 						className="sticky top-0 left-0 z-20 border-b bg-muted px-3 py-2 text-muted-foreground text-xs"
 						style={{ gridColumn: 1, gridRow: 1 }}
 					>
-						Véhicule
+						{t.planning.vehicule}
 					</div>
 					{days.map((day, index) => (
 						<div
@@ -212,7 +213,7 @@ export function VehiclePlanningView({
 							className="col-span-full p-8 text-center text-muted-foreground text-sm"
 							style={{ gridRow: 2 }}
 						>
-							Aucun véhicule dans la flotte.
+							{t.planning.aucunVehiculeDansLaFlotte}
 						</div>
 					) : (
 						vehicles.map((vehicle, rowIndex) => (
@@ -250,7 +251,7 @@ export function VehiclePlanningView({
 								<button
 									key={contract.id}
 									type="button"
-									title={`${presentation.label} · ${renterName || "Sans nom"}`}
+									title={`${presentation.label} · ${renterName || t.planning.sansNom}`}
 									onClick={() =>
 										openRecord({ kind: "rentalContract", id: contract.id })
 									}
@@ -265,7 +266,7 @@ export function VehiclePlanningView({
 								>
 									{scale === "week" && (
 										<span className="truncate font-medium">
-											{renterName || "Sans nom"}
+											{renterName || t.planning.sansNom}
 										</span>
 									)}
 								</button>

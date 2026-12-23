@@ -3,6 +3,7 @@ import { db } from "@crm/db";
 import { currentTenant, runInTenant, runUnscoped } from "@crm/db/tenant";
 import { TRPCError } from "@trpc/server";
 import { AuthMiddleware } from "../src/trpc/middlewares/auth.middleware";
+import { rejectionOf } from "./rejection";
 
 const suffix = process.env.TEST_RUN_ID ?? "tenancy-spec";
 
@@ -67,7 +68,7 @@ describe("tenant scoping", () => {
 		const b = await inB(newVehicle);
 
 		expect(b.organizationId).toBe(orgB);
-		await expect(inA(newVehicle)).rejects.toThrow();
+		await rejectionOf(inA(newVehicle));
 
 		const email = `same.${suffix}@example.test`;
 		const create = () =>
@@ -75,7 +76,7 @@ describe("tenant scoping", () => {
 
 		await inA(create);
 		await inB(create);
-		await expect(inA(create)).rejects.toThrow();
+		await rejectionOf(inA(create));
 	});
 
 	it("never lists another organization's rows", async () => {
@@ -99,11 +100,11 @@ describe("tenant scoping", () => {
 			await inB(() => db.vehicle.findUnique({ where: { id: mine.id } })),
 		).toBeNull();
 
-		await expect(
+		await rejectionOf(
 			inB(() =>
 				db.vehicle.update({ where: { id: mine.id }, data: { color: "red" } }),
 			),
-		).rejects.toThrow();
+		);
 
 		const deleted = await inB(() =>
 			db.vehicle.deleteMany({ where: { id: mine.id } }),
@@ -117,19 +118,23 @@ describe("tenant scoping", () => {
 	});
 
 	it("refuses to write a row into a different organization", async () => {
-		await expect(
-			inA(() =>
-				db.vehicle.create({
-					data: {
-						type: "CAR",
-						make: "Kia",
-						model: "Rio",
-						plateNumber: `${plate}-X`,
-						organizationId: orgB,
-					},
-				}),
-			),
-		).rejects.toThrow("another organization");
+		expect(
+			(
+				await rejectionOf(
+					inA(() =>
+						db.vehicle.create({
+							data: {
+								type: "CAR",
+								make: "Kia",
+								model: "Rio",
+								plateNumber: `${plate}-X`,
+								organizationId: orgB,
+							},
+						}),
+					),
+				)
+			).message,
+		).toContain("another organization");
 	});
 
 	it("overrides a where clause that names another organization", async () => {
@@ -190,8 +195,10 @@ describe("AuthMiddleware", () => {
 	it("turns away a signed-in user who has no organization", async () => {
 		const { run } = call(null);
 
-		await expect(run).rejects.toBeInstanceOf(TRPCError);
-		await expect(call(null).run).rejects.toMatchObject({ code: "FORBIDDEN" });
+		expect(await rejectionOf(run)).toBeInstanceOf(TRPCError);
+		expect(await rejectionOf(call(null).run)).toMatchObject({
+			code: "FORBIDDEN",
+		});
 	});
 
 	it("runs the request inside the member's organization", async () => {

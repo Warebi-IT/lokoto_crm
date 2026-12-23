@@ -27,6 +27,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { AreaTrend, BarTrend, DonutStat } from "@/components/dashboard-charts";
+import { t } from "@/lib/i18n";
 import { rentalStatusLabel } from "@/lib/rental-status";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
@@ -35,13 +36,16 @@ import { useWorkspaceUrl } from "@/lib/use-workspace-url";
 type Summary = RouterOutputs["dashboard"]["summary"];
 
 const TREND_CONFIG: ChartConfig = {
-	completed: { label: "Terminées", color: "var(--success)" },
-	created: { label: "Nouvelles réservations", color: "var(--chart-1)" },
+	completed: { label: t.dashboard.terminees, color: "var(--success)" },
+	created: {
+		label: t.dashboard.nouvellesReservations,
+		color: "var(--chart-1)",
+	},
 };
 
 const CASHFLOW_CONFIG: ChartConfig = {
-	revenueCents: { label: "Revenus", color: "var(--success)" },
-	expenseCents: { label: "Dépenses", color: "var(--destructive)" },
+	revenueCents: { label: t.dashboard.revenus, color: "var(--success)" },
+	expenseCents: { label: t.dashboard.depenses, color: "var(--destructive)" },
 };
 
 type CashflowScale = "day" | "month";
@@ -118,152 +122,163 @@ export function FleetDashboardOverview({ summary }: { summary: Summary }) {
 	return (
 		<div className="flex flex-col gap-6">
 			<DashboardSection
-				title="Indicateurs clés"
-				description="La situation à surveiller dès l’ouverture"
+				title={t.dashboard.indicateursCles}
+				description={t.dashboard.laSituationASurveillerDesL}
 			>
 				<StatGroup>
 					<StatCard
 						icon={<Icon icon={CheckmarkOutline} />}
-						label="Véhicules disponibles"
+						label={t.dashboard.vehiculesDisponibles}
 						value={formatCount(today.availableVehicles, "véhicule")}
-						description="Prêts à être attribués"
+						description={t.dashboard.pretsAEtreAttribues}
 					/>
 					<StatCard
 						icon={<Icon icon={Time} />}
-						label="Locations en cours"
+						label={t.dashboard.locationsEnCours}
 						value={formatCount(today.rentalsInProgress, "location")}
-						description="Contrats actuellement actifs"
+						description={t.dashboard.contratsActuellementActifs}
 					/>
 					<StatCard
 						icon={<Icon icon={Renew} />}
-						label="Retours ce mois-ci"
+						label={t.dashboard.retoursCeMoisCi}
 						value={formatCount(dueBackThisMonth.count, "retour")}
-						description="Retours planifiés sur le mois"
+						description={t.dashboard.retoursPlanifiesSurLeMois}
 					/>
 					<StatCard
 						icon={<Icon icon={Warning} />}
-						label="Incidents ce mois-ci"
+						label={t.dashboard.incidentsCeMoisCi}
 						value={formatCount(incidentsThisMonth, "incident")}
-						description="Incidents signalés depuis le début du mois"
+						description={t.dashboard.incidentsSignalesDepuisLeDebutDu}
 					/>
 				</StatGroup>
 			</DashboardSection>
 
-			<DashboardRow split="hero-reverse">
-				<ChartCard
-					className="min-w-0"
-					title="Valeur des contrats ouverts"
-					description={
-						fleet.totalContracts > 0
-							? `${formatCount(fleet.totalContracts, "contrat")} en cours · ${money(dueBackThisMonth.valueCents)} à récupérer ce mois-ci`
-							: "Réservations et locations actuellement en cours"
-					}
-					action={
-						<Button asChild variant="contrast" size="sm">
-							<Link href={workspaceUrl("/rental-contracts")}>
-								Voir les contrats
-							</Link>
-						</Button>
-					}
-				>
-					{statusSlices.length > 0 ? (
-						<div className="flex flex-1 flex-col gap-4 pt-4 lg:flex-row lg:items-center lg:gap-10 lg:px-5 lg:pt-0 md:lg:px-6">
-							<DonutStat
-								data={statusSlices}
-								height={200}
-								centerValue={money(fleet.totalCents)}
-								centerLabel="ouverts"
-								formatValue={exact}
-								className="lg:shrink-0"
-							/>
-							<ul className="flex min-w-0 flex-1 flex-col px-5 pb-1 md:px-6 lg:px-0 lg:pb-0">
-								{statusSlices.map((slice) => (
-									<li key={slice.key} className="border-t first:border-t-0">
-										<Link
-											href={`${workspaceUrl("/rental-contracts")}?status=${slice.key}`}
-											className="flex items-center gap-2.5 py-2.5 text-sm hover:underline"
-										>
-											<span
-												aria-hidden
-												className="size-1.5 shrink-0"
-												style={{ backgroundColor: slice.color }}
-											/>
-											<span className="min-w-0 flex-1 truncate">
-												{slice.label}
-											</span>
-											<span className="shrink-0 text-muted-foreground tabular-nums">
-												{slice.count}
-											</span>
-											<span className="w-16 shrink-0 text-right font-medium tabular-nums">
-												{money(slice.value)}
-											</span>
-										</Link>
-									</li>
-								))}
-							</ul>
-						</div>
-					) : (
-						<EmptyChart label="Aucun contrat actif" />
-					)}
-				</ChartCard>
+			{summary.figuresHidden ? null : (
+				<DashboardRow split="hero-reverse">
+					<ChartCard
+						className="min-w-0"
+						title={t.dashboard.valeurDesContratsOuverts}
+						description={
+							fleet.totalContracts > 0
+								? t.dashboard.openContractsSummary(
+										formatCount(fleet.totalContracts, "contrat"),
+										money(dueBackThisMonth.valueCents),
+									)
+								: t.dashboard.reservationsEtLocationsActuellementEnCours
+						}
+						action={
+							<Button asChild variant="contrast" size="sm">
+								<Link href={workspaceUrl("/rental-contracts")}>
+									{t.dashboard.voirLesContrats}
+								</Link>
+							</Button>
+						}
+					>
+						{statusSlices.length > 0 ? (
+							<div className="flex flex-1 flex-col gap-4 pt-4 lg:flex-row lg:items-center lg:gap-10 lg:px-5 lg:pt-0 md:lg:px-6">
+								<DonutStat
+									data={statusSlices}
+									height={200}
+									centerValue={money(fleet.totalCents)}
+									centerLabel={t.dashboard.ouverts}
+									formatValue={exact}
+									className="lg:shrink-0"
+								/>
+								<ul className="flex min-w-0 flex-1 flex-col px-5 pb-1 md:px-6 lg:px-0 lg:pb-0">
+									{statusSlices.map((slice) => (
+										<li key={slice.key} className="border-t first:border-t-0">
+											<Link
+												href={`${workspaceUrl("/rental-contracts")}?status=${slice.key}`}
+												className="flex items-center gap-2.5 py-2.5 text-sm hover:underline"
+											>
+												<span
+													aria-hidden
+													className="size-1.5 shrink-0"
+													style={{ backgroundColor: slice.color }}
+												/>
+												<span className="min-w-0 flex-1 truncate">
+													{slice.label}
+												</span>
+												<span className="shrink-0 text-muted-foreground tabular-nums">
+													{slice.count}
+												</span>
+												<span className="w-16 shrink-0 text-right font-medium tabular-nums">
+													{money(slice.value)}
+												</span>
+											</Link>
+										</li>
+									))}
+								</ul>
+							</div>
+						) : (
+							<EmptyChart label="Aucun contrat actif" />
+						)}
+					</ChartCard>
 
-				<CashflowChart
-					daily={summary.cashflowDaily}
-					monthly={summary.cashflowMonthly}
-					formatValue={exact}
-				/>
-			</DashboardRow>
+					<CashflowChart
+						daily={summary.cashflowDaily}
+						monthly={summary.cashflowMonthly}
+						formatValue={exact}
+					/>
+				</DashboardRow>
+			)}
 
 			<DashboardSection
-				title="Aujourd’hui"
-				description="La situation opérationnelle et financière de la flotte aujourd’hui"
+				title={t.dashboard.aujourdHui}
+				description={t.dashboard.laSituationOperationnelleEtFinanciereDe}
 			>
 				<StatGroup>
 					<StatCard
 						icon={<Icon icon={CarFront} />}
-						label="Véhicules mobilisés"
-						value={formatCount(today.vehiclesRented, "véhicule")}
-						description="Réservés ou en location aujourd’hui"
+						label={t.dashboard.vehiculesMobilises}
+						value={formatCount(today.vehiclesRented, t.dashboard.vehicule)}
+						description={t.dashboard.reservesOuEnLocationAujourdHui}
 					/>
 					<StatCard
 						icon={<Icon icon={Renew} />}
-						label="Retours prévus aujourd’hui"
+						label={t.dashboard.retoursPrevusAujourdHui}
 						value={formatCount(today.returnsDue, "retour")}
-						description="Contrats dont le retour est prévu aujourd’hui"
+						description={t.dashboard.contratsDontLeRetourEstPrevu}
 					/>
 					<StatCard
 						icon={<Icon icon={CheckmarkOutline} />}
-						label="Véhicules disponibles"
-						value={formatCount(today.availableVehicles, "véhicule")}
-						description="Prêts à être attribués"
+						label={t.dashboard.vehiculesDisponibles}
+						value={formatCount(today.availableVehicles, t.dashboard.vehicule)}
+						description={t.dashboard.pretsAEtreAttribues}
 					/>
-					<StatCard
-						icon={<Icon icon={Wallet} />}
-						label="Valeur des locations en cours"
-						value={money(today.valueInProgressCents)}
-						description="Contrats réservés ou actifs aujourd’hui"
-					/>
-					<StatCard
-						icon={<Icon icon={Currency} />}
-						label="Encaissements du jour"
-						value={money(today.paymentsCents)}
-						description="Paiements enregistrés depuis minuit"
-					/>
+					{summary.figuresHidden ? null : (
+						<StatCard
+							icon={<Icon icon={Wallet} />}
+							label={t.dashboard.valeurDesLocationsEnCours}
+							value={money(today.valueInProgressCents)}
+							description={t.dashboard.contratsReservesOuActifsAujourdHui}
+						/>
+					)}
+					{summary.figuresHidden ? null : (
+						<StatCard
+							icon={<Icon icon={Currency} />}
+							label={t.dashboard.encaissementsDuJour}
+							value={money(today.paymentsCents)}
+							description={t.dashboard.paiementsEnregistresDepuisMinuit}
+						/>
+					)}
 				</StatGroup>
 			</DashboardSection>
 
 			{unconverted.count > 0 ? (
 				<p className="text-muted-foreground text-xs">
-					Les montants ci-dessus sont exprimés en {reportingCurrency}.{" "}
-					{formatCount(unconverted.count, "enregistrement")} en{" "}
+					{t.dashboard.lesMontantsCiDessusSontExprimes} {reportingCurrency}.{" "}
+					{formatCount(unconverted.count, "enregistrement")} {t.dashboard.en}{" "}
 					{unconverted.currencies.join(", ")}{" "}
-					{unconverted.count === 1 ? "n’est pas inclus" : "ne sont pas inclus"}{" "}
-					: aucun taux de conversion n’est disponible.{" "}
+					{unconverted.count === 1
+						? t.dashboard.nEstPasInclus
+						: t.dashboard.neSontPasInclus}{" "}
+					{t.dashboard.aucunTauxDeConversionNEst}{" "}
 					<Link
 						href={workspaceUrl("/settings/currencies")}
 						className="underline hover:no-underline"
 					>
-						Configurer un taux
+						{t.dashboard.configurerUnTaux}
 					</Link>
 					.
 				</p>
@@ -273,6 +288,12 @@ export function FleetDashboardOverview({ summary }: { summary: Summary }) {
 }
 
 export function FleetDashboardTrends({ summary }: { summary: Summary }) {
+	if (summary.figuresHidden) return null;
+
+	return <FleetTrends summary={summary} />;
+}
+
+function FleetTrends({ summary }: { summary: Summary }) {
 	const {
 		completedThisMonth,
 		completedPrevMonth,
@@ -296,14 +317,14 @@ export function FleetDashboardTrends({ summary }: { summary: Summary }) {
 	return (
 		<div className="flex flex-col gap-6">
 			<DashboardSection
-				title="Ce mois-ci"
-				description="Contrats terminés, nouvelles réservations et retours attendus"
+				title={t.dashboard.ceMoisCi}
+				description={t.dashboard.contratsTerminesNouvellesReservationsEtRetours}
 			>
 				<DashboardRow split="hero">
 					<ChartCard
 						className="min-w-0"
-						title="Contrats terminés et nouvelles réservations"
-						description="Six derniers mois, selon le mois du retour ou de la création du contrat"
+						title={t.dashboard.contratsTerminesEtNouvellesReservations}
+						description={t.dashboard.sixDerniersMoisSelonLeMois}
 					>
 						{hasTrend ? (
 							<div className="flex flex-1 flex-col justify-center py-4">
@@ -319,28 +340,33 @@ export function FleetDashboardTrends({ summary }: { summary: Summary }) {
 								/>
 							</div>
 						) : (
-							<EmptyChart label="Aucun contrat terminé ou créé pour le moment" />
+							<EmptyChart label={t.dashboard.aucunContratTermineOuCreePour} />
 						)}
 					</ChartCard>
 
 					<div className="flex min-w-0 flex-col gap-4">
 						<div className="rounded-xl border bg-card shadow-xs">
 							<StatCard
-								label="Contrats terminés ce mois-ci"
+								label={t.dashboard.contratsTerminesCeMoisCi}
 								value={money(completedThisMonth.valueCents)}
 								delta={changeDelta(
 									completedThisMonth.valueCents,
 									completedPrevMonth.valueCents,
-									"vs mois dernier",
+									t.dashboard.vsMoisDernier,
 								)}
-								description={`${formatCount(completedThisMonth.count, "contrat")} · ${money(completedPrevMonth.valueCents)} le mois dernier`}
+								description={t.dashboard.completedSummary(
+									formatCount(completedThisMonth.count, "contrat"),
+									money(completedPrevMonth.valueCents),
+								)}
 							/>
 						</div>
 						<div className="rounded-xl border bg-card shadow-xs">
 							<StatCard
-								label="Retours prévus ce mois-ci"
+								label={t.dashboard.retoursPrevusCeMoisCi}
 								value={formatCount(dueBackThisMonth.count, "retour")}
-								description={`${money(dueBackThisMonth.valueCents)} de valeur contractuelle`}
+								description={t.dashboard.contractValue(
+									money(dueBackThisMonth.valueCents),
+								)}
 							/>
 						</div>
 					</div>
@@ -348,12 +374,12 @@ export function FleetDashboardTrends({ summary }: { summary: Summary }) {
 			</DashboardSection>
 
 			<DashboardSection
-				title="Performance (90 jours)"
-				description="Taux de réalisation et contrat moyen sur les 90 derniers jours"
+				title={t.dashboard.performance90Jours}
+				description={t.dashboard.tauxDeRealisationEtContratMoyen}
 			>
 				<StatGroup>
 					<StatCard
-						label="Taux de réalisation"
+						label={t.dashboard.tauxDeRealisation}
 						value={
 							performance.completionRate === null
 								? "—"
@@ -361,12 +387,15 @@ export function FleetDashboardTrends({ summary }: { summary: Summary }) {
 						}
 						description={
 							performance.completedCount + performance.cancelledCount === 0
-								? "Aucun contrat terminé"
-								: `${performance.completedCount} terminés · ${performance.cancelledCount} annulés`
+								? t.dashboard.aucunContratTermine
+								: t.dashboard.closedSummary(
+										performance.completedCount,
+										performance.cancelledCount,
+									)
 						}
 					/>
 					<StatCard
-						label="Contrat moyen"
+						label={t.dashboard.contratMoyen}
 						value={
 							performance.avgContractCents === null
 								? "—"
@@ -374,14 +403,14 @@ export function FleetDashboardTrends({ summary }: { summary: Summary }) {
 						}
 						description={
 							performance.avgDurationDays === null
-								? "Aucun retour à mesurer"
-								: `Durée moyenne de ${performance.avgDurationDays} jours`
+								? t.dashboard.aucunRetourAMesurer
+								: t.dashboard.averageDuration(performance.avgDurationDays)
 						}
 					/>
 					<StatCard
-						label="Annulations"
+						label={t.dashboard.annulations}
 						value={formatCount(performance.cancelledCount, "contrat")}
-						description="Contrats annulés sur la période analysée"
+						description={t.dashboard.contratsAnnulesSurLaPeriodeAnalysee}
 					/>
 				</StatGroup>
 			</DashboardSection>
@@ -408,19 +437,30 @@ function ProfitabilitySection() {
 
 	return (
 		<DashboardSection
-			title="Rentabilité"
-			description="Revenus comparés aux charges, sur l’ensemble de la flotte"
+			title={t.dashboard.rentabilite}
+			description={t.dashboard.revenusComparesAuxChargesSurL}
 			action={
 				<Button asChild variant="outline" size="sm">
-					<Link href={workspaceUrl("/finance")}>Voir les finances</Link>
+					<Link href={workspaceUrl("/finance")}>
+						{t.dashboard.voirLesFinances}
+					</Link>
 				</Button>
 			}
 		>
 			<StatGroup>
-				<StatCard label="Revenus" value={money(data.lifetime.revenueCents)} />
-				<StatCard label="Dépenses" value={money(data.lifetime.expensesCents)} />
-				<StatCard label="Net" value={money(data.lifetime.netCents)} />
-				<StatCard label="Marge" value={margin} />
+				<StatCard
+					label={t.dashboard.revenus}
+					value={money(data.lifetime.revenueCents)}
+				/>
+				<StatCard
+					label={t.dashboard.depenses}
+					value={money(data.lifetime.expensesCents)}
+				/>
+				<StatCard
+					label={t.dashboard.net}
+					value={money(data.lifetime.netCents)}
+				/>
+				<StatCard label={t.dashboard.marge} value={margin} />
 			</StatGroup>
 		</DashboardSection>
 	);
@@ -444,11 +484,11 @@ function CashflowChart({
 	return (
 		<ChartCard
 			className="min-w-0"
-			title="Revenus et dépenses"
+			title={t.dashboard.revenusEtDepenses}
 			description={
 				scale === "day"
-					? `${daily.length} derniers jours`
-					: `${monthly.length} derniers mois`
+					? t.dashboard.lastDays(daily.length)
+					: t.dashboard.lastMonths(monthly.length)
 			}
 			action={
 				<div className="inline-flex rounded-md border p-0.5">
@@ -457,14 +497,14 @@ function CashflowChart({
 						size="sm"
 						onClick={() => setScale("day")}
 					>
-						Jour
+						{t.dashboard.jour}
 					</Button>
 					<Button
 						variant={scale === "month" ? "secondary" : "ghost"}
 						size="sm"
 						onClick={() => setScale("month")}
 					>
-						Mois
+						{t.dashboard.mois}
 					</Button>
 				</div>
 			}
@@ -483,7 +523,7 @@ function CashflowChart({
 					/>
 				</div>
 			) : (
-				<EmptyChart label="Aucun paiement enregistré pour le moment" />
+				<EmptyChart label={t.dashboard.aucunPaiementEnregistrePourLeMoment} />
 			)}
 		</ChartCard>
 	);

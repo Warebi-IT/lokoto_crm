@@ -6,6 +6,7 @@ import {
 	LocalDateTime,
 	LocalDateTimeRange,
 } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 
 const RANGE_OPTIONS: Intl.DateTimeFormatOptions = {
@@ -47,7 +48,8 @@ export function MeetingEntry({
 			<span className="text-muted-foreground text-xs">
 				{isAllDay ? (
 					<>
-						<LocalDateTime date={startsAt} options={DAY_OPTIONS} /> · All day
+						<LocalDateTime date={startsAt} options={DAY_OPTIONS} />{" "}
+						{t.timeline.touteLaJournee}
 					</>
 				) : (
 					<LocalDateTimeRange
@@ -69,7 +71,7 @@ export function MeetingEntry({
 					rel="noreferrer"
 					className="text-muted-foreground text-xs underline underline-offset-3 hover:text-foreground"
 				>
-					Join call
+					{t.timeline.rejoindre}
 				</a>
 			) : null}
 		</div>

@@ -47,7 +47,11 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@crm/ui/components/tooltip";
-import { formatMoney, formatMoneyCompact } from "@crm/ui/lib/format";
+import {
+	formatMoney,
+	formatMoneyCompact,
+	parseAmount,
+} from "@crm/ui/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { useId, useState } from "react";
@@ -74,11 +78,13 @@ import {
 	type DetailSheetTab,
 } from "@/components/detail-sheet";
 import { LocalDay } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { savingField } from "@/lib/pending-field";
 import { formatReported } from "@/lib/reported-money";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { usePermission } from "@/lib/use-permission";
 import { isAwaitingPhoto, VEHICLE_PHOTO_POLL_MS } from "@/lib/vehicle-photo";
 import type {
 	DamageAnnotationDraft,
@@ -113,35 +119,52 @@ type VehicleIncidentRow = {
 };
 
 const VEHICLE_TYPE_OPTIONS = [
-	{ value: "CAR", label: "Voiture" },
-	{ value: "MOTORCYCLE", label: "Moto" },
-	{ value: "SCOOTER", label: "Scooter" },
-	{ value: "TRUCK", label: "Camion" },
-	{ value: "MINIBUS", label: "Minibus" },
+	{ value: "CAR", label: t.vehicleSheet.voiture },
+	{ value: "MOTORCYCLE", label: t.vehicleSheet.moto },
+	{ value: "SCOOTER", label: t.vehicleSheet.scooter },
+	{ value: "TRUCK", label: t.vehicleSheet.camion },
+	{ value: "MINIBUS", label: t.vehicleSheet.minibus },
 ];
 
 const VEHICLE_FUEL_OPTIONS = [
-	{ value: "DIESEL", label: "Gazole", color: "var(--color-warning)" },
-	{ value: "GASOLINE", label: "Essence", color: "var(--color-primary)" },
-	{ value: "ELECTRIC", label: "Électrique", color: "var(--color-info)" },
+	{
+		value: "DIESEL",
+		label: t.vehicleSheet.gazole,
+		color: "var(--color-warning)",
+	},
+	{
+		value: "GASOLINE",
+		label: t.vehicleSheet.essence,
+		color: "var(--color-primary)",
+	},
+	{
+		value: "ELECTRIC",
+		label: t.vehicleSheet.electrique,
+		color: "var(--color-info)",
+	},
 ];
 
 const VEHICLE_STATUS_OPTIONS = [
-	{ value: "AVAILABLE", label: "Disponible" },
-	{ value: "RESERVED", label: "Réservée" },
-	{ value: "RENTED", label: "Louée" },
-	{ value: "MAINTENANCE", label: "Maintenance" },
-	{ value: "OUT_OF_SERVICE", label: "Hors service" },
-	{ value: "STOLEN", label: "Volée" },
+	{ value: "AVAILABLE", label: t.vehicleSheet.disponible },
+	{ value: "RESERVED", label: t.vehicleSheet.reservee },
+	{ value: "RENTED", label: t.vehicleSheet.louee },
+	{ value: "MAINTENANCE", label: t.vehicleSheet.maintenance },
+	{ value: "OUT_OF_SERVICE", label: t.vehicleSheet.horsService },
+	{ value: "STOLEN", label: t.vehicleSheet.volee },
 ];
 
 const CONTRACT_COLUMNS = [
-	{ id: "renter", header: "Client", width: "w-[28%]", className: "pl-5" },
-	{ id: "status", header: "Statut", width: "w-[18%]" },
-	{ id: "dates", header: "Dates", width: "w-[28%]" },
+	{
+		id: "renter",
+		header: t.vehicleSheet.client,
+		width: "w-[28%]",
+		className: "pl-5",
+	},
+	{ id: "status", header: t.vehicleSheet.statut, width: "w-[18%]" },
+	{ id: "dates", header: t.vehicleSheet.dates, width: "w-[28%]" },
 	{
 		id: "amount",
-		header: "Montant",
+		header: t.vehicleSheet.montant,
 		width: "w-[16%]",
 		align: "right" as const,
 	},
@@ -150,35 +173,45 @@ const CONTRACT_COLUMNS = [
 const MAINTENANCE_COLUMNS = [
 	{
 		id: "description",
-		header: "Intervention",
+		header: t.vehicleSheet.intervention,
 		width: "w-[34%]",
 		className: "pl-5",
 	},
-	{ id: "when", header: "Date", width: "w-[22%]" },
+	{ id: "when", header: t.vehicleSheet.date, width: "w-[22%]" },
 	{
 		id: "odometer",
-		header: "Kilométrage",
+		header: t.vehicleSheet.kilometrage,
 		width: "w-[18%]",
 		align: "right" as const,
 	},
-	{ id: "cost", header: "Coût", width: "w-[16%]", align: "right" as const },
+	{
+		id: "cost",
+		header: t.vehicleSheet.cout,
+		width: "w-[16%]",
+		align: "right" as const,
+	},
 ];
 
 const INCIDENT_COLUMNS = [
-	{ id: "type", header: "Type", width: "w-[16%]", className: "pl-5" },
-	{ id: "description", header: "Commentaire", width: "w-[30%]" },
-	{ id: "areas", header: "Zones", width: "w-[24%]" },
-	{ id: "responsible", header: "Responsable", width: "w-[16%]" },
+	{
+		id: "type",
+		header: t.vehicleSheet.type,
+		width: "w-[16%]",
+		className: "pl-5",
+	},
+	{ id: "description", header: t.vehicleSheet.commentaire, width: "w-[30%]" },
+	{ id: "areas", header: t.vehicleSheet.zones, width: "w-[24%]" },
+	{ id: "responsible", header: t.vehicleSheet.responsable, width: "w-[16%]" },
 	{ id: "actions", header: "", width: "w-[8%]" },
 ];
 
 const CHARGE_COLUMNS = [
-	{ id: "label", header: "Charge", width: "w-[36%]" },
-	{ id: "frequency", header: "Fréquence", width: "w-[18%]" },
-	{ id: "period", header: "Période", width: "w-[26%]" },
+	{ id: "label", header: t.vehicleSheet.charge, width: "w-[36%]" },
+	{ id: "frequency", header: t.vehicleSheet.frequence, width: "w-[18%]" },
+	{ id: "period", header: t.vehicleSheet.periode, width: "w-[26%]" },
 	{
 		id: "amount",
-		header: "Montant",
+		header: t.vehicleSheet.montant,
 		width: "w-[14%]",
 		align: "right" as const,
 	},
@@ -186,23 +219,23 @@ const CHARGE_COLUMNS = [
 ];
 
 const FINANCING_TYPE_OPTIONS = [
-	{ value: FinancingType.LOAN, label: "Crédit" },
-	{ value: FinancingType.LEASING, label: "Leasing" },
-	{ value: FinancingType.PURCHASE, label: "Achat comptant" },
+	{ value: FinancingType.LOAN, label: t.vehicleSheet.credit },
+	{ value: FinancingType.LEASING, label: t.vehicleSheet.leasing },
+	{ value: FinancingType.PURCHASE, label: t.vehicleSheet.achatComptant },
 ];
 
 const CHARGE_FREQUENCY_OPTIONS = [
-	{ value: ChargeFrequency.ONE_TIME, label: "Ponctuelle" },
-	{ value: ChargeFrequency.MONTHLY, label: "Mensuelle" },
+	{ value: ChargeFrequency.ONE_TIME, label: t.vehicleSheet.ponctuelle },
+	{ value: ChargeFrequency.MONTHLY, label: t.vehicleSheet.mensuelle },
 ];
 
 const PROFITABILITY_TREND_CONFIG: ChartConfig = {
-	revenueCents: { label: "Revenus", color: "var(--success)" },
-	expensesCents: { label: "Coûts", color: "var(--chart-5)" },
+	revenueCents: { label: t.vehicleSheet.revenus, color: "var(--success)" },
+	expensesCents: { label: t.vehicleSheet.couts, color: "var(--chart-5)" },
 };
 
 const MILEAGE_TREND_CONFIG: ChartConfig = {
-	mileage: { label: "Kilométrage", color: "var(--chart-1)" },
+	mileage: { label: t.vehicleSheet.kilometrage, color: "var(--chart-1)" },
 };
 
 function VehicleMedia({ vehicle }: { vehicle: Vehicle }) {
@@ -220,7 +253,7 @@ function VehicleMedia({ vehicle }: { vehicle: Vehicle }) {
 					onError={() => setBroken(true)}
 				/>
 			) : isAwaitingPhoto(vehicle.photoUrls, vehicle.createdAt) ? (
-				<Spinner aria-label="Image bientôt disponible" />
+				<Spinner aria-label={t.vehicleSheet.imageBientotDisponible} />
 			) : (
 				<Icon icon={CarFront} className="text-muted-foreground" />
 			)}
@@ -242,32 +275,34 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 		},
 	});
 	const vehicle = query.data;
+	const seesRevenue = usePermission("revenue.view");
+	const mayWrite = usePermission("vehicle.write");
 
 	const tabs: DetailSheetTab[] = vehicle
 		? [
 				{
 					value: "overview",
-					label: "Vue d’ensemble",
+					label: t.vehicleSheet.vueDEnsemble,
 					content: <VehicleOverview vehicle={vehicle} />,
 				},
 				{
 					value: "history",
-					label: "Historique des locations",
+					label: t.vehicleSheet.historiqueDesLocations,
 					content: <VehicleRentalHistory vehicleId={vehicle.id} />,
 				},
 				{
 					value: "maintenance",
-					label: "Entretien",
+					label: t.vehicleSheet.entretien,
 					content: <VehicleMaintenance vehicleId={vehicle.id} />,
 				},
 				{
 					value: "financing",
-					label: "Financement",
+					label: t.vehicleSheet.financement,
 					content: <VehicleFinancing vehicle={vehicle} />,
 				},
 				{
 					value: "incidents",
-					label: "Incidents",
+					label: t.vehicleSheet.incidents,
 					destructive: true,
 					content: (
 						<VehicleIncidents
@@ -278,38 +313,44 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 				},
 				{
 					value: "activity",
-					label: "Activité",
+					label: t.vehicleSheet.activite,
 					content: <Timeline anchor={{ vehicleId: vehicle.id }} />,
 				},
 				{
 					value: "agent",
-					label: "Agent",
+					label: t.vehicleSheet.agent,
 					content: <AgentPanel record={{ kind: "vehicle", id: vehicle.id }} />,
 					keepMounted: true,
 				},
 			]
 		: [];
 
+	const visibleTabs = tabs.filter(
+		(item) => item.value !== "financing" || (mayWrite && seesRevenue),
+	);
+
 	return (
 		<RecordSheetFrame
 			loading={query.isPending}
 			error={query.error?.message ?? null}
 			media={vehicle ? <VehicleMedia vehicle={vehicle} /> : null}
-			title={vehicle ? `${vehicle.make} ${vehicle.model}` : "Véhicule"}
+			title={
+				vehicle ? `${vehicle.make} ${vehicle.model}` : t.vehicleSheet.vehicule
+			}
 			description={vehicle?.plateNumber}
 			actions={
 				vehicle ? (
 					<RecordActions
 						record={{ kind: "vehicle", id: vehicle.id }}
 						name={`${vehicle.make} ${vehicle.model}`}
-						consequence="Son historique de location, ses entretiens et ses incidents sont également supprimés."
+						consequence={t.vehicleSheet.sonHistoriqueDeLocationSesEntretiens}
 					/>
 				) : null
 			}
 			stats={
 				vehicle ? (
 					<DetailSheetStats>
-						<DetailSheetStat label="Statut">
+						<DetailSheetStat label={t.vehicleSheet.statut}>
 							<StatusIndicator
 								tone={
 									vehicle.status === "AVAILABLE"
@@ -328,7 +369,10 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 								className="text-primary-foreground"
 							/>
 						</DetailSheetStat>
-						<DetailSheetStat label="Tarif journalier" icon={Currency}>
+						<DetailSheetStat
+							label={t.vehicleSheet.tarifJournalier}
+							icon={Currency}
+						>
 							{vehicle.dailyRateCents === null ? (
 								<EmptyCellValue />
 							) : (
@@ -341,15 +385,15 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 								</span>
 							)}
 						</DetailSheetStat>
-						<DetailSheetStat label="Kilométrage" icon={Meter}>
+						<DetailSheetStat label={t.vehicleSheet.kilometrage} icon={Meter}>
 							<span className="tabular-nums">
-								{vehicle.mileage.toLocaleString()} km
+								{vehicle.mileage.toLocaleString("fr-FR")} {t.vehicleSheet.km}
 							</span>
 						</DetailSheetStat>
 					</DetailSheetStats>
 				) : null
 			}
-			tabs={tabs}
+			tabs={visibleTabs}
 			tab={tab}
 			onTabChange={setTab}
 		/>
@@ -368,6 +412,7 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 
 	const saveFields = (fields: Record<string, FieldValueJson>) =>
 		update.mutate({ id: vehicle.id, data: { fields } });
+	const mayWrite = usePermission("vehicle.write");
 
 	const isSavingField = savingValue(update);
 	const isSaving = savingField(update);
@@ -377,160 +422,174 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 
 	return (
 		<DetailSheetBody>
-			<DetailSheetSection title="Identification">
+			<DetailSheetSection title={t.vehicleSheet.identification}>
 				<DetailSheetProperties>
-					<InlineSelectField
-						label="Type"
-						value={vehicle.type}
-						options={VEHICLE_TYPE_OPTIONS}
-						onSave={(type) => save({ type: type as never })}
-					/>
-					<InlineSelectField
-						label="Carburant"
-						value={vehicle.fuelType}
-						options={VEHICLE_FUEL_OPTIONS}
-						onSave={(fuelType) => save({ fuelType: fuelType as never })}
-						renderOption={(option) => (
-							<span>
-								<IndicatorDot
-									color={
-										VEHICLE_FUEL_OPTIONS.find(
-											(item) => item.value === option.value,
-										)?.color
-									}
-									aria-hidden="true"
-								/>
-								{option.label}
-							</span>
-						)}
-						renderValue={(option) => (
-							<span>
-								<IndicatorDot
-									color={
-										VEHICLE_FUEL_OPTIONS.find(
-											(item) => item.value === option.value,
-										)?.color
-									}
-									aria-hidden="true"
-								/>
-								{option.label}
-							</span>
-						)}
-					/>
-					<InlineField
-						label="Marque"
-						value={vehicle.make}
-						saving={isSaving("make")}
-						onSave={(make) => make && save({ make })}
-					/>
-					<InlineField
-						label="Modèle"
-						value={vehicle.model}
-						saving={isSaving("model")}
-						onSave={(model) => model && save({ model })}
-					/>
-					<InlineField
-						label="Année"
-						value={vehicle.year === null ? null : String(vehicle.year)}
-						saving={isSaving("year")}
-						onSave={(next) => save({ year: next ? Number(next) : null })}
-					/>
-					<InlineField
-						label="Immatriculation"
-						value={vehicle.plateNumber}
-						saving={isSaving("plateNumber")}
-						onSave={(plateNumber) => plateNumber && save({ plateNumber })}
-					/>
-					<InlineField
-						label="Couleur"
-						value={vehicle.color}
-						saving={isSaving("color")}
-						onSave={(color) => save({ color })}
-					/>
+					<fieldset disabled={!mayWrite} className="contents">
+						<InlineSelectField
+							label={t.vehicleSheet.type}
+							value={vehicle.type}
+							options={VEHICLE_TYPE_OPTIONS}
+							onSave={(type) => save({ type: type as never })}
+						/>
+						<InlineSelectField
+							label={t.vehicleSheet.carburant}
+							value={vehicle.fuelType}
+							options={VEHICLE_FUEL_OPTIONS}
+							onSave={(fuelType) => save({ fuelType: fuelType as never })}
+							renderOption={(option) => (
+								<span>
+									<IndicatorDot
+										color={
+											VEHICLE_FUEL_OPTIONS.find(
+												(item) => item.value === option.value,
+											)?.color
+										}
+										aria-hidden="true"
+									/>
+									{option.label}
+								</span>
+							)}
+							renderValue={(option) => (
+								<span>
+									<IndicatorDot
+										color={
+											VEHICLE_FUEL_OPTIONS.find(
+												(item) => item.value === option.value,
+											)?.color
+										}
+										aria-hidden="true"
+									/>
+									{option.label}
+								</span>
+							)}
+						/>
+						<InlineField
+							label={t.vehicleSheet.marque}
+							value={vehicle.make}
+							saving={isSaving("make")}
+							onSave={(make) => make && save({ make })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.modele}
+							value={vehicle.model}
+							saving={isSaving("model")}
+							onSave={(model) => model && save({ model })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.annee}
+							value={vehicle.year === null ? null : String(vehicle.year)}
+							saving={isSaving("year")}
+							onSave={(next) => save({ year: next ? Number(next) : null })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.immatriculation}
+							value={vehicle.plateNumber}
+							saving={isSaving("plateNumber")}
+							onSave={(plateNumber) => plateNumber && save({ plateNumber })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.couleur}
+							value={vehicle.color}
+							saving={isSaving("color")}
+							onSave={(color) => save({ color })}
+						/>
+					</fieldset>
 				</DetailSheetProperties>
 			</DetailSheetSection>
-			<DetailSheetSection title="Exploitation">
+			<DetailSheetSection title={t.vehicleSheet.exploitation}>
 				<DetailSheetProperties>
 					<InlineSelectField
-						label="Statut"
+						label={t.vehicleSheet.statut}
 						value={vehicle.status}
 						options={VEHICLE_STATUS_OPTIONS}
 						onSave={(status) => save({ status: status as never })}
 					/>
-					<InlineField
-						label="Tarif journalier"
-						value={
-							vehicle.dailyRateCents === null
-								? null
-								: String(vehicle.dailyRateCents / 100)
-						}
-						saving={isSaving("dailyRateCents")}
-						onSave={(next) => {
-							if (next === "") return save({ dailyRateCents: null });
-							const parsed = Number.parseFloat(next);
-							if (!Number.isFinite(parsed) || parsed < 0) {
-								toast.error("Le tarif journalier doit être un nombre.");
-								return;
+					<fieldset disabled={!mayWrite} className="contents">
+						<InlineField
+							label={t.vehicleSheet.tarifJournalier}
+							value={
+								vehicle.dailyRateCents === null
+									? null
+									: String(vehicle.dailyRateCents / 100)
 							}
-							save({ dailyRateCents: Math.round(parsed * 100) });
-						}}
-						render={(value) =>
-							formatMoney(Math.round(Number(value) * 100), vehicle.currency)
-						}
-					/>
-					<InlineField
-						label="Kilométrage"
-						value={String(vehicle.mileage)}
-						saving={isSaving("mileage")}
-						onSave={(next) => save({ mileage: Number(next) || 0 })}
-					/>
+							saving={isSaving("dailyRateCents")}
+							onSave={(next) => {
+								if (next === "") return save({ dailyRateCents: null });
+								const parsed = parseAmount(next);
+								if (!Number.isFinite(parsed) || parsed < 0) {
+									toast.error(t.vehicleSheet.leTarifJournalierDoitEtreUn);
+									return;
+								}
+								save({ dailyRateCents: Math.round(parsed * 100) });
+							}}
+							render={(value) =>
+								formatMoney(
+									Math.round(parseAmount(value) * 100),
+									vehicle.currency,
+								)
+							}
+						/>
+						<InlineField
+							label={t.vehicleSheet.kilometrage}
+							value={String(vehicle.mileage)}
+							saving={isSaving("mileage")}
+							onSave={(next) => save({ mileage: Number(next) || 0 })}
+						/>
+					</fieldset>
 				</DetailSheetProperties>
 			</DetailSheetSection>
-			<DetailSheetSection title="Documents et échéances">
+			<DetailSheetSection title={t.vehicleSheet.documentsEtEcheances}>
 				<DetailSheetProperties>
-					<InlineField
-						label="N° de police d’assurance"
-						value={vehicle.insurancePolicyNumber}
-						saving={isSaving("insurancePolicyNumber")}
-						onSave={(insurancePolicyNumber) => save({ insurancePolicyNumber })}
-					/>
-					<InlineDateField
-						label="Expiration de l’assurance"
-						value={vehicle.insuranceExpiresAt}
-						saving={isSaving("insuranceExpiresAt")}
-						onSave={(next) => save({ insuranceExpiresAt: next || null })}
-					/>
-					<InlineDateField
-						label="Expiration de la carte grise"
-						value={vehicle.registrationExpiresAt}
-						saving={isSaving("registrationExpiresAt")}
-						onSave={(next) => save({ registrationExpiresAt: next || null })}
-					/>
-					<InlineDateField
-						label="Prochain entretien"
-						value={vehicle.nextMaintenanceAtDate}
-						saving={isSaving("nextMaintenanceAtDate")}
-						onSave={(next) => save({ nextMaintenanceAtDate: next || null })}
-					/>
+					<fieldset disabled={!mayWrite} className="contents">
+						<InlineField
+							label={t.vehicleSheet.nDePoliceDAssurance}
+							value={vehicle.insurancePolicyNumber}
+							saving={isSaving("insurancePolicyNumber")}
+							onSave={(insurancePolicyNumber) =>
+								save({ insurancePolicyNumber })
+							}
+						/>
+						<InlineDateField
+							label={t.vehicleSheet.expirationDeLAssurance}
+							value={vehicle.insuranceExpiresAt}
+							saving={isSaving("insuranceExpiresAt")}
+							onSave={(next) => save({ insuranceExpiresAt: next || null })}
+						/>
+						<InlineDateField
+							label={t.vehicleSheet.expirationDeLaCarteGrise}
+							value={vehicle.registrationExpiresAt}
+							saving={isSaving("registrationExpiresAt")}
+							onSave={(next) => save({ registrationExpiresAt: next || null })}
+						/>
+						<InlineDateField
+							label={t.vehicleSheet.prochainEntretien}
+							value={vehicle.nextMaintenanceAtDate}
+							saving={isSaving("nextMaintenanceAtDate")}
+							onSave={(next) => save({ nextMaintenanceAtDate: next || null })}
+						/>
+					</fieldset>
 				</DetailSheetProperties>
 			</DetailSheetSection>
 			<DetailSheetSection
-				title="Champs personnalisés"
+				title={t.vehicleSheet.champsPersonnalises}
 				action={<FieldsCog kind="vehicle" />}
 			>
 				<DetailSheetProperties>
-					<RecordFields
-						fields={vehicle.fields}
-						saving={isSavingField}
-						onSave={saveFields}
-					/>
+					<fieldset disabled={!mayWrite} className="contents">
+						<RecordFields
+							fields={vehicle.fields}
+							saving={isSavingField}
+							onSave={saveFields}
+						/>
+					</fieldset>
 				</DetailSheetProperties>
 			</DetailSheetSection>
-			<DetailSheetSection title="Évolution du kilométrage">
+			<DetailSheetSection title={t.vehicleSheet.evolutionDuKilometrage}>
 				{vehicle.mileageHistory.length > 0 ? (
 					<AreaTrend
 						data={vehicle.mileageHistory.map((entry) => ({
 							date: new Intl.DateTimeFormat("fr-FR", {
+								timeZone: "Africa/Dakar",
 								day: "2-digit",
 								month: "short",
 							}).format(new Date(entry.recordedAt)),
@@ -539,13 +598,11 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 						config={MILEAGE_TREND_CONFIG}
 						xKey="date"
 						height={180}
-						formatValue={(value) =>
-							`${Number(value).toLocaleString("fr-FR")} km`
-						}
+						formatValue={(value) => t.vehicleSheet.kilometres(Number(value))}
 					/>
 				) : (
-					<DetailSheetProperty label="Historique">
-						Aucune restitution enregistrée.
+					<DetailSheetProperty label={t.vehicleSheet.historique}>
+						{t.vehicleSheet.aucuneRestitutionEnregistree}
 					</DetailSheetProperty>
 				)}
 			</DetailSheetSection>
@@ -576,8 +633,8 @@ function VehicleRentalHistory({ vehicleId }: { vehicleId: string }) {
 		return (
 			<DetailSheetEmpty
 				icon={Calendar}
-				title="Aucun historique de location"
-				description="Ce véhicule n’a encore jamais été loué."
+				title={t.vehicleSheet.aucunHistoriqueDeLocation}
+				description={t.vehicleSheet.ceVehiculeNAEncoreJamais}
 			/>
 		);
 	}
@@ -640,15 +697,15 @@ function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
 				{adding ? null : (
 					<DetailSheetEmpty
 						icon={ToolKit}
-						title="Aucun entretien enregistré"
-						description="Aucun entretien n’a encore été enregistré pour ce véhicule."
+						title={t.vehicleSheet.aucunEntretienEnregistre}
+						description={t.vehicleSheet.aucunEntretienNAEncoreEte}
 						action={
 							<button
 								type="button"
 								onClick={() => setAdding(true)}
 								className="text-foreground text-sm underline-offset-2 hover:underline"
 							>
-								Ajouter un entretien
+								{t.vehicleSheet.ajouterUnEntretien}
 							</button>
 						}
 					/>
@@ -694,7 +751,7 @@ function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
 					onClick={() => setAdding(true)}
 					className="w-full border-t px-5 py-2 text-left text-muted-foreground text-sm hover:text-foreground"
 				>
-					Ajouter un entretien
+					{t.vehicleSheet.ajouterUnEntretien}
 				</button>
 			)}
 		</>
@@ -718,7 +775,7 @@ function MaintenanceForm({
 		trpc.maintenanceRecords.create.mutationOptions({
 			onSuccess: async () => {
 				await cache.vehicle(vehicleId);
-				toast.success("Entretien ajouté.");
+				toast.success(t.vehicleSheet.entretienAjoute);
 				onDone();
 			},
 			onError: (error) => toast.error(error.message),
@@ -727,7 +784,7 @@ function MaintenanceForm({
 
 	return (
 		<QuickAddForm
-			submitLabel="Ajouter l’entretien"
+			submitLabel={t.vehicleSheet.ajouterLEntretien}
 			pending={create.isPending}
 			ready={description.trim() !== ""}
 			onCancel={onDone}
@@ -741,18 +798,20 @@ function MaintenanceForm({
 			}
 		>
 			<Field className="sm:col-span-2">
-				<FieldLabel htmlFor={descriptionId}>Work</FieldLabel>
+				<FieldLabel htmlFor={descriptionId}>
+					{t.vehicleSheet.travaux}
+				</FieldLabel>
 				<Input
 					id={descriptionId}
 					autoFocus
 					value={description}
 					onChange={(event) => setDescription(event.target.value)}
-					placeholder="Vidange et remplacement du filtre"
+					placeholder={t.vehicleSheet.vidangeEtRemplacementDuFiltre}
 					autoComplete="off"
 				/>
 			</Field>
 			<Field>
-				<FieldLabel>Scheduled for</FieldLabel>
+				<FieldLabel>{t.vehicleSheet.prevuLe}</FieldLabel>
 				<Input
 					type="date"
 					value={scheduledAtDate}
@@ -782,7 +841,7 @@ function FinancingSection({ vehicle }: { vehicle: Vehicle }) {
 		trpc.vehicles.clearFinancing.mutationOptions({
 			onSuccess: async () => {
 				await cache.vehicle(vehicle.id);
-				toast.success("Financement supprimé.");
+				toast.success(t.vehicleSheet.financementSupprime);
 			},
 			onError: (error) => toast.error(error.message),
 		}),
@@ -790,7 +849,7 @@ function FinancingSection({ vehicle }: { vehicle: Vehicle }) {
 
 	if (editing || !vehicle.financing) {
 		return (
-			<DetailSheetSection title="Financement">
+			<DetailSheetSection title={t.vehicleSheet.financement}>
 				<FinancingForm
 					vehicle={vehicle}
 					onDone={() => setEditing(false)}
@@ -804,11 +863,11 @@ function FinancingSection({ vehicle }: { vehicle: Vehicle }) {
 
 	return (
 		<DetailSheetSection
-			title="Financement"
+			title={t.vehicleSheet.financement}
 			action={
 				<div className="flex items-center gap-1">
 					<Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-						Modifier
+						{t.vehicleSheet.modifier}
 					</Button>
 					<Button
 						variant="ghost"
@@ -816,21 +875,21 @@ function FinancingSection({ vehicle }: { vehicle: Vehicle }) {
 						disabled={clear.isPending}
 						onClick={() => clear.mutate({ vehicleId: vehicle.id })}
 					>
-						Supprimer
+						{t.vehicleSheet.supprimer}
 					</Button>
 				</div>
 			}
 		>
 			<DetailSheetProperties>
-				<DetailSheetProperty label="Type">
+				<DetailSheetProperty label={t.vehicleSheet.type}>
 					{FINANCING_TYPE_OPTIONS.find((o) => o.value === financing.type)
 						?.label ?? financing.type}
 				</DetailSheetProperty>
 				<DetailSheetProperty
 					label={
 						financing.type === FinancingType.PURCHASE
-							? "Prix d’achat"
-							: "Mensualité"
+							? t.vehicleSheet.prixDAchat
+							: t.vehicleSheet.mensualite
 					}
 				>
 					{financing.type === FinancingType.PURCHASE ? (
@@ -842,28 +901,28 @@ function FinancingSection({ vehicle }: { vehicle: Vehicle }) {
 					)}
 				</DetailSheetProperty>
 				{financing.principalAmountCents === null ? null : (
-					<DetailSheetProperty label="Capital financé">
+					<DetailSheetProperty label={t.vehicleSheet.capitalFinance}>
 						{formatMoney(financing.principalAmountCents, financing.currency)}
 					</DetailSheetProperty>
 				)}
 				{financing.interestRate === null ? null : (
-					<DetailSheetProperty label="Taux d’intérêt">
+					<DetailSheetProperty label={t.vehicleSheet.tauxDInteret}>
 						{financing.interestRate}%
 					</DetailSheetProperty>
 				)}
 				{financing.fiscalDepreciationRate === null ? null : (
-					<DetailSheetProperty label="Amortissement fiscal annuel">
+					<DetailSheetProperty label={t.vehicleSheet.amortissementFiscalAnnuel}>
 						{financing.fiscalDepreciationRate}%
 					</DetailSheetProperty>
 				)}
 				{financing.termMonths === null ? null : (
-					<DetailSheetProperty label="Durée">
+					<DetailSheetProperty label={t.vehicleSheet.duree}>
 						{financing.type === FinancingType.PURCHASE
-							? `${financing.termMonths} mois d’amortissement`
-							: `${financing.termMonths} mois`}
+							? t.vehicleSheet.depreciationMonths(financing.termMonths)
+							: t.vehicleSheet.months(financing.termMonths)}
 					</DetailSheetProperty>
 				)}
-				<DetailSheetProperty label="Date de début">
+				<DetailSheetProperty label={t.vehicleSheet.dateDeDebut}>
 					<LocalDay date={financing.startDate} />
 				</DetailSheetProperty>
 			</DetailSheetProperties>
@@ -889,7 +948,7 @@ function FinancingFieldLabel({
 						type="button"
 						variant="ghost"
 						size="icon-xs"
-						aria-label={`À propos de ${label}`}
+						aria-label={t.vehicleSheet.about(label)}
 					>
 						<Icon icon={Information} />
 					</Button>
@@ -960,7 +1019,7 @@ function FinancingForm({
 		trpc.vehicles.setFinancing.mutationOptions({
 			onSuccess: async () => {
 				await cache.vehicle(vehicle.id);
-				toast.success("Financement enregistré.");
+				toast.success(t.vehicleSheet.financementEnregistre);
 				onDone();
 			},
 			onError: (error) => toast.error(error.message),
@@ -980,7 +1039,9 @@ function FinancingForm({
 	return (
 		<QuickAddForm
 			submitLabel={
-				existing ? "Enregistrer le financement" : "Ajouter un financement"
+				existing
+					? t.vehicleSheet.enregistrerLeFinancement
+					: t.vehicleSheet.ajouterUnFinancement
 			}
 			pending={save.isPending}
 			ready={formReady}
@@ -997,23 +1058,25 @@ function FinancingForm({
 					principalAmountCents: isLoan || isPurchase ? principalCents : null,
 					interestRate:
 						type === FinancingType.LOAN && interestRate.trim() !== ""
-							? Number.parseFloat(interestRate)
+							? parseAmount(interestRate)
 							: null,
 					fiscalDepreciationRate:
 						(isLoan || isPurchase) && fiscalDepreciationRate.trim() !== ""
-							? Number.parseFloat(fiscalDepreciationRate)
+							? parseAmount(fiscalDepreciationRate)
 							: null,
 					termMonths: termMonths.trim() === "" ? null : Number(termMonths),
 					startDate,
 				});
 			}}
 		>
-			<FieldSeparator className="sm:col-span-3">Financement</FieldSeparator>
+			<FieldSeparator className="sm:col-span-3">
+				{t.vehicleSheet.financement}
+			</FieldSeparator>
 			<Field>
 				<FinancingFieldLabel
 					htmlFor={typeId}
-					label="Type"
-					hint="Choisissez crédit, leasing ou achat comptant."
+					label={t.vehicleSheet.type}
+					hint={t.vehicleSheet.choisissezCreditLeasingOuAchatComptant}
 				/>
 				<Select
 					value={type}
@@ -1035,8 +1098,8 @@ function FinancingForm({
 				<Field>
 					<FinancingFieldLabel
 						htmlFor={principalId}
-						label="Prix d’achat"
-						hint="Montant total payé pour acquérir le véhicule."
+						label={t.vehicleSheet.prixDAchat}
+						hint={t.vehicleSheet.montantTotalPayePourAcquerirLe}
 					/>
 					<Input
 						id={principalId}
@@ -1052,8 +1115,8 @@ function FinancingForm({
 				<Field>
 					<FinancingFieldLabel
 						htmlFor={monthlyPaymentId}
-						label="Mensualité"
-						hint="Montant payé chaque mois au prêteur ou au bailleur."
+						label={t.vehicleSheet.mensualite}
+						hint={t.vehicleSheet.montantPayeChaqueMoisAuPreteur}
 					/>
 					<Input
 						id={monthlyPaymentId}
@@ -1070,8 +1133,8 @@ function FinancingForm({
 				<Field>
 					<FinancingFieldLabel
 						htmlFor={principalId}
-						label="Capital financé"
-						hint="Montant emprunté, hors intérêts."
+						label={t.vehicleSheet.capitalFinance}
+						hint={t.vehicleSheet.montantEmprunteHorsInterets}
 					/>
 					<Input
 						id={principalId}
@@ -1087,8 +1150,8 @@ function FinancingForm({
 				<Field>
 					<FinancingFieldLabel
 						htmlFor={interestRateId}
-						label="Taux d’intérêt (%)"
-						hint="Pourcentage annuel facturé par le prêteur sur le crédit."
+						label={t.vehicleSheet.tauxDInteret2}
+						hint={t.vehicleSheet.pourcentageAnnuelFactureParLePreteur}
 					/>
 					<Input
 						id={interestRateId}
@@ -1103,13 +1166,13 @@ function FinancingForm({
 			{isLoan || isPurchase ? (
 				<>
 					<FieldSeparator className="sm:col-span-3">
-						Amortissement fiscal
+						{t.vehicleSheet.amortissementFiscal}
 					</FieldSeparator>
 					<Field>
 						<FinancingFieldLabel
 							htmlFor={fiscalDepreciationRateId}
-							label="Taux fiscal annuel (%)"
-							hint="Part du prix du véhicule déduite fiscalement chaque année, par exemple 20 %."
+							label={t.vehicleSheet.tauxFiscalAnnuel}
+							hint={t.vehicleSheet.partDuPrixDuVehiculeDeduite}
 						/>
 						<Input
 							id={fiscalDepreciationRateId}
@@ -1127,11 +1190,15 @@ function FinancingForm({
 			<Field>
 				<FinancingFieldLabel
 					htmlFor={termMonthsId}
-					label={isPurchase ? "Durée d’amortissement (mois)" : "Durée (mois)"}
+					label={
+						isPurchase
+							? t.vehicleSheet.dureeDAmortissementMois
+							: t.vehicleSheet.dureeMois
+					}
 					hint={
 						isPurchase
-							? "Durée utilisée pour répartir le prix d’achat."
-							: "Durée prévue du remboursement ou du contrat."
+							? t.vehicleSheet.dureeUtiliseePourRepartirLePrix
+							: t.vehicleSheet.dureePrevueDuRemboursementOuDu
 					}
 				/>
 				<Input
@@ -1146,8 +1213,8 @@ function FinancingForm({
 			<Field>
 				<FinancingFieldLabel
 					htmlFor={startDateId}
-					label="Date de début"
-					hint="Date à partir de laquelle le financement est pris en compte."
+					label={t.vehicleSheet.dateDeDebut}
+					hint={t.vehicleSheet.dateAPartirDeLaquelleLe}
 				/>
 				<Input
 					id={startDateId}
@@ -1173,11 +1240,11 @@ function ChargesSection({ vehicleId }: { vehicleId: string }) {
 
 	return (
 		<DetailSheetSection
-			title="Charges"
+			title={t.vehicleSheet.charges}
 			action={
 				adding ? null : (
 					<Button variant="ghost" size="sm" onClick={() => setAdding(true)}>
-						Ajouter une charge
+						{t.vehicleSheet.ajouterUneCharge}
 					</Button>
 				)
 			}
@@ -1188,7 +1255,7 @@ function ChargesSection({ vehicleId }: { vehicleId: string }) {
 			{rows.length === 0 ? (
 				adding ? null : (
 					<p className="text-muted-foreground text-xs/5">
-						Aucune charge récurrente pour ce véhicule.
+						{t.vehicleSheet.aucuneChargeRecurrentePourCeVehicule}
 					</p>
 				)
 			) : (
@@ -1216,7 +1283,7 @@ function ChargeRow({
 		trpc.vehicleCharges.delete.mutationOptions({
 			onSuccess: async () => {
 				await cache.vehicle(vehicleId);
-				toast.success("Charge supprimée.");
+				toast.success(t.vehicleSheet.chargeSupprimee);
 			},
 			onError: (error) => toast.error(error.message),
 		}),
@@ -1241,7 +1308,7 @@ function ChargeRow({
 						<LocalDay date={charge.endDate} />
 					</>
 				) : charge.frequency === ChargeFrequency.MONTHLY ? (
-					" – ongoing"
+					t.vehicleSheet.enCours
 				) : null}
 			</TableCell>
 			<TableCell className="px-3 py-2.5 text-right tabular-nums">
@@ -1259,7 +1326,7 @@ function ChargeRow({
 					onClick={() => remove.mutate({ id: charge.id })}
 				>
 					<Icon icon={TrashCan} />
-					<span className="sr-only">Supprimer cette charge</span>
+					<span className="sr-only">{t.vehicleSheet.supprimerCetteCharge}</span>
 				</Button>
 			</TableCell>
 		</SimpleTableRow>
@@ -1291,7 +1358,7 @@ function ChargeForm({
 		trpc.vehicleCharges.create.mutationOptions({
 			onSuccess: async () => {
 				await cache.vehicle(vehicleId);
-				toast.success("Charge ajoutée.");
+				toast.success(t.vehicleSheet.chargeAjoutee);
 				onDone();
 			},
 			onError: (error) => toast.error(error.message),
@@ -1303,7 +1370,7 @@ function ChargeForm({
 
 	return (
 		<QuickAddForm
-			submitLabel="Ajouter la charge"
+			submitLabel={t.vehicleSheet.ajouterLaCharge}
 			pending={create.isPending}
 			ready={ready}
 			onCancel={onDone}
@@ -1319,18 +1386,18 @@ function ChargeForm({
 			}}
 		>
 			<Field>
-				<FieldLabel htmlFor={labelId}>Libellé</FieldLabel>
+				<FieldLabel htmlFor={labelId}>{t.vehicleSheet.libelle}</FieldLabel>
 				<Input
 					id={labelId}
 					autoFocus
 					value={label}
 					onChange={(event) => setLabel(event.target.value)}
-					placeholder="Assurance mensuelle"
+					placeholder={t.vehicleSheet.assuranceMensuelle}
 					autoComplete="off"
 				/>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={amountId}>Montant</FieldLabel>
+				<FieldLabel htmlFor={amountId}>{t.vehicleSheet.montant}</FieldLabel>
 				<Input
 					id={amountId}
 					inputMode="decimal"
@@ -1340,7 +1407,9 @@ function ChargeForm({
 				/>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={frequencyId}>Fréquence</FieldLabel>
+				<FieldLabel htmlFor={frequencyId}>
+					{t.vehicleSheet.frequence}
+				</FieldLabel>
 				<Select
 					value={frequency}
 					onValueChange={(next) => setFrequency(next as ChargeFrequency)}
@@ -1358,7 +1427,9 @@ function ChargeForm({
 				</Select>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={startDateId}>Date de début</FieldLabel>
+				<FieldLabel htmlFor={startDateId}>
+					{t.vehicleSheet.dateDeDebut}
+				</FieldLabel>
 				<Input
 					id={startDateId}
 					type="date"
@@ -1389,48 +1460,50 @@ function ProfitabilitySection({ vehicleId }: { vehicleId: string }) {
 	const monthlyIsProfitable = data.monthly.netCents >= 0;
 
 	return (
-		<DetailSheetSection title="Rentabilité du véhicule">
+		<DetailSheetSection title={t.vehicleSheet.rentabiliteDuVehicule}>
 			<DetailSheetProperties>
-				<DetailSheetProperty label="Statut">
+				<DetailSheetProperty label={t.vehicleSheet.statut}>
 					<StatusIndicator
 						tone={monthlyIsProfitable ? "success" : "error"}
 						label={
-							monthlyIsProfitable ? "Rentable ce mois" : "Déficitaire ce mois"
+							monthlyIsProfitable
+								? t.vehicleSheet.rentableCeMois
+								: t.vehicleSheet.deficitaireCeMois
 						}
 					/>
 				</DetailSheetProperty>
-				<DetailSheetProperty label="Total rapporté">
+				<DetailSheetProperty label={t.vehicleSheet.totalRapporte}>
 					{money(data.totalReportedCents)}
 				</DetailSheetProperty>
-				<DetailSheetProperty label="Marge cumulée">
+				<DetailSheetProperty label={t.vehicleSheet.margeCumulee}>
 					{percent(data.marginPercent)}
 				</DetailSheetProperty>
-				<DetailSheetProperty label="Couverture des coûts">
+				<DetailSheetProperty label={t.vehicleSheet.couvertureDesCouts}>
 					{percent(data.costCoveragePercent)}
 				</DetailSheetProperty>
 			</DetailSheetProperties>
 			<DetailSheetStats>
-				<DetailSheetStat label="Revenus ce mois">
+				<DetailSheetStat label={t.vehicleSheet.revenusCeMois}>
 					{money(data.monthly.revenueCents)}
 				</DetailSheetStat>
-				<DetailSheetStat label="Coûts ce mois">
+				<DetailSheetStat label={t.vehicleSheet.coutsCeMois}>
 					{money(data.monthly.expensesCents)}
 				</DetailSheetStat>
-				<DetailSheetStat label="Résultat net">
+				<DetailSheetStat label={t.vehicleSheet.resultatNet}>
 					{money(data.monthly.netCents)}
 				</DetailSheetStat>
-				<DetailSheetStat label="Marge ce mois">
+				<DetailSheetStat label={t.vehicleSheet.margeCeMois}>
 					{percent(data.monthly.marginPercent)}
 				</DetailSheetStat>
 			</DetailSheetStats>
 			<DetailSheetProperties>
-				<DetailSheetProperty label="Revenus cumulés">
+				<DetailSheetProperty label={t.vehicleSheet.revenusCumules}>
 					{money(data.lifetime.revenueCents)}
 				</DetailSheetProperty>
-				<DetailSheetProperty label="Coûts cumulés">
+				<DetailSheetProperty label={t.vehicleSheet.coutsCumules}>
 					{money(data.lifetime.expensesCents)}
 				</DetailSheetProperty>
-				<DetailSheetProperty label="Résultat cumulé">
+				<DetailSheetProperty label={t.vehicleSheet.resultatCumule}>
 					{money(data.lifetime.netCents)}
 				</DetailSheetProperty>
 			</DetailSheetProperties>
@@ -1454,7 +1527,7 @@ function ProfitabilitySection({ vehicleId }: { vehicleId: string }) {
 function parseAmountCents(value: string): number | null {
 	const trimmed = value.trim();
 	if (trimmed === "") return null;
-	const parsed = Number.parseFloat(trimmed);
+	const parsed = parseAmount(trimmed);
 	if (!Number.isFinite(parsed) || parsed < 0) return null;
 	return Math.round(parsed * 100);
 }
@@ -1490,15 +1563,15 @@ function VehicleIncidents({
 				{adding ? null : (
 					<DetailSheetEmpty
 						icon={Warning}
-						title="Aucun incident"
-						description="Aucun incident n’a été signalé pour ce véhicule."
+						title={t.vehicleSheet.aucunIncident}
+						description={t.vehicleSheet.aucunIncidentNAEteSignale}
 						action={
 							<Button
 								variant="outline"
 								size="sm"
 								onClick={() => setAdding(true)}
 							>
-								Signaler un incident
+								{t.vehicleSheet.signalerUnIncident}
 							</Button>
 						}
 					/>
@@ -1523,7 +1596,7 @@ function VehicleIncidents({
 			{adding ? null : (
 				<div className="p-3">
 					<Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-						Signaler un incident
+						{t.vehicleSheet.signalerUnIncident}
 					</Button>
 				</div>
 			)}
@@ -1575,7 +1648,7 @@ function IncidentForm({
 			onSuccess: async () => {
 				await applyVehicleStatus();
 				await cache.vehicle(vehicleId);
-				toast.success("Incident signalé.");
+				toast.success(t.vehicleSheet.incidentSignale);
 				onDone();
 			},
 			onError: (error) => toast.error(error.message),
@@ -1635,7 +1708,7 @@ function IncidentForm({
 			]);
 			await applyVehicleStatus();
 			await cache.vehicle(vehicleId);
-			toast.success("Incident modifié.");
+			toast.success(t.vehicleSheet.incidentModifie);
 			onDone();
 			return;
 		}
@@ -1650,7 +1723,9 @@ function IncidentForm({
 	return (
 		<QuickAddForm
 			submitLabel={
-				incident ? "Enregistrer les modifications" : "Signaler l’incident"
+				incident
+					? t.vehicleSheet.enregistrerLesModifications
+					: t.vehicleSheet.signalerLIncident
 			}
 			pending={pending}
 			ready={description.trim() !== ""}
@@ -1659,39 +1734,45 @@ function IncidentForm({
 		>
 			<Field className="sm:col-span-2">
 				<FieldLabel htmlFor="incident-vehicle-status">
-					Disponibilité du véhicule
+					{t.vehicleSheet.disponibiliteDuVehicule}
 				</FieldLabel>
 				<Select value={nextVehicleStatus} onValueChange={setNextVehicleStatus}>
 					<SelectTrigger id="incident-vehicle-status" className="w-full">
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value="UNCHANGED">Ne pas modifier</SelectItem>
+						<SelectItem value="UNCHANGED">
+							{t.vehicleSheet.nePasModifier}
+						</SelectItem>
 						<SelectItem value="MAINTENANCE">
-							En maintenance · indisponible
+							{t.vehicleSheet.enMaintenanceIndisponible}
 						</SelectItem>
 						<SelectItem value="OUT_OF_SERVICE">
-							Accidenté · hors service
+							{t.vehicleSheet.accidenteHorsService}
 						</SelectItem>
-						<SelectItem value="AVAILABLE">Remettre disponible</SelectItem>
+						<SelectItem value="AVAILABLE">
+							{t.vehicleSheet.remettreDisponible}
+						</SelectItem>
 					</SelectContent>
 				</Select>
 			</Field>
 			<Field className="sm:col-span-2">
-				<FieldLabel htmlFor={descriptionId}>Commentaire</FieldLabel>
+				<FieldLabel htmlFor={descriptionId}>
+					{t.vehicleSheet.commentaire}
+				</FieldLabel>
 				<Textarea
 					id={descriptionId}
 					autoFocus
 					value={description}
 					onChange={(event) => setDescription(event.target.value)}
-					placeholder="Rayure sur le pare-chocs arrière constatée au retour."
+					placeholder={t.vehicleSheet.rayureSurLePareChocsArriere}
 					rows={3}
 				/>
 			</Field>
 			<Field className="sm:col-span-2">
-				<FieldLabel>Parties concernées</FieldLabel>
+				<FieldLabel>{t.vehicleSheet.partiesConcernees}</FieldLabel>
 				<p className="text-muted-foreground text-xs">
-					Sélectionnez une ou plusieurs zones sur le schéma.
+					{t.vehicleSheet.selectionnezUneOuPlusieursZonesSur}
 				</p>
 				<VehicleDamageEditor value={annotations} onChange={setAnnotations} />
 			</Field>
@@ -1716,7 +1797,7 @@ function IncidentRow({
 		trpc.incidents.delete.mutationOptions({
 			onSuccess: async () => {
 				await cache.vehicle(vehicleId);
-				toast.success("Incident supprimé.");
+				toast.success(t.vehicleSheet.incidentSupprime);
 				setConfirming(false);
 			},
 			onError: (error) => toast.error(error.message),
@@ -1742,15 +1823,15 @@ function IncidentRow({
 		<>
 			<SimpleTableRow>
 				<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
-					Dommage
+					{t.vehicleSheet.dommage}
 				</TableCell>
 				<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
 					{incident.description}
 				</TableCell>
 				<TableCell className="px-3 py-2.5 text-muted-foreground">
 					{incident.damageAnnotations.length > 0
-						? `${incident.damageAnnotations.length} dommage${incident.damageAnnotations.length > 1 ? "s" : ""} annoté${incident.damageAnnotations.length > 1 ? "s" : ""}`
-						: "Non précisé"}
+						? t.vehicleSheet.annotatedDamages(incident.damageAnnotations.length)
+						: t.vehicleSheet.nonPrecise}
 				</TableCell>
 				<TableCell className="px-3 py-2.5 text-muted-foreground">
 					{incident.responsibleParty}
@@ -1763,7 +1844,9 @@ function IncidentRow({
 							onClick={() => setEditing(true)}
 						>
 							<Icon icon={Edit} />
-							<span className="sr-only">Modifier cet incident</span>
+							<span className="sr-only">
+								{t.vehicleSheet.modifierCetIncident}
+							</span>
 						</Button>
 						<Button
 							variant="ghost"
@@ -1772,7 +1855,9 @@ function IncidentRow({
 							onClick={() => setConfirming(true)}
 						>
 							<Icon icon={TrashCan} />
-							<span className="sr-only">Supprimer cet incident</span>
+							<span className="sr-only">
+								{t.vehicleSheet.supprimerCetIncident}
+							</span>
 						</Button>
 					</div>
 				</TableCell>
@@ -1780,19 +1865,20 @@ function IncidentRow({
 			<AlertDialog open={confirming} onOpenChange={setConfirming}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Supprimer cet incident ?</AlertDialogTitle>
+						<AlertDialogTitle>
+							{t.vehicleSheet.supprimerCetIncident2}
+						</AlertDialogTitle>
 						<AlertDialogDescription>
-							Cette action supprimera définitivement cet élément de l’historique
-							du véhicule.
+							{t.vehicleSheet.cetteActionSupprimeraDefinitivementCetElement}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Annuler</AlertDialogCancel>
+						<AlertDialogCancel>{t.vehicleSheet.annuler}</AlertDialogCancel>
 						<AlertDialogAction
 							variant="destructive"
 							onClick={() => remove.mutate({ id: incident.id })}
 						>
-							Supprimer
+							{t.vehicleSheet.supprimer}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

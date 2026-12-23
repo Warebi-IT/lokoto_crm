@@ -28,38 +28,44 @@ import {
 	SheetTrigger,
 } from "@crm/ui/components/sheet";
 import { Spinner } from "@crm/ui/components/spinner";
+import { parseAmount } from "@crm/ui/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { type ComponentProps, Suspense, useId, useState } from "react";
 import { toast } from "sonner";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
+import { usePermission } from "@/lib/use-permission";
 
 const TYPE_OPTIONS = [
-	{ value: "CAR", label: "Car" },
-	{ value: "MOTORCYCLE", label: "Motorcycle" },
-	{ value: "SCOOTER", label: "Scooter" },
-	{ value: "TRUCK", label: "Truck" },
-	{ value: "MINIBUS", label: "Minibus" },
+	{ value: "CAR", label: t.vehicles.voiture },
+	{ value: "MOTORCYCLE", label: t.vehicles.moto },
+	{ value: "SCOOTER", label: t.vehicles.scooter },
+	{ value: "TRUCK", label: t.vehicles.camion },
+	{ value: "MINIBUS", label: t.vehicles.minibus },
 ];
 
 const FUEL_OPTIONS = [
-	{ value: "DIESEL", label: "Diesel" },
-	{ value: "GASOLINE", label: "Gasoline" },
-	{ value: "ELECTRIC", label: "Electric" },
+	{ value: "DIESEL", label: t.vehicles.diesel },
+	{ value: "GASOLINE", label: t.vehicles.essence },
+	{ value: "ELECTRIC", label: t.vehicles.electrique },
 ];
 
 function AddButton(props: ComponentProps<typeof Button>) {
 	return (
 		<Button {...props}>
 			<Icon icon={Add} data-icon="inline-start" />
-			Nouveau véhicule
+			{t.vehicles.nouveauVehicule}
 		</Button>
 	);
 }
 
 export function CreateVehicleSheet() {
+	const mayWrite = usePermission("vehicle.write");
+	if (!mayWrite) return null;
+
 	return (
 		<Suspense fallback={<AddButton disabled />}>
 			<CreateVehicleForm />
@@ -105,7 +111,7 @@ function CreateVehicleForm() {
 		trpc.vehicles.create.mutationOptions({
 			onSuccess: async (vehicle) => {
 				await cache.vehicle(vehicle.id);
-				toast.success(`${vehicle.plateNumber} added.`);
+				toast.success(t.vehicles.added(vehicle.plateNumber));
 				await setOpen(null);
 				setMake("");
 				setModel("");
@@ -138,9 +144,9 @@ function CreateVehicleForm() {
 			</SheetTrigger>
 			<SheetContent side="right" size="2xl">
 				<SheetHeader>
-					<SheetTitle size="lg">Nouveau véhicule</SheetTitle>
+					<SheetTitle size="lg">{t.vehicles.nouveauVehicule}</SheetTitle>
 					<SheetDescription>
-						Renseignez les informations du véhicule pour l’ajouter à la flotte.
+						{t.vehicles.renseignezLesInformationsDuVehiculePour}
 					</SheetDescription>
 				</SheetHeader>
 
@@ -149,7 +155,7 @@ function CreateVehicleForm() {
 					className="flex-1 overflow-y-auto px-4"
 					onSubmit={(event) => {
 						event.preventDefault();
-						const parsedRate = Number.parseFloat(dailyRate);
+						const parsedRate = parseAmount(dailyRate);
 						create.mutate({
 							type: type as never,
 							fuelType: fuelType as never,
@@ -167,9 +173,11 @@ function CreateVehicleForm() {
 				>
 					<FieldGroup>
 						<Field>
-							<FieldLabel htmlFor="create-vehicle-type">Type</FieldLabel>
+							<FieldLabel htmlFor="create-vehicle-type">
+								{t.vehicles.type}
+							</FieldLabel>
 							<FieldDescription>
-								Détermine la catégorie du véhicule.
+								{t.vehicles.determineLaCategorieDuVehicule}
 							</FieldDescription>
 							<Select value={type} onValueChange={setType}>
 								<SelectTrigger id="create-vehicle-type">
@@ -186,9 +194,11 @@ function CreateVehicleForm() {
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor="create-vehicle-fuel">Carburant</FieldLabel>
+							<FieldLabel htmlFor="create-vehicle-fuel">
+								{t.vehicles.carburant}
+							</FieldLabel>
 							<FieldDescription>
-								Indiquez l’énergie utilisée par le véhicule.
+								{t.vehicles.indiquezLEnergieUtiliseeParLe}
 							</FieldDescription>
 							<Select value={fuelType} onValueChange={setFuelType}>
 								<SelectTrigger id="create-vehicle-fuel">
@@ -205,9 +215,11 @@ function CreateVehicleForm() {
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={seatsId}>Nombre de sièges</FieldLabel>
+							<FieldLabel htmlFor={seatsId}>
+								{t.vehicles.nombreDeSieges}
+							</FieldLabel>
 							<FieldDescription>
-								Nombre de personnes pouvant être transportées.
+								{t.vehicles.nombreDePersonnesPouvantEtreTransportees}
 							</FieldDescription>
 							<Input
 								id={seatsId}
@@ -222,8 +234,8 @@ function CreateVehicleForm() {
 
 						<CatalogSelect
 							key={`make-${resetKey}`}
-							label="Marque"
-							description="Choisissez une marque, ou « Autre » pour la saisir."
+							label={t.vehicles.marque}
+							description={t.vehicles.choisissezUneMarqueOuAutrePour}
 							placeholder="Toyota"
 							value={make}
 							options={makeOptions.map((option) => ({
@@ -244,8 +256,8 @@ function CreateVehicleForm() {
 
 						<CatalogSelect
 							key={`model-${make}-${resetKey}`}
-							label="Modèle"
-							description="Le modèle est filtré selon la marque choisie."
+							label={t.vehicles.modele}
+							description={t.vehicles.leModeleEstFiltreSelonLa}
 							placeholder="Corolla"
 							value={model}
 							disabled={make.trim() === ""}
@@ -266,9 +278,9 @@ function CreateVehicleForm() {
 						/>
 
 						<Field>
-							<FieldLabel htmlFor={yearId}>Année</FieldLabel>
+							<FieldLabel htmlFor={yearId}>{t.vehicles.annee}</FieldLabel>
 							<FieldDescription>
-								Année de première mise en circulation.
+								{t.vehicles.anneeDePremiereMiseEnCirculation}
 							</FieldDescription>
 							<Input
 								id={yearId}
@@ -281,9 +293,11 @@ function CreateVehicleForm() {
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={plateId}>Immatriculation</FieldLabel>
+							<FieldLabel htmlFor={plateId}>
+								{t.vehicles.immatriculation}
+							</FieldLabel>
 							<FieldDescription>
-								Identifiant unique utilisé dans les contrats.
+								{t.vehicles.identifiantUniqueUtiliseDansLesContrats}
 							</FieldDescription>
 							<Input
 								id={plateId}
@@ -296,9 +310,11 @@ function CreateVehicleForm() {
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={rateId}>Tarif journalier</FieldLabel>
+							<FieldLabel htmlFor={rateId}>
+								{t.vehicles.tarifJournalier}
+							</FieldLabel>
 							<FieldDescription>
-								Prix de location par jour, dans la devise de la société.
+								{t.vehicles.prixDeLocationParJourDans}
 							</FieldDescription>
 							<Input
 								id={rateId}
@@ -319,10 +335,10 @@ function CreateVehicleForm() {
 						disabled={create.isPending || !ready}
 					>
 						{create.isPending ? <Spinner /> : null}
-						Add vehicle
+						{t.vehicles.ajouterLeVehicule}
 					</Button>
 					<SheetClose asChild>
-						<Button variant="outline">Annuler</Button>
+						<Button variant="outline">{t.vehicles.annuler}</Button>
 					</SheetClose>
 				</SheetFooter>
 			</SheetContent>
@@ -382,7 +398,7 @@ function CatalogSelect({
 							{option.label}
 						</SelectItem>
 					))}
-					<SelectItem value={OTHER_OPTION}>Autre…</SelectItem>
+					<SelectItem value={OTHER_OPTION}>{t.vehicles.autre}</SelectItem>
 				</SelectContent>
 			</Select>
 			{other ? (

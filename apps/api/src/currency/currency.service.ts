@@ -145,9 +145,7 @@ export class CurrencyService {
 
 	private async requireManager(userId: string): Promise<void> {
 		if (!canManageCurrency(await this.roleOf(userId))) {
-			throw new ForbiddenException(
-				"Only an owner or an admin can change how money is reported.",
-			);
+			throw new ForbiddenException("Seul un gérant peut modifier les devises.");
 		}
 	}
 
@@ -192,7 +190,7 @@ export class CurrencyService {
 
 		if (quoteCurrency === baseCurrency) {
 			throw new BadRequestException(
-				`${baseCurrency} is the reporting currency — its rate is always 1.`,
+				`${baseCurrency} est la devise de référence : son taux vaut toujours 1.`,
 			);
 		}
 

@@ -41,7 +41,7 @@ export class IncidentDocumentsController {
 	) {
 		if (!file) {
 			throw new BadRequestException(
-				"Attach a JPG, PNG, WEBP or PDF file to the incident.",
+				"Joignez à l’incident un fichier JPG, PNG, WEBP ou PDF.",
 			);
 		}
 
@@ -54,7 +54,7 @@ export class IncidentDocumentsController {
 			),
 		});
 		if (!metadata.success) {
-			throw new BadRequestException("A document type is required.");
+			throw new BadRequestException("Le type de document est obligatoire.");
 		}
 
 		return this.incidents.uploadDocument(incidentId, file, metadata.data);

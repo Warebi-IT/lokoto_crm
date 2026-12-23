@@ -117,7 +117,7 @@ export class WorkspaceService {
 
 		if (!row) {
 			throw new ServiceUnavailableException(
-				"The workspace could not be read. Sign in again in a moment.",
+				"Impossible de lire l’agence. Reconnectez-vous dans un instant.",
 			);
 		}
 
@@ -175,7 +175,7 @@ export class WorkspaceService {
 				);
 			}
 
-			throw new BadRequestException("That company code is not valid.");
+			throw new BadRequestException("Ce code d’agence n’est pas valide.");
 		}
 
 		this.logger.log({ message: "User joined a workspace", userId });
@@ -193,7 +193,7 @@ export class WorkspaceService {
 
 		if (!canRenameWorkspace(role)) {
 			throw new ForbiddenException(
-				"Only an owner or an admin can change the company code.",
+				"Seul un gérant peut changer le code de l’agence.",
 			);
 		}
 
@@ -216,9 +216,7 @@ export class WorkspaceService {
 		const role = await this.roleOf(userId);
 
 		if (!canRenameWorkspace(role)) {
-			throw new ForbiddenException(
-				"Only an owner or an admin can change the workspace.",
-			);
+			throw new ForbiddenException("Seul un gérant peut modifier l’agence.");
 		}
 
 		const before = await this.db.organization.findUnique({
@@ -230,7 +228,7 @@ export class WorkspaceService {
 
 		if (!website) {
 			throw new BadRequestException(
-				"That is not a website. Enter the domain, like acme.com.",
+				"Ce n’est pas un site web. Saisissez le domaine, par exemple agence.sn.",
 			);
 		}
 
@@ -296,7 +294,7 @@ export class WorkspaceService {
 
 		if (!canChangeRole(role)) {
 			throw new ForbiddenException(
-				"Only an owner or an admin can change a member's role.",
+				"Seul un gérant peut changer le rôle d’un membre.",
 			);
 		}
 
@@ -307,7 +305,9 @@ export class WorkspaceService {
 			});
 
 			if (!target) {
-				throw new NotFoundException("That person is not in this workspace.");
+				throw new NotFoundException(
+					"Cette personne ne fait pas partie de l’agence.",
+				);
 			}
 
 			if (target.role === "owner" && input.role !== "owner") {
@@ -319,7 +319,7 @@ export class WorkspaceService {
 
 				if (owners.length <= 1) {
 					throw new ForbiddenException(
-						"The workspace needs an owner. Make someone else an owner first.",
+						"L’agence doit avoir un propriétaire. Désignez-en un autre d’abord.",
 					);
 				}
 			}
@@ -349,7 +349,7 @@ export class WorkspaceService {
 
 		if (!canChangeRole(role)) {
 			throw new ForbiddenException(
-				"Only an owner or an admin can turn the research agent on or off.",
+				"Seul un gérant peut activer ou désactiver l’agent de recherche.",
 			);
 		}
 
@@ -359,7 +359,9 @@ export class WorkspaceService {
 		});
 
 		if (!target) {
-			throw new NotFoundException("That person is not in this workspace.");
+			throw new NotFoundException(
+				"Cette personne ne fait pas partie de l’agence.",
+			);
 		}
 
 		const updated = await this.db.member.update({
@@ -383,7 +385,7 @@ export class WorkspaceService {
 
 		if (!canChangeRole(role)) {
 			throw new ForbiddenException(
-				"Only an owner or an admin can read the research agent's cost.",
+				"Seul un gérant peut consulter le coût de l’agent de recherche.",
 			);
 		}
 

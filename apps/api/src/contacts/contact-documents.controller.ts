@@ -42,7 +42,7 @@ export class ContactDocumentsController {
 	) {
 		if (!file) {
 			throw new BadRequestException(
-				"Attach a JPG, PNG, WEBP or PDF file to the contact.",
+				"Joignez au client un fichier JPG, PNG, WEBP ou PDF.",
 			);
 		}
 
@@ -51,7 +51,7 @@ export class ContactDocumentsController {
 		});
 		if (!metadata.success) {
 			throw new BadRequestException(
-				"A document type is required (permis, pièce d'identité or justificatif de domicile).",
+				"Le type de document est obligatoire (permis, pièce d’identité ou justificatif de domicile).",
 			);
 		}
 

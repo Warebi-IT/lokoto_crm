@@ -188,7 +188,7 @@ export class SsoService {
 
 		if (domains.length === 0) {
 			throw new BadRequestException(
-				"Give the email domain your people sign in with, for example acme.com.",
+				"Indiquez le domaine e-mail de connexion de votre équipe, par exemple agence.sn.",
 			);
 		}
 
@@ -284,7 +284,7 @@ export class SsoService {
 			);
 
 			throw new InternalServerErrorException(
-				"Could not reach the identity provider.",
+				"Impossible de joindre le fournisseur d’identité.",
 			);
 		}
 	}
@@ -292,7 +292,7 @@ export class SsoService {
 	private async requireConfigurer(userId: string): Promise<void> {
 		if (!canConfigureSso(await this.roleOf(userId))) {
 			throw new ForbiddenException(
-				"Only an owner or an admin can change how people sign in.",
+				"Seul un gérant peut modifier les moyens de connexion.",
 			);
 		}
 	}

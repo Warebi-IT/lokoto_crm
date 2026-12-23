@@ -4,22 +4,22 @@ export interface CurrencyMeta {
 	minorUnits: number;
 }
 
-export const DEFAULT_REPORTING_CURRENCY = "USD";
+export const DEFAULT_REPORTING_CURRENCY = "XOF";
 
 const CURRENCY_LIST: readonly CurrencyMeta[] = [
-	{ code: "USD", name: "US Dollar", minorUnits: 2 },
+	{ code: "USD", name: "Dollar américain", minorUnits: 2 },
 	{ code: "EUR", name: "Euro", minorUnits: 2 },
-	{ code: "JPY", name: "Japanese Yen", minorUnits: 0 },
-	{ code: "GBP", name: "Pound Sterling", minorUnits: 2 },
-	{ code: "CNY", name: "Chinese Yuan", minorUnits: 2 },
-	{ code: "AUD", name: "Australian Dollar", minorUnits: 2 },
-	{ code: "CAD", name: "Canadian Dollar", minorUnits: 2 },
-	{ code: "CHF", name: "Swiss Franc", minorUnits: 2 },
-	{ code: "HKD", name: "Hong Kong Dollar", minorUnits: 2 },
-	{ code: "SGD", name: "Singapore Dollar", minorUnits: 2 },
-	{ code: "ZAR", name: "South African Rand", minorUnits: 2 },
-	{ code: "XOF", name: "West African CFA Franc", minorUnits: 0 },
-	{ code: "XAF", name: "Central African CFA Franc", minorUnits: 0 },
+	{ code: "JPY", name: "Yen japonais", minorUnits: 0 },
+	{ code: "GBP", name: "Livre sterling", minorUnits: 2 },
+	{ code: "CNY", name: "Yuan chinois", minorUnits: 2 },
+	{ code: "AUD", name: "Dollar australien", minorUnits: 2 },
+	{ code: "CAD", name: "Dollar canadien", minorUnits: 2 },
+	{ code: "CHF", name: "Franc suisse", minorUnits: 2 },
+	{ code: "HKD", name: "Dollar de Hong Kong", minorUnits: 2 },
+	{ code: "SGD", name: "Dollar de Singapour", minorUnits: 2 },
+	{ code: "ZAR", name: "Rand sud-africain", minorUnits: 2 },
+	{ code: "XOF", name: "Franc CFA (BCEAO)", minorUnits: 0 },
+	{ code: "XAF", name: "Franc CFA (BEAC)", minorUnits: 0 },
 ] as const;
 
 export const CURRENCIES = CURRENCY_LIST;

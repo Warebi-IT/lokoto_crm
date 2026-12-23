@@ -2,6 +2,7 @@
 
 import OverflowMenuVertical from "@carbon/icons-react/es/OverflowMenuVertical";
 import TrashCan from "@carbon/icons-react/es/TrashCan";
+import type { Permission } from "@crm/auth/permissions";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -23,8 +24,10 @@ import { Icon } from "@crm/ui/components/icon";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
+import { usePermission } from "@/lib/use-permission";
 import {
 	type RecordKind,
 	type RecordRef,
@@ -32,9 +35,15 @@ import {
 } from "./record-stack";
 
 const NOUN: Record<RecordKind, string> = {
-	contact: "contact",
-	vehicle: "vehicle",
-	rentalContract: "rental contract",
+	contact: t.common.leClient,
+	vehicle: t.common.leVehicule,
+	rentalContract: t.common.leContratDeLocation,
+};
+
+const DELETE_PERMISSION: Record<RecordKind, Permission> = {
+	contact: "client.delete",
+	vehicle: "vehicle.write",
+	rentalContract: "contract.delete",
 };
 
 function useDeleteRecord(record: RecordRef) {
@@ -43,7 +52,7 @@ function useDeleteRecord(record: RecordRef) {
 	const { close } = useRecordStack();
 
 	const announce = (label: string | undefined) => {
-		toast.success(`${label || `The ${NOUN[record.kind]}`} was deleted.`);
+		toast.success(t.common.wasDeleted(label || NOUN[record.kind]));
 		void cache.removed(record);
 		close();
 	};
@@ -90,6 +99,9 @@ export function RecordActions({
 }) {
 	const [confirming, setConfirming] = useState(false);
 	const remove = useDeleteRecord(record);
+	const mayDelete = usePermission(DELETE_PERMISSION[record.kind]);
+
+	if (!mayDelete) return null;
 
 	return (
 		<>
@@ -97,7 +109,7 @@ export function RecordActions({
 				<DropdownMenuTrigger asChild>
 					<Button variant="ghost" size="icon-sm" disabled={remove.isPending}>
 						<Icon icon={OverflowMenuVertical} />
-						<span className="sr-only">Plus d’actions</span>
+						<span className="sr-only">{t.common.plusDActions}</span>
 					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end" className="min-w-44">
@@ -106,7 +118,7 @@ export function RecordActions({
 						onSelect={() => setConfirming(true)}
 					>
 						<Icon icon={TrashCan} />
-						Delete {NOUN[record.kind]}
+						{t.common.supprimer} {NOUN[record.kind]}
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
@@ -114,17 +126,19 @@ export function RecordActions({
 			<AlertDialog open={confirming} onOpenChange={setConfirming}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+						<AlertDialogTitle>
+							{t.common.supprimer} {name}?
+						</AlertDialogTitle>
 						<AlertDialogDescription>{consequence}</AlertDialogDescription>
 					</AlertDialogHeader>
 
 					<AlertDialogFooter>
-						<AlertDialogCancel>Annuler</AlertDialogCancel>
+						<AlertDialogCancel>{t.common.annuler}</AlertDialogCancel>
 						<AlertDialogAction
 							variant="destructive"
 							onClick={() => remove.mutate({ id: record.id })}
 						>
-							Delete
+							{t.common.supprimer}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

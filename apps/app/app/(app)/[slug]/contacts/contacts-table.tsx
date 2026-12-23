@@ -20,6 +20,7 @@ import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { LocalRelativeTime } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { ContactsBulkActions } from "./contacts-bulk-actions";
@@ -30,7 +31,7 @@ type ContactRow = RouterOutputs["contacts"]["list"]["rows"][number];
 const COLUMNS: DataTableColumn<ContactRow>[] = [
 	{
 		id: "name",
-		header: "Nom",
+		header: t.contacts.nom,
 		sortable: true,
 		hideable: false,
 		width: "w-[28%]",
@@ -48,14 +49,14 @@ const COLUMNS: DataTableColumn<ContactRow>[] = [
 	},
 	{
 		id: "gender",
-		header: "Sexe",
+		header: t.contacts.sexe,
 		width: "w-[10%]",
 		hideBelow: "lg",
-		cell: (row) => (row.gender === "H" ? "Homme" : "Femme"),
+		cell: (row) => (row.gender === "H" ? t.contacts.homme : t.contacts.femme),
 	},
 	{
 		id: "contact",
-		header: "Coordonnées",
+		header: t.contacts.coordonnees,
 		sortable: true,
 		width: "w-[25%]",
 		hideBelow: "md",
@@ -70,7 +71,7 @@ const COLUMNS: DataTableColumn<ContactRow>[] = [
 	},
 	{
 		id: "documents",
-		header: "Dossiers",
+		header: t.contacts.dossiers,
 		width: "w-[12%]",
 		hideBelow: "lg",
 		cell: (row) => {
@@ -81,8 +82,12 @@ const COLUMNS: DataTableColumn<ContactRow>[] = [
 				<span
 					className="flex items-center gap-1 text-muted-foreground"
 					role="img"
-					aria-label={complete ? "Dossier complet" : "Dossier incomplet"}
-					title={complete ? "Dossier complet" : "Dossier incomplet"}
+					aria-label={
+						complete ? t.contacts.dossierComplet : t.contacts.dossierIncomplet
+					}
+					title={
+						complete ? t.contacts.dossierComplet : t.contacts.dossierIncomplet
+					}
 				>
 					<Icon
 						icon={complete ? CheckmarkFilled : CloseFilled}
@@ -100,8 +105,8 @@ const COLUMNS: DataTableColumn<ContactRow>[] = [
 	},
 	{
 		id: "createdAt",
-		header: "Créé le",
-		label: "Date de création",
+		header: t.contacts.creeLe,
+		label: t.contacts.dateDeCreation,
 		sortable: true,
 		align: "right",
 		width: "w-[10%]",
@@ -114,7 +119,7 @@ const COLUMNS: DataTableColumn<ContactRow>[] = [
 	},
 	{
 		id: "lastActivity",
-		header: "Dernière activité",
+		header: t.contacts.derniereActivite,
 		sortable: true,
 		align: "right",
 		width: "w-[12%]",
@@ -157,7 +162,7 @@ export function ContactsTable() {
 		<DataTable
 			query={query}
 			search={
-				<ListSearch placeholder="Rechercher un client par nom ou e-mail…" />
+				<ListSearch placeholder={t.contacts.rechercherUnClientParNomOu} />
 			}
 			columns={columns}
 			rows={rows}
@@ -175,7 +180,7 @@ export function ContactsTable() {
 			loading={contacts.isFetching}
 			onRowHover={(row) => prefetchRecord({ kind: "contact", id: row.id })}
 			onRowClick={(row) => openRecord({ kind: "contact", id: row.id })}
-			empty="No clients match this view."
+			empty={t.contacts.aucunClientNeCorrespondACette}
 		/>
 	);
 }

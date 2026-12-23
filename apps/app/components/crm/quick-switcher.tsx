@@ -14,12 +14,13 @@ import { useQuery } from "@tanstack/react-query";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 
 const GROUP_LABEL = {
-	contact: "Clients",
-	vehicle: "Véhicules",
-	rentalContract: "Contrats de location",
+	contact: t.common.clients,
+	vehicle: t.common.vehicules,
+	rentalContract: t.common.contratsDeLocation,
 } as const;
 
 const KINDS = ["contact", "vehicle", "rentalContract"] as const;
@@ -61,20 +62,20 @@ export function QuickSwitcher() {
 		<CommandDialog
 			open={open}
 			onOpenChange={(next) => setOpen(next || null)}
-			title="Rechercher"
-			description="Accéder à un client, un véhicule ou un contrat de location"
+			title={t.common.rechercher}
+			description={t.common.accederAUnClientUnVehicule}
 		>
 			<Command shouldFilter={false}>
 				<CommandInput
-					placeholder="Rechercher des clients, véhicules et contrats…"
+					placeholder={t.common.rechercherDesClientsVehiculesEtContrats}
 					value={query}
 					onValueChange={setQuery}
 				/>
 				<CommandList>
 					<CommandEmpty>
 						{query.trim().length < 2
-							? "Saisissez au moins deux caractères."
-							: "Aucun résultat."}
+							? t.common.saisissezAuMoinsDeuxCaracteres
+							: t.common.aucunResultat}
 					</CommandEmpty>
 
 					{KINDS.map((kind) => {

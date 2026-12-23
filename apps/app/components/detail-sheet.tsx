@@ -35,6 +35,7 @@ import {
 	SheetHeader,
 	SheetTitle,
 } from "@/components/responsive-sheet";
+import { t } from "@/lib/i18n";
 
 const GUTTER = "px-5";
 
@@ -106,10 +107,10 @@ export function DetailSheetHeader({
 						<TooltipTrigger asChild>
 							<Button variant="ghost" size="icon-sm" onClick={onBack}>
 								<Icon icon={ArrowLeft} />
-								<span className="sr-only">Back</span>
+								<span className="sr-only">{t.navigation.retour}</span>
 							</Button>
 						</TooltipTrigger>
-						<TooltipContent>Back</TooltipContent>
+						<TooltipContent>{t.navigation.retour}</TooltipContent>
 					</Tooltip>
 				) : null}
 
@@ -138,7 +139,7 @@ export function DetailSheetHeader({
 					) : null}
 					<Button variant="ghost" size="icon-sm" onClick={onClose}>
 						<Icon icon={Close} />
-						<span className="sr-only">Close</span>
+						<span className="sr-only">{t.navigation.fermer}</span>
 					</Button>
 				</div>
 			</div>
@@ -353,7 +354,9 @@ export function DetailSheetPending({
 					)}
 				/>
 				<span className="font-medium text-xs">
-					{running ? "Agent is researching" : "Not known yet"}
+					{running
+						? t.navigation.lAgentFaitDesRecherches
+						: t.navigation.pasEncoreConnu}
 				</span>
 			</div>
 			<p className="text-pretty text-muted-foreground text-xs/5">

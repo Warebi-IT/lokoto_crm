@@ -26,6 +26,7 @@ import { type BulkResult, runBulk } from "../crm/bulk";
 import { blankToNull, normalizeEmail, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
+import { assertAllowed } from "../permissions/actor";
 import {
 	countsByKey,
 	FACET_ALL,
@@ -114,7 +115,7 @@ export class ContactsService {
 	) {}
 
 	async options(q: string) {
-		return this.db.contact.findMany({
+		return await this.db.contact.findMany({
 			where: this.searchFilter(q),
 			select: {
 				id: true,
@@ -241,7 +242,7 @@ export class ContactsService {
 		});
 
 		if (!contact) {
-			throw new NotFoundException(`No contact with id ${id}.`);
+			throw new NotFoundException(`Aucun client avec l’identifiant ${id}.`);
 		}
 
 		const relationship = await this.relationship(id);
@@ -312,7 +313,7 @@ export class ContactsService {
 		const contact = await this.db.$transaction(async (tx) => {
 			await this.allowAgain(tx, email);
 
-			return tx.contact.create({
+			return await tx.contact.create({
 				data: {
 					firstName: input.firstName.trim(),
 					lastName: blankToNull(input.lastName ?? ""),
@@ -336,6 +337,8 @@ export class ContactsService {
 	}
 
 	async delete(id: string): Promise<{ id: string; name: string }> {
+		assertAllowed("client.delete");
+
 		let deleted: {
 			targets: StampTargets;
 			name: string;
@@ -439,6 +442,8 @@ export class ContactsService {
 	}
 
 	async bulkDelete(ids: string[]): Promise<BulkResult> {
+		assertAllowed("client.delete");
+
 		return runBulk(ids, (id) => this.delete(id));
 	}
 
@@ -502,7 +507,7 @@ export class ContactsService {
 		});
 
 		if (!contact) {
-			throw new NotFoundException(`No contact with id ${id}.`);
+			throw new NotFoundException(`Aucun client avec l’identifiant ${id}.`);
 		}
 
 		await this.db.contact.update({
@@ -540,7 +545,7 @@ export class ContactsService {
 		}
 
 		if (fact.status !== FactStatus.PROPOSED) {
-			throw new ConflictException("That suggestion has already been settled.");
+			throw new ConflictException("Cette suggestion a déjà été traitée.");
 		}
 
 		const accepted = input.decision === "accept";
@@ -609,7 +614,9 @@ export class ContactsService {
 			select: { id: true },
 		});
 		if (!contact)
-			throw new NotFoundException(`No contact with id ${contactId}.`);
+			throw new NotFoundException(
+				`Aucun client avec l’identifiant ${contactId}.`,
+			);
 		if (!blobEnabled())
 			return { stored: false as const, reason: "storage_unavailable" };
 
@@ -653,7 +660,9 @@ export class ContactsService {
 			select: { id: true, url: true },
 		});
 		if (!document) {
-			throw new NotFoundException(`No document with id ${documentId}.`);
+			throw new NotFoundException(
+				`Aucun document avec l’identifiant ${documentId}.`,
+			);
 		}
 
 		if (blobEnabled()) {
@@ -728,11 +737,11 @@ export class ContactsService {
 	private translate(error: unknown, id: string): unknown {
 		if (error instanceof PrismaNamespace.PrismaClientKnownRequestError) {
 			if (error.code === "P2025") {
-				return new NotFoundException(`No contact with id ${id}.`);
+				return new NotFoundException(`Aucun client avec l’identifiant ${id}.`);
 			}
 			if (error.code === "P2002") {
 				return new ConflictException(
-					"Another contact already uses that email address.",
+					"Un autre client utilise déjà cette adresse e-mail.",
 				);
 			}
 		}

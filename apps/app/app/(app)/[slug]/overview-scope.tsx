@@ -2,6 +2,7 @@
 
 import { ToggleGroup, ToggleGroupItem } from "@crm/ui/components/toggle-group";
 import { useQueryState } from "nuqs";
+import { t } from "@/lib/i18n";
 import {
 	OVERVIEW_SCOPES,
 	type OverviewScope,
@@ -9,8 +10,8 @@ import {
 } from "./overview-search-params";
 
 const LABELS: Record<OverviewScope, string> = {
-	me: "Me",
-	everyone: "Everyone",
+	me: t.dashboard.moi,
+	everyone: t.dashboard.touteLEquipe,
 };
 
 function isScope(value: string): value is OverviewScope {
@@ -25,7 +26,7 @@ export function OverviewScopeToggleFallback() {
 			size="sm"
 			spacing={0}
 			disabled
-			aria-label="Whose numbers to show"
+			aria-label={t.dashboard.perimetreDesChiffres}
 		>
 			{OVERVIEW_SCOPES.map((value) => (
 				<ToggleGroupItem key={value} value={value}>
@@ -49,7 +50,7 @@ export function OverviewScopeToggle() {
 			onValueChange={(next) => {
 				if (isScope(next)) void setScope(next);
 			}}
-			aria-label="Whose numbers to show"
+			aria-label={t.dashboard.perimetreDesChiffres}
 		>
 			{OVERVIEW_SCOPES.map((value) => (
 				<ToggleGroupItem key={value} value={value}>

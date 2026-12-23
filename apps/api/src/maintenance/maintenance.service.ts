@@ -118,7 +118,7 @@ export class MaintenanceService {
 			error instanceof PrismaNamespace.PrismaClientKnownRequestError &&
 			error.code === "P2025"
 		) {
-			return new NotFoundException(`No maintenance record with id ${id}.`);
+			return new NotFoundException(`Aucun entretien avec l’identifiant ${id}.`);
 		}
 		return error;
 	}

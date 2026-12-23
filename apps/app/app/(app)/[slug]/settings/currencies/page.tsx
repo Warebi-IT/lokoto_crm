@@ -9,13 +9,14 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
 import { CurrencySettings } from "./currency-settings";
 
 export const metadata: Metadata = {
-	title: "Currencies",
+	title: t.settings.devises,
 };
 
 export default function CurrenciesSettingsPage() {
@@ -23,10 +24,9 @@ export default function CurrenciesSettingsPage() {
 		<PageShell>
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Devises</PageShellTitle>
+					<PageShellTitle>{t.settings.devises}</PageShellTitle>
 					<PageShellDescription>
-						What your numbers are reported in, and how the other currencies get
-						there.
+						{t.settings.laDeviseDeVosTotauxEt}
 					</PageShellDescription>
 				</PageShellHeading>
 			</PageShellHeader>

@@ -9,6 +9,7 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
@@ -16,7 +17,7 @@ import { GoogleConnection } from "./google-connection";
 import { MicrosoftConnection } from "./microsoft-connection";
 
 export const metadata: Metadata = {
-	title: "Connections",
+	title: t.connections.connexions,
 };
 
 export default function ConnectionsSettingsPage({
@@ -26,9 +27,9 @@ export default function ConnectionsSettingsPage({
 		<PageShell>
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Connexions</PageShellTitle>
+					<PageShellTitle>{t.connections.connexions}</PageShellTitle>
 					<PageShellDescription>
-						Your meetings and email, on the contacts they belong to.
+						{t.connections.vosRendezVousEtVosE}
 					</PageShellDescription>
 				</PageShellHeading>
 			</PageShellHeader>

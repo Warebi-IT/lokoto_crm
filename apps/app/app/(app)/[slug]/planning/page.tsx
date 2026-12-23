@@ -1,3 +1,4 @@
+import { dayInAppZone } from "@crm/ui/lib/format";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
@@ -9,14 +10,15 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
-import { addDays, dateInput, WEEK_DAYS } from "./date-utils";
+import { addDays, WEEK_DAYS } from "./date-utils";
 import { PlanningView } from "./planning-view";
 
 export const metadata: Metadata = {
-	title: "Planning",
+	title: t.planning.planning,
 };
 
 export default function PlanningPage() {
@@ -24,9 +26,9 @@ export default function PlanningPage() {
 		<PageShell className="min-h-0">
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Planning</PageShellTitle>
+					<PageShellTitle>{t.planning.planning}</PageShellTitle>
 					<PageShellDescription>
-						Départs et retours de la flotte, véhicule par véhicule.
+						{t.planning.departsEtRetoursDeLaFlotte}
 					</PageShellDescription>
 				</PageShellHeading>
 			</PageShellHeader>
@@ -43,7 +45,7 @@ export default function PlanningPage() {
 async function Planning() {
 	await requireSession();
 
-	const startDate = dateInput(new Date());
+	const startDate = dayInAppZone();
 	const endDate = addDays(startDate, WEEK_DAYS);
 
 	const trpc = getServerTrpc();

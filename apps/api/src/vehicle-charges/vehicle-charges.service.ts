@@ -1,9 +1,16 @@
 import { type Db, Prisma as PrismaNamespace } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { decimalFromCents, fromCents, parseDate, toCents } from "../crm/values";
+import {
+	assertWholeAmounts,
+	decimalFromCents,
+	fromCents,
+	parseDate,
+	toCents,
+} from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
+import { assertAllowed } from "../permissions/actor";
 import type { VehicleChargeCreateInput } from "./vehicle-charges.contracts";
 
 @Injectable()
@@ -45,9 +52,12 @@ export class VehicleChargesService {
 	}
 
 	async create(input: VehicleChargeCreateInput) {
+		assertAllowed("vehicle.write");
+
 		const currency = normalizeCurrency(
 			input.currency ?? (await this.conversion.reportingCurrency()),
 		);
+		assertWholeAmounts(currency, input.amountCents);
 		const fx = await this.conversion.convertFields(
 			decimalFromCents(input.amountCents),
 			currency,
@@ -77,6 +87,8 @@ export class VehicleChargesService {
 	}
 
 	async delete(id: string): Promise<{ id: string }> {
+		assertAllowed("vehicle.write");
+
 		try {
 			await this.db.vehicleCharge.delete({ where: { id } });
 		} catch (error) {
@@ -91,7 +103,7 @@ export class VehicleChargesService {
 			error instanceof PrismaNamespace.PrismaClientKnownRequestError &&
 			error.code === "P2025"
 		) {
-			return new NotFoundException(`No vehicle charge with id ${id}.`);
+			return new NotFoundException(`Aucune charge avec l’identifiant ${id}.`);
 		}
 		return error;
 	}

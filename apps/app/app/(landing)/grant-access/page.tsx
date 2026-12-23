@@ -2,24 +2,22 @@ import { mailboxGrantsNeeded } from "@crm/auth";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthHeading, AuthShell } from "@/components/auth-shell";
+import { t } from "@/lib/i18n";
 import { requireSession, signInAccounts } from "@/lib/session";
 import { GrantAccess } from "./grant-access";
 
 export const metadata: Metadata = {
-	title: "Grant access",
+	title: t.auth.autoriserLAcces,
 };
 
 export const instant = false;
 
 const DESCRIPTION: Record<string, string> = {
-	google:
-		"This CRM reads your Gmail and Calendar so meetings and email threads show up on the right contact. It is read-only — nothing is ever sent on your behalf.",
-	microsoft:
-		"This CRM reads your Outlook mail so email threads show up on the right contact. It is read-only — nothing is ever sent on your behalf.",
+	google: t.auth.lApplicationLitVotreGmailEt,
+	microsoft: t.auth.lApplicationLitVosEMails,
 };
 
-const BOTH =
-	"This CRM reads your mail and calendar so meetings and email threads show up on the right contact. It is read-only — nothing is ever sent on your behalf.";
+const BOTH = t.auth.lApplicationLitVosEMails2;
 
 export default async function GrantAccessPage() {
 	const { user } = await requireSession();
@@ -35,15 +33,14 @@ export default async function GrantAccessPage() {
 	return (
 		<AuthShell>
 			<AuthHeading
-				title="One more step"
+				title={t.auth.encoreUneEtape}
 				description={(only ? DESCRIPTION[only] : undefined) ?? BOTH}
 			/>
 
 			<GrantAccess providers={providers} />
 
 			<p className="text-center text-muted-foreground text-sm/5">
-				Only conversations with contacts in the CRM are stored. Personal mail is
-				discarded without being saved.
+				{t.auth.seulesLesConversationsAvecDesClients}
 			</p>
 		</AuthShell>
 	);

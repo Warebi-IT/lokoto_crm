@@ -2,6 +2,7 @@
 
 import { Button } from "@crm/ui/components/button";
 import { cn } from "@crm/ui/lib/utils";
+import { labels } from "@crm/ui/lib/labels";
 import { cva, type VariantProps } from "class-variance-authority";
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
@@ -98,7 +99,7 @@ function SheetContent({
 							size="icon-sm"
 						>
 							<XIcon />
-							<span className="sr-only">Close</span>
+							<span className="sr-only">{labels.close}</span>
 						</Button>
 					</SheetPrimitive.Close>
 				)}

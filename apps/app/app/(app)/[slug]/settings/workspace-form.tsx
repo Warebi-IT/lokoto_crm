@@ -27,6 +27,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { useWorkspaceSlug } from "@/lib/use-workspace-url";
@@ -53,7 +54,7 @@ export function WorkspaceForm() {
 			onSuccess: async (saved) => {
 				await cache.workspace();
 				setDraft(null);
-				toast.success("Workspace saved.");
+				toast.success(t.settings.agenceEnregistree);
 
 				if (saved.slug !== slug) {
 					router.replace(workspaceUrl(saved.slug, "/settings"));
@@ -67,7 +68,7 @@ export function WorkspaceForm() {
 		trpc.workspace.regenerateJoinCode.mutationOptions({
 			onSuccess: async () => {
 				await cache.workspace();
-				toast.success("Nouveau code généré. L'ancien ne fonctionne plus.");
+				toast.success(t.settings.nouveauCodeGenereLAncienNe);
 			},
 			onError: (error) => toast.error(error.message),
 		}),
@@ -86,10 +87,8 @@ export function WorkspaceForm() {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Espace de travail</CardTitle>
-				<CardDescription>
-					Le nom et le site web de votre agence.
-				</CardDescription>
+				<CardTitle>{t.settings.espaceDeTravail}</CardTitle>
+				<CardDescription>{t.settings.leNomEtLeSiteWeb}</CardDescription>
 
 				<CardAction>
 					<Button
@@ -104,7 +103,7 @@ export function WorkspaceForm() {
 						}
 					>
 						{save.isPending ? <Spinner data-icon="inline-start" /> : null}
-						Enregistrer
+						{t.settings.enregistrer}
 					</Button>
 				</CardAction>
 			</CardHeader>
@@ -122,7 +121,7 @@ export function WorkspaceForm() {
 				>
 					<FieldGroup>
 						<Field>
-							<FieldLabel htmlFor={nameId}>Nom</FieldLabel>
+							<FieldLabel htmlFor={nameId}>{t.settings.nom}</FieldLabel>
 							<Input
 								id={nameId}
 								value={values.name}
@@ -133,12 +132,12 @@ export function WorkspaceForm() {
 								required
 							/>
 							<FieldDescription>
-								Affiché lorsque le CRM fait référence à votre agence.
+								{t.settings.afficheLorsqueLeCrmFaitReference}
 							</FieldDescription>
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={websiteId}>Site web</FieldLabel>
+							<FieldLabel htmlFor={websiteId}>{t.settings.siteWeb}</FieldLabel>
 							<InputGroup>
 								<InputGroupAddon>
 									<InputGroupText>https://</InputGroupText>
@@ -156,12 +155,16 @@ export function WorkspaceForm() {
 									disabled={!canRename || save.isPending}
 								/>
 							</InputGroup>
-							<FieldDescription>Le site web de votre agence.</FieldDescription>
+							<FieldDescription>
+								{t.settings.leSiteWebDeVotreAgence}
+							</FieldDescription>
 						</Field>
 
 						{joinCode ? (
 							<Field>
-								<FieldLabel htmlFor={codeId}>Code de l'entreprise</FieldLabel>
+								<FieldLabel htmlFor={codeId}>
+									{t.settings.codeDeLEntreprise}
+								</FieldLabel>
 								<InputGroup>
 									<InputGroupInput id={codeId} value={joinCode} readOnly />
 									<InputGroupAddon align="inline-end">
@@ -174,13 +177,12 @@ export function WorkspaceForm() {
 											{regenerate.isPending ? (
 												<Spinner data-icon="inline-start" />
 											) : null}
-											Régénérer
+											{t.settings.regenerer}
 										</Button>
 									</InputGroupAddon>
 								</InputGroup>
 								<FieldDescription>
-									À donner à vos collaborateurs : ils le saisissent après leur
-									première connexion pour rejoindre l'agence.
+									{t.settings.aDonnerAVosCollaborateursIls}
 								</FieldDescription>
 							</Field>
 						) : null}
@@ -189,7 +191,7 @@ export function WorkspaceForm() {
 
 				{canRename ? null : (
 					<p className="text-muted-foreground text-xs">
-						Only an owner or an admin can change this.
+						{t.settings.seulUnGerantPeutModifierCes}
 					</p>
 				)}
 			</CardContent>

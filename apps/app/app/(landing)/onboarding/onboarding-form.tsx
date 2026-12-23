@@ -20,6 +20,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 
 export function OnboardingForm({ placeholder }: { placeholder: string }) {
@@ -60,7 +61,7 @@ export function OnboardingForm({ placeholder }: { placeholder: string }) {
 		>
 			<FieldGroup>
 				<Field>
-					<FieldLabel htmlFor={nameId}>Company name</FieldLabel>
+					<FieldLabel htmlFor={nameId}>{t.auth.nomDeLAgence}</FieldLabel>
 					<Input
 						id={nameId}
 						name="name"
@@ -78,7 +79,7 @@ export function OnboardingForm({ placeholder }: { placeholder: string }) {
 				</Field>
 
 				<Field>
-					<FieldLabel htmlFor={slugId}>Workspace URL</FieldLabel>
+					<FieldLabel htmlFor={slugId}>{t.auth.adresseDeLEspace}</FieldLabel>
 					<InputGroup>
 						<InputGroupAddon>
 							<InputGroupText>/</InputGroupText>
@@ -103,12 +104,12 @@ export function OnboardingForm({ placeholder }: { placeholder: string }) {
 						/>
 					</InputGroup>
 					<FieldDescription>
-						Your team will use this address to open the CRM.
+						{t.auth.votreEquipeOuvriraLApplicationA}
 					</FieldDescription>
 				</Field>
 
 				<Field>
-					<FieldLabel htmlFor={websiteId}>Website</FieldLabel>
+					<FieldLabel htmlFor={websiteId}>{t.auth.siteWeb}</FieldLabel>
 					<InputGroup>
 						<InputGroupAddon>
 							<InputGroupText>https://</InputGroupText>
@@ -125,15 +126,13 @@ export function OnboardingForm({ placeholder }: { placeholder: string }) {
 							required
 						/>
 					</InputGroup>
-					<FieldDescription>
-						Read once, so every answer afterwards knows what you sell.
-					</FieldDescription>
+					<FieldDescription>{t.auth.luUneFoisPourQueChaque}</FieldDescription>
 				</Field>
 			</FieldGroup>
 
 			<Button type="submit" disabled={save.isPending}>
 				{save.isPending ? <Spinner data-icon="inline-start" /> : null}
-				Continue
+				{t.auth.continuer}
 			</Button>
 		</form>
 	);

@@ -8,6 +8,7 @@ import {
 	useFieldsSheet,
 } from "@/components/crm/record-sheet/record-stack";
 import { DetailSheet, DetailSheetHeader } from "@/components/detail-sheet";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import { FieldEditor } from "./field-editor";
 import {
@@ -59,7 +60,11 @@ function FieldsSheetBody({
 					title={editing?.label ?? (editingKey ? "" : NEW_FIELD)}
 					description={
 						filled
-							? `${entityLabel} · ${filled.filled} of ${filled.total} filled`
+							? t.fields.filledSummary(
+									entityLabel ?? "",
+									filled.filled,
+									filled.total,
+								)
 							: entityLabel
 					}
 					onBack={() => onEdit(null)}

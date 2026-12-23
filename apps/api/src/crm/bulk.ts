@@ -30,7 +30,9 @@ export async function requireOwner(
 	});
 
 	if (!owner) {
-		throw new BadRequestException("That owner does not work here any more.");
+		throw new BadRequestException(
+			"Ce responsable ne fait plus partie de l’agence.",
+		);
 	}
 }
 

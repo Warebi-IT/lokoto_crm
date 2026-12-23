@@ -10,6 +10,7 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
@@ -18,7 +19,7 @@ import { rentalContractsSearchParams } from "./rental-contracts-search-params";
 import { RentalContractsTable } from "./rental-contracts-table";
 
 export const metadata: Metadata = {
-	title: "Contrats de location",
+	title: t.rentalContracts.contratsDeLocation,
 };
 
 export default function RentalContractsPage({
@@ -28,9 +29,11 @@ export default function RentalContractsPage({
 		<PageShell className="min-h-0">
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Contrats de location</PageShellTitle>
+					<PageShellTitle>
+						{t.rentalContracts.contratsDeLocation}
+					</PageShellTitle>
 					<PageShellDescription>
-						Réservations, locations en cours et retours de véhicules.
+						{t.rentalContracts.reservationsLocationsEnCoursEtRetours}
 					</PageShellDescription>
 				</PageShellHeading>
 				<PageShellActions>

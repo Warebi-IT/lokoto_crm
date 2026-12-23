@@ -6,6 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { LocalDateTime } from "@/components/local-date-time";
 import type { ContactFact } from "@/lib/contact-facts";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 
@@ -40,8 +41,8 @@ export function FactSuggestion({
 			onSuccess: (result) => {
 				toast.success(
 					result.applied
-						? "Added to the record."
-						: "Dismissed — it won't be suggested again.",
+						? t.common.ajouteALaFiche
+						: t.common.ecarteIlNeSeraPlusPropose,
 				);
 				return cache.contact(contactId, { settle: "record" });
 			},

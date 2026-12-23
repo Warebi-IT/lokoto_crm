@@ -30,6 +30,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { type ComponentProps, Suspense, useId, useState } from "react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { CopyValue } from "./copy-value";
@@ -48,7 +49,7 @@ function AddButton(props: ComponentProps<typeof Button>) {
 	return (
 		<Button {...props}>
 			<Icon icon={Add} data-icon="inline-start" />
-			Add provider
+			{t.sso.ajouterUnFournisseur}
 		</Button>
 	);
 }
@@ -84,7 +85,7 @@ function AddSsoProviderForm() {
 		trpc.sso.register.mutationOptions({
 			onSuccess: async (provider) => {
 				await cache.sso();
-				toast.success(`${provider.name} saved.`);
+				toast.success(t.sso.providerSaved(provider.name));
 				await setOpen(null);
 				setValues(EMPTY);
 			},
@@ -111,9 +112,9 @@ function AddSsoProviderForm() {
 
 			<SheetContent side="right">
 				<SheetHeader>
-					<SheetTitle>Ajouter un fournisseur d’identité</SheetTitle>
+					<SheetTitle>{t.sso.ajouterUnFournisseurDIdentite}</SheetTitle>
 					<SheetDescription>
-						Configure an OpenID Connect provider.
+						{t.sso.configurezUnFournisseurOpenidConnect}
 					</SheetDescription>
 				</SheetHeader>
 
@@ -133,7 +134,7 @@ function AddSsoProviderForm() {
 				>
 					<FieldGroup>
 						<Field>
-							<FieldLabel htmlFor={providerIdId}>Nom</FieldLabel>
+							<FieldLabel htmlFor={providerIdId}>{t.sso.nom}</FieldLabel>
 							<Input
 								id={providerIdId}
 								value={values.providerId}
@@ -146,12 +147,12 @@ function AddSsoProviderForm() {
 								required
 							/>
 							<FieldDescription>
-								Names the sign-in button. Cannot be changed later.
+								{t.sso.nomDuBoutonDeConnexionIl}
 							</FieldDescription>
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={issuerId}>Issuer URL</FieldLabel>
+							<FieldLabel htmlFor={issuerId}>{t.sso.urlDeLEmetteur}</FieldLabel>
 							<Input
 								id={issuerId}
 								type="url"
@@ -165,11 +166,13 @@ function AddSsoProviderForm() {
 								inputMode="url"
 								required
 							/>
-							<FieldDescription>Where discovery lives.</FieldDescription>
+							<FieldDescription>
+								{t.sso.adresseOuSeTrouveLaDecouverte}
+							</FieldDescription>
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={domainId}>Domaine e-mail</FieldLabel>
+							<FieldLabel htmlFor={domainId}>{t.sso.domaineEMail}</FieldLabel>
 							<Input
 								id={domainId}
 								value={values.domain}
@@ -181,11 +184,15 @@ function AddSsoProviderForm() {
 								spellCheck={false}
 								required
 							/>
-							<FieldDescription>Comma-separate several.</FieldDescription>
+							<FieldDescription>
+								{t.sso.separezLesParDesVirgules}
+							</FieldDescription>
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={clientIdId}>Client ID</FieldLabel>
+							<FieldLabel htmlFor={clientIdId}>
+								{t.sso.identifiantClient}
+							</FieldLabel>
 							<Input
 								id={clientIdId}
 								value={values.clientId}
@@ -199,7 +206,9 @@ function AddSsoProviderForm() {
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={clientSecretId}>Client secret</FieldLabel>
+							<FieldLabel htmlFor={clientSecretId}>
+								{t.sso.secretClient}
+							</FieldLabel>
 							<Input
 								id={clientSecretId}
 								type="password"
@@ -208,19 +217,26 @@ function AddSsoProviderForm() {
 								autoComplete="off"
 								required
 							/>
-							<FieldDescription>Never shown again.</FieldDescription>
+							<FieldDescription>
+								{t.sso.ilNeSeraPlusJamaisAffiche}
+							</FieldDescription>
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={redirectId}>Redirect URI</FieldLabel>
+							<FieldLabel htmlFor={redirectId}>
+								{t.sso.uriDeRedirection}
+							</FieldLabel>
 							<InputGroup>
 								<InputGroupInput id={redirectId} value={callbackURL} readOnly />
 								<InputGroupAddon align="inline-end">
-									<CopyValue value={callbackURL} label="Redirect URI" />
+									<CopyValue
+										value={callbackURL}
+										label={t.sso.uriDeRedirection}
+									/>
 								</InputGroupAddon>
 							</InputGroup>
 							<FieldDescription>
-								Add this at your provider before saving.
+								{t.sso.ajoutezLaChezVotreFournisseurAvant}
 							</FieldDescription>
 						</Field>
 					</FieldGroup>
@@ -233,10 +249,10 @@ function AddSsoProviderForm() {
 						disabled={!complete || register.isPending}
 					>
 						{register.isPending ? <Spinner /> : null}
-						Add provider
+						{t.sso.ajouterLeFournisseur}
 					</Button>
 					<SheetClose asChild>
-						<Button variant="outline">Annuler</Button>
+						<Button variant="outline">{t.sso.annuler}</Button>
 					</SheetClose>
 				</SheetFooter>
 			</SheetContent>

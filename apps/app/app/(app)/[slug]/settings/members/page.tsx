@@ -9,6 +9,7 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
@@ -16,7 +17,7 @@ import { membersSearchParams } from "./members-search-params";
 import { MembersTable } from "./members-table";
 
 export const metadata: Metadata = {
-	title: "Members",
+	title: t.settings.membres,
 };
 
 export default function MembersSettingsPage({
@@ -26,9 +27,9 @@ export default function MembersSettingsPage({
 		<PageShell className="min-h-0">
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Membres</PageShellTitle>
+					<PageShellTitle>{t.settings.membres}</PageShellTitle>
 					<PageShellDescription>
-						Everyone who has access to your CRM.
+						{t.settings.toutesLesPersonnesQuiOntAcces}
 					</PageShellDescription>
 				</PageShellHeading>
 			</PageShellHeader>

@@ -6,6 +6,7 @@ import { cn } from "@crm/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { RentalStatusIndicator } from "@/components/crm/rental-status";
+import { t } from "@/lib/i18n";
 import {
 	isClosedStatus,
 	OPEN_STATUSES,
@@ -34,7 +35,7 @@ export function StatusStepper({
 		trpc.rentalContracts.setStatus.mutationOptions({
 			onSuccess: async (result) => {
 				await cache.rentalContract(contractId);
-				if (result.changed) toast.success("Status updated.");
+				if (result.changed) toast.success(t.common.statutMisAJour);
 			},
 			onError: (error) => toast.error(error.message),
 		}),

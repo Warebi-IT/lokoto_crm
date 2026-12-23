@@ -12,12 +12,21 @@ export {
 	JOIN_ATTEMPTS,
 	type JoinResult,
 	joinOrganizationByCode,
+	memberRoleOf,
 	resolveActiveOrganization,
 	resolveRequestOrganization,
 	WORKSPACE_ID,
 	WORKSPACE_ROLES,
 	type WorkspaceRole,
 } from "./organization";
+export {
+	AGENCY_ROLE_LABEL,
+	type AgencyRole,
+	agencyRole,
+	can,
+	PERMISSIONS,
+	type Permission,
+} from "./permissions";
 export {
 	CALENDAR_SCOPE,
 	GMAIL_SCOPE,

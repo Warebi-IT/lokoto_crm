@@ -5,6 +5,7 @@ import { cn } from "@crm/ui/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
+import { t } from "@/lib/i18n";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
 
 type SettingsNavItem = {
@@ -15,10 +16,10 @@ type SettingsNavItem = {
 const ROOT = "/settings";
 
 const ITEMS: SettingsNavItem[] = [
-	{ title: "General", href: ROOT },
-	{ title: "Connections", href: `${ROOT}/connections` },
-	{ title: "Currencies", href: `${ROOT}/currencies` },
-	{ title: "Members", href: `${ROOT}/members` },
+	{ title: t.settings.general, href: ROOT },
+	{ title: t.settings.connexions, href: `${ROOT}/connections` },
+	{ title: t.settings.devises, href: `${ROOT}/currencies` },
+	{ title: t.settings.membres, href: `${ROOT}/members` },
 	{ title: "SSO", href: `${ROOT}/sso` },
 ];
 
@@ -63,7 +64,7 @@ export function SettingsSidebarFallback() {
 		<>
 			<aside className="hidden w-56 shrink-0 border-r md:block [view-transition-name:settings-sidebar]">
 				<nav
-					aria-label="Workspace settings"
+					aria-label={t.settings.parametresDeLAgence}
 					aria-busy="true"
 					className="flex flex-col gap-0.5 p-3"
 				>
@@ -81,7 +82,7 @@ export function SettingsSidebarFallback() {
 			</aside>
 
 			<nav
-				aria-label="Workspace settings"
+				aria-label={t.settings.parametresDeLAgence}
 				aria-busy="true"
 				className="flex gap-1 overflow-x-auto border-b p-2 md:hidden [view-transition-name:settings-sidebar]"
 			>
@@ -114,7 +115,7 @@ export function SettingsSidebar() {
 		<>
 			<aside className="hidden w-56 shrink-0 border-r md:block [view-transition-name:settings-sidebar]">
 				<nav
-					aria-label="Workspace settings"
+					aria-label={t.settings.parametresDeLAgence}
 					className="flex flex-col gap-0.5 p-3"
 				>
 					{items.map((item) => (
@@ -129,7 +130,7 @@ export function SettingsSidebar() {
 			</aside>
 
 			<nav
-				aria-label="Workspace settings"
+				aria-label={t.settings.parametresDeLAgence}
 				className="flex gap-1 overflow-x-auto border-b p-2 md:hidden [view-transition-name:settings-sidebar]"
 			>
 				{items.map((item) => (

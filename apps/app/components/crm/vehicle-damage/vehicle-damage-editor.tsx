@@ -12,30 +12,31 @@ import {
 import { Textarea } from "@crm/ui/components/textarea";
 import { cn } from "@crm/ui/lib/utils";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 
 export const DAMAGE_VIEWS = [
-	{ value: "THREE_QUARTER", label: "3/4 extérieur" },
-	{ value: "FRONT", label: "Avant" },
-	{ value: "REAR", label: "Arrière" },
-	{ value: "LEFT_SIDE", label: "Côté gauche" },
-	{ value: "RIGHT_SIDE", label: "Côté droit" },
-	{ value: "ROOF", label: "Toit" },
+	{ value: "THREE_QUARTER", label: t.damage.n34Exterieur },
+	{ value: "FRONT", label: t.damage.avant },
+	{ value: "REAR", label: t.damage.arriere },
+	{ value: "LEFT_SIDE", label: t.damage.coteGauche },
+	{ value: "RIGHT_SIDE", label: t.damage.coteDroit },
+	{ value: "ROOF", label: t.damage.toit },
 ] as const;
 
 export const DAMAGE_TYPES = [
-	{ value: "SCRATCH", label: "Rayure" },
-	{ value: "DENT", label: "Bosse" },
-	{ value: "CRACK", label: "Fissure" },
-	{ value: "BROKEN", label: "Cassé" },
-	{ value: "MISSING", label: "Manquant" },
-	{ value: "STAIN", label: "Tache" },
-	{ value: "OTHER", label: "Autre" },
+	{ value: "SCRATCH", label: t.damage.rayure },
+	{ value: "DENT", label: t.damage.bosse },
+	{ value: "CRACK", label: t.damage.fissure },
+	{ value: "BROKEN", label: t.damage.casse },
+	{ value: "MISSING", label: t.damage.manquant },
+	{ value: "STAIN", label: t.damage.tache },
+	{ value: "OTHER", label: t.damage.autre },
 ] as const;
 
 export const DAMAGE_SEVERITIES = [
-	{ value: "MINOR", label: "Légère" },
-	{ value: "MODERATE", label: "Moyenne" },
-	{ value: "SEVERE", label: "Importante" },
+	{ value: "MINOR", label: t.damage.legere },
+	{ value: "MODERATE", label: t.damage.moyenne },
+	{ value: "SEVERE", label: t.damage.importante },
 ] as const;
 
 export type DamageView = (typeof DAMAGE_VIEWS)[number]["value"];
@@ -139,20 +140,20 @@ export function VehicleDamageEditor({
 						size="sm"
 						onClick={() => setMode("point")}
 					>
-						Placer un dommage
+						{t.damage.placerUnDommage}
 					</Button>
 					<Button
 						variant={mode === "scratch" ? "secondary" : "outline"}
 						size="sm"
 						onClick={() => setMode("scratch")}
 					>
-						Dessiner une rayure
+						{t.damage.dessinerUneRayure}
 					</Button>
 				</div>
 				<span className="text-muted-foreground text-xs">
 					{mode === "point"
-						? "Cliquez sur la pièce concernée."
-						: "Tracez la rayure avec le doigt ou la souris."}
+						? t.damage.cliquezSurLaPieceConcernee
+						: t.damage.tracezLaRayureAvecLeDoigt}
 				</span>
 			</div>
 
@@ -161,7 +162,9 @@ export function VehicleDamageEditor({
 					<svg
 						viewBox="0 0 100 100"
 						role="img"
-						aria-label={`Schéma annotable, vue ${DAMAGE_VIEWS.find((item) => item.value === view)?.label}`}
+						aria-label={t.damage.diagram(
+							DAMAGE_VIEWS.find((item) => item.value === view)?.label,
+						)}
 						className={cn(
 							"h-full w-full touch-none select-none",
 							mode === "scratch" && "cursor-crosshair",
@@ -243,9 +246,12 @@ export function VehicleDamageEditor({
 
 				<div className="space-y-3">
 					<div>
-						<p className="font-medium text-sm">Dommages sur cette vue</p>
+						<p className="font-medium text-sm">
+							{t.damage.dommagesSurCetteVue}
+						</p>
 						<p className="text-muted-foreground text-xs">
-							{visible.length} annotation{visible.length > 1 ? "s" : ""}
+							{visible.length} {t.damage.annotation}
+							{visible.length > 1 ? "s" : ""}
 						</p>
 					</div>
 					<div className="space-y-1">
@@ -270,7 +276,7 @@ export function VehicleDamageEditor({
 						/>
 					) : (
 						<p className="text-muted-foreground text-xs">
-							Cliquez sur le schéma pour ajouter un dommage.
+							{t.damage.cliquezSurLeSchemaPourAjouter}
 						</p>
 					)}
 				</div>
@@ -291,7 +297,7 @@ function DamageDetails({
 	return (
 		<div className="space-y-3 border-t pt-3">
 			<Field>
-				<FieldLabel htmlFor="damage-type">Type</FieldLabel>
+				<FieldLabel htmlFor="damage-type">{t.damage.type}</FieldLabel>
 				<Select
 					value={damage.type}
 					onValueChange={(value) => onChange({ type: value as DamageType })}
@@ -309,7 +315,7 @@ function DamageDetails({
 				</Select>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor="damage-severity">Gravité</FieldLabel>
+				<FieldLabel htmlFor="damage-severity">{t.damage.gravite}</FieldLabel>
 				<Select
 					value={damage.severity}
 					onValueChange={(value) =>
@@ -329,17 +335,17 @@ function DamageDetails({
 				</Select>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor="damage-description">Détail</FieldLabel>
+				<FieldLabel htmlFor="damage-description">{t.damage.detail}</FieldLabel>
 				<Textarea
 					id="damage-description"
 					value={damage.description}
 					onChange={(event) => onChange({ description: event.target.value })}
 					rows={3}
-					placeholder="Rayure profonde sur la portière..."
+					placeholder={t.damage.rayureProfondeSurLaPortiere}
 				/>
 			</Field>
 			<Button type="button" variant="destructive" size="sm" onClick={onDelete}>
-				Supprimer ce dommage
+				{t.damage.supprimerCeDommage}
 			</Button>
 		</div>
 	);
@@ -388,7 +394,7 @@ function FrontOrRearArtwork({ view }: { view: "FRONT" | "REAR" }) {
 			<ellipse cx="18" cy="82" rx="7" ry="3" {...BODY_STROKE} />
 			<ellipse cx="82" cy="82" rx="7" ry="3" {...BODY_STROKE} />
 			<text x="50" y="95" textAnchor="middle" {...LABEL}>
-				{isFront ? "AVANT" : "ARRIÈRE"}
+				{isFront ? "AVANT" : t.damage.arriere2}
 			</text>
 		</>
 	);
@@ -459,7 +465,7 @@ function RoofArtwork() {
 			<rect x="8" y="15" width="9" height="4" rx="2" {...BODY_STROKE} />
 			<rect x="83" y="15" width="9" height="4" rx="2" {...BODY_STROKE} />
 			<text x="50" y="99" textAnchor="middle" {...LABEL}>
-				VUE DE DESSUS
+				{t.damage.vueDeDessus}
 			</text>
 		</>
 	);
@@ -490,7 +496,7 @@ function ThreeQuarterArtwork() {
 			<circle cx="76" cy="70" r="10" {...BODY_STROKE} />
 			<circle cx="76" cy="70" r="4" {...BODY_STROKE} />
 			<text x="50" y="93" textAnchor="middle" {...LABEL}>
-				VUE 3/4
+				{t.damage.vue34}
 			</text>
 		</>
 	);
@@ -501,7 +507,8 @@ function DiagramArtwork({ view }: { view: DamageView }) {
 		return <FrontOrRearArtwork view={view} />;
 	if (view === "ROOF") return <RoofArtwork />;
 	if (view === "LEFT_SIDE")
-		return <SideArtwork mirrored={false} label="CÔTÉ GAUCHE" />;
-	if (view === "RIGHT_SIDE") return <SideArtwork mirrored label="CÔTÉ DROIT" />;
+		return <SideArtwork mirrored={false} label={t.damage.coteGauche2} />;
+	if (view === "RIGHT_SIDE")
+		return <SideArtwork mirrored label={t.damage.coteDroit2} />;
 	return <ThreeQuarterArtwork />;
 }

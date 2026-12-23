@@ -24,14 +24,17 @@ import {
 	SheetTrigger,
 } from "@crm/ui/components/sheet";
 import { Spinner } from "@crm/ui/components/spinner";
+import { parseAmount } from "@crm/ui/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { type ComponentProps, Suspense, useId, useState } from "react";
 import { toast } from "sonner";
 import { contactName } from "@/components/crm/contact-name";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
+import { usePermission } from "@/lib/use-permission";
 
 const UNSET = "";
 
@@ -41,7 +44,7 @@ function AddButton(props: ComponentProps<typeof Button>) {
 	return (
 		<Button {...props}>
 			<Icon icon={Add} data-icon="inline-start" />
-			Nouveau contrat de location
+			{t.rentalContracts.nouveauContratDeLocation}
 		</Button>
 	);
 }
@@ -96,13 +99,19 @@ function CreateRentalContractForm() {
 		? (availability.data?.rows ?? [])
 		: [];
 
+	const maySetTariff = usePermission("tariff.write");
+	const chosen = availableVehicles.find((vehicle) => vehicle.id === vehicleId);
+	const imposedPrice =
+		chosen?.dailyRateCents == null ? "" : String(chosen.dailyRateCents / 100);
+	const priceInput = maySetTariff ? pricePerDay : imposedPrice;
+
 	const resolvedOwner = ownerId || me.data?.id || UNSET;
 
 	const create = useMutation(
 		trpc.rentalContracts.create.mutationOptions({
 			onSuccess: async (contract) => {
 				await cache.rentalContract(contract.id);
-				toast.success("Contrat de location créé.");
+				toast.success(t.rentalContracts.contratDeLocationCree);
 				await setOpen(null);
 				setVehicleId(UNSET);
 				setContactId(UNSET);
@@ -128,7 +137,7 @@ function CreateRentalContractForm() {
 		endDate !== "" &&
 		pickupTime !== "" &&
 		returnTime !== "" &&
-		pricePerDay.trim() !== "" &&
+		priceInput.trim() !== "" &&
 		depositAmount.trim() !== "";
 
 	return (
@@ -138,9 +147,9 @@ function CreateRentalContractForm() {
 			</SheetTrigger>
 			<SheetContent side="right">
 				<SheetHeader>
-					<SheetTitle>Nouveau contrat de location</SheetTitle>
+					<SheetTitle>{t.rentalContracts.nouveauContratDeLocation}</SheetTitle>
 					<SheetDescription>
-						Réservez un véhicule pour un client sur une période donnée.
+						{t.rentalContracts.reservezUnVehiculePourUnClient}
 					</SheetDescription>
 				</SheetHeader>
 
@@ -149,14 +158,14 @@ function CreateRentalContractForm() {
 					className="flex-1 overflow-y-auto px-4"
 					onSubmit={(event) => {
 						event.preventDefault();
-						const price = Number.parseFloat(pricePerDay.replace(",", "."));
-						const deposit = Number.parseFloat(depositAmount.replace(",", "."));
+						const price = parseAmount(priceInput);
+						const deposit = parseAmount(depositAmount);
 						if (!Number.isFinite(price) || price < 0) {
-							toast.error("Le prix par jour doit être un nombre.");
+							toast.error(t.rentalContracts.lePrixParJourDoitEtre);
 							return;
 						}
 						if (!Number.isFinite(deposit) || deposit < 0) {
-							toast.error("La caution doit être un nombre.");
+							toast.error(t.rentalContracts.laCautionDoitEtreUnNombre);
 							return;
 						}
 						const included = mileageIncludedPerDay
@@ -166,16 +175,14 @@ function CreateRentalContractForm() {
 							included !== null &&
 							(!Number.isInteger(included) || included < 0)
 						) {
-							toast.error(
-								"Le forfait kilométrique doit être un nombre entier.",
-							);
+							toast.error(t.rentalContracts.leForfaitKilometriqueDoitEtreUn);
 							return;
 						}
 						const parsedRules = mileageRules.map((rule) => ({
 							kilometers: rule.kilometers.trim()
 								? Number.parseInt(rule.kilometers, 10)
 								: null,
-							pricePerKm: Number.parseFloat(rule.pricePerKm.replace(",", ".")),
+							pricePerKm: parseAmount(rule.pricePerKm),
 						}));
 						if (
 							parsedRules.some(
@@ -187,14 +194,14 @@ function CreateRentalContractForm() {
 									rule.pricePerKm < 0,
 							)
 						) {
-							toast.error("Vérifiez les tranches kilométriques.");
+							toast.error(t.rentalContracts.verifiezLesTranchesKilometriques);
 							return;
 						}
 						if (
 							parsedRules.length > 0 &&
 							parsedRules[parsedRules.length - 1]?.kilometers !== null
 						) {
-							toast.error("La dernière tranche doit être sans limite.");
+							toast.error(t.rentalContracts.laDerniereTrancheDoitEtreSans);
 							return;
 						}
 						create.mutate({
@@ -206,6 +213,7 @@ function CreateRentalContractForm() {
 							pickupTime,
 							returnTime,
 							pricePerDayCents: Math.round(price * 100),
+							currency: maySetTariff ? undefined : chosen?.currency,
 							depositAmountCents: Math.round(deposit * 100),
 							mileageIncludedPerDay: included,
 							mileagePricingRules: parsedRules.map((rule) => ({
@@ -218,7 +226,7 @@ function CreateRentalContractForm() {
 					<FieldGroup>
 						<Field>
 							<FieldLabel htmlFor="create-contract-vehicle">
-								Véhicule
+								{t.rentalContracts.vehicule}
 							</FieldLabel>
 							<Select
 								value={vehicleId}
@@ -229,10 +237,10 @@ function CreateRentalContractForm() {
 									<SelectValue
 										placeholder={
 											!dateRangeValid
-												? "Choisissez d’abord les dates"
+												? t.rentalContracts.choisissezDAbordLesDates
 												: availability.isPending
-													? "Checking availability…"
-													: "Choisir un véhicule disponible"
+													? t.rentalContracts.rechercheDesDisponibilites
+													: t.rentalContracts.choisirUnVehiculeDisponible
 										}
 									/>
 								</SelectTrigger>
@@ -247,17 +255,23 @@ function CreateRentalContractForm() {
 							{dateRangeValid && !availability.isPending ? (
 								<p className="text-muted-foreground text-xs">
 									{availableVehicles.length === 0
-										? "Aucun véhicule n’est disponible à ces dates."
-										: `${availableVehicles.length} véhicule${availableVehicles.length === 1 ? "" : "s"} disponible${availableVehicles.length === 1 ? "" : "s"} pour cette période.`}
+										? t.rentalContracts.aucunVehiculeNEstDisponibleA
+										: t.rentalContracts.availableForPeriod(
+												availableVehicles.length,
+											)}
 								</p>
 							) : null}
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor="create-contract-contact">Client</FieldLabel>
+							<FieldLabel htmlFor="create-contract-contact">
+								{t.rentalContracts.client}
+							</FieldLabel>
 							<Select value={contactId} onValueChange={setContactId}>
 								<SelectTrigger id="create-contract-contact">
-									<SelectValue placeholder="Choisir un client" />
+									<SelectValue
+										placeholder={t.rentalContracts.choisirUnClient}
+									/>
 								</SelectTrigger>
 								<SelectContent>
 									{(contacts.data ?? []).map((contact) => (
@@ -270,10 +284,14 @@ function CreateRentalContractForm() {
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor="create-contract-owner">Vendeur</FieldLabel>
+							<FieldLabel htmlFor="create-contract-owner">
+								{t.rentalContracts.vendeur}
+							</FieldLabel>
 							<Select value={resolvedOwner} onValueChange={setOwnerId}>
 								<SelectTrigger id="create-contract-owner">
-									<SelectValue placeholder="Choisir un vendeur" />
+									<SelectValue
+										placeholder={t.rentalContracts.choisirUnVendeur}
+									/>
 								</SelectTrigger>
 								<SelectContent>
 									{(users.data ?? []).map((user) => (
@@ -287,7 +305,7 @@ function CreateRentalContractForm() {
 
 						<Field>
 							<FieldLabel htmlFor="create-contract-start">
-								Date de départ
+								{t.rentalContracts.dateDeDepart}
 							</FieldLabel>
 							<DatePicker
 								id="create-contract-start"
@@ -297,13 +315,13 @@ function CreateRentalContractForm() {
 									setStartDate(value);
 									setVehicleId(UNSET);
 								}}
-								placeholder="Date de départ"
+								placeholder={t.rentalContracts.dateDeDepart}
 							/>
 						</Field>
 
 						<Field>
 							<FieldLabel htmlFor="create-contract-pickup-time">
-								Heure de départ
+								{t.rentalContracts.heureDeDepart}
 							</FieldLabel>
 							<Input
 								id="create-contract-pickup-time"
@@ -315,7 +333,7 @@ function CreateRentalContractForm() {
 
 						<Field>
 							<FieldLabel htmlFor="create-contract-return-time">
-								Heure de retour
+								{t.rentalContracts.heureDeRetour}
 							</FieldLabel>
 							<Input
 								id="create-contract-return-time"
@@ -327,7 +345,7 @@ function CreateRentalContractForm() {
 
 						<Field>
 							<FieldLabel htmlFor="create-contract-end">
-								Date de retour
+								{t.rentalContracts.dateDeRetour}
 							</FieldLabel>
 							<DatePicker
 								id="create-contract-end"
@@ -337,118 +355,139 @@ function CreateRentalContractForm() {
 									setEndDate(value);
 									setVehicleId(UNSET);
 								}}
-								placeholder="Date de retour"
+								placeholder={t.rentalContracts.dateDeRetour}
 							/>
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={pricePerDayId}>Prix par jour</FieldLabel>
+							<FieldLabel htmlFor={pricePerDayId}>
+								{t.rentalContracts.prixParJour}
+							</FieldLabel>
 							<Input
 								id={pricePerDayId}
-								value={pricePerDay}
+								value={priceInput}
+								disabled={!maySetTariff}
 								onChange={(event) => setPricePerDay(event.target.value)}
-								placeholder="45"
+								placeholder="45 000"
 								inputMode="decimal"
 								autoComplete="off"
 							/>
 						</Field>
 
 						<Field>
-							<FieldLabel htmlFor={depositId}>Caution</FieldLabel>
+							<FieldLabel htmlFor={depositId}>
+								{t.rentalContracts.caution}
+							</FieldLabel>
 							<Input
 								id={depositId}
 								value={depositAmount}
 								onChange={(event) => setDepositAmount(event.target.value)}
-								placeholder="90"
+								placeholder="100 000"
 								inputMode="decimal"
 								autoComplete="off"
 							/>
 						</Field>
 
-						<Field>
-							<FieldLabel htmlFor="create-contract-mileage-included">
-								Kilomètres inclus par jour
-							</FieldLabel>
-							<Input
-								id="create-contract-mileage-included"
-								value={mileageIncludedPerDay}
-								onChange={(event) =>
-									setMileageIncludedPerDay(event.target.value)
-								}
-								placeholder="100"
-								inputMode="numeric"
-							/>
-						</Field>
-
-						<FieldGroup>
-							<div className="flex items-center justify-between">
-								<FieldLabel>
-									Tarification des kilomètres supplémentaires
-								</FieldLabel>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									onClick={() =>
-										setMileageRules((current) => [...current, newMileageRule()])
-									}
-								>
-									Ajouter une tranche
-								</Button>
-							</div>
-							{mileageRules.map((rule, index) => (
-								<div className="flex items-end gap-2" key={rule.id}>
-									<Field className="flex-1">
-										<FieldLabel>Km dans la tranche</FieldLabel>
-										<Input
-											value={rule.kilometers}
-											onChange={(event) =>
-												setMileageRules((current) =>
-													current.map((item, itemIndex) =>
-														itemIndex === index
-															? { ...item, kilometers: event.target.value }
-															: item,
-													),
-												)
-											}
-											placeholder={
-												index === mileageRules.length - 1 ? "Illimité" : "100"
-											}
-											inputMode="numeric"
-										/>
-									</Field>
-									<Field className="flex-1">
-										<FieldLabel>Prix / km</FieldLabel>
-										<Input
-											value={rule.pricePerKm}
-											onChange={(event) =>
-												setMileageRules((current) =>
-													current.map((item, itemIndex) =>
-														itemIndex === index
-															? { ...item, pricePerKm: event.target.value }
-															: item,
-													),
-												)
-											}
-											placeholder="0,30"
-											inputMode="decimal"
-										/>
-									</Field>
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										onClick={() =>
-											setMileageRules((current) =>
-												current.filter((_, itemIndex) => itemIndex !== index),
-											)
+						{maySetTariff ? (
+							<>
+								<Field>
+									<FieldLabel htmlFor="create-contract-mileage-included">
+										{t.rentalContracts.kilometresInclusParJour}
+									</FieldLabel>
+									<Input
+										id="create-contract-mileage-included"
+										value={mileageIncludedPerDay}
+										onChange={(event) =>
+											setMileageIncludedPerDay(event.target.value)
 										}
-									>
-										Supprimer
-									</Button>
-								</div>
-							))}
-						</FieldGroup>
+										placeholder="100"
+										inputMode="numeric"
+									/>
+								</Field>
+
+								<FieldGroup>
+									<div className="flex items-center justify-between">
+										<FieldLabel>
+											{
+												t.rentalContracts
+													.tarificationDesKilometresSupplementaires
+											}
+										</FieldLabel>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() =>
+												setMileageRules((current) => [
+													...current,
+													newMileageRule(),
+												])
+											}
+										>
+											{t.rentalContracts.ajouterUneTranche}
+										</Button>
+									</div>
+									{mileageRules.map((rule, index) => (
+										<div className="flex items-end gap-2" key={rule.id}>
+											<Field className="flex-1">
+												<FieldLabel>
+													{t.rentalContracts.kmDansLaTranche}
+												</FieldLabel>
+												<Input
+													value={rule.kilometers}
+													onChange={(event) =>
+														setMileageRules((current) =>
+															current.map((item, itemIndex) =>
+																itemIndex === index
+																	? { ...item, kilometers: event.target.value }
+																	: item,
+															),
+														)
+													}
+													placeholder={
+														index === mileageRules.length - 1
+															? t.rentalContracts.illimite
+															: "100"
+													}
+													inputMode="numeric"
+												/>
+											</Field>
+											<Field className="flex-1">
+												<FieldLabel>{t.rentalContracts.prixKm}</FieldLabel>
+												<Input
+													value={rule.pricePerKm}
+													onChange={(event) =>
+														setMileageRules((current) =>
+															current.map((item, itemIndex) =>
+																itemIndex === index
+																	? { ...item, pricePerKm: event.target.value }
+																	: item,
+															),
+														)
+													}
+													placeholder="200"
+													inputMode="decimal"
+												/>
+											</Field>
+											<Button
+												type="button"
+												variant="ghost"
+												size="sm"
+												onClick={() =>
+													setMileageRules((current) =>
+														current.filter(
+															(_, itemIndex) => itemIndex !== index,
+														),
+													)
+												}
+											>
+												{t.rentalContracts.supprimer}
+											</Button>
+										</div>
+									))}
+								</FieldGroup>
+							</>
+						) : null}
 					</FieldGroup>
 				</form>
 
@@ -459,10 +498,10 @@ function CreateRentalContractForm() {
 						disabled={create.isPending || !ready}
 					>
 						{create.isPending ? <Spinner /> : null}
-						Créer le contrat
+						{t.rentalContracts.creerLeContrat}
 					</Button>
 					<SheetClose asChild>
-						<Button variant="outline">Annuler</Button>
+						<Button variant="outline">{t.rentalContracts.annuler}</Button>
 					</SheetClose>
 				</SheetFooter>
 			</SheetContent>

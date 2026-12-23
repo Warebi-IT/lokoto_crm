@@ -1,4 +1,5 @@
-import { describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { db } from "@crm/db";
 import {
 	BRIDGE_AUDIENCE,
 	BRIDGE_ISSUER,
@@ -54,6 +55,33 @@ function claims(overrides: Record<string, unknown> = {}) {
 		...overrides,
 	};
 }
+
+const clear = async () => {
+	await db.member.deleteMany({ where: { userId: "user_123" } });
+	await db.user.deleteMany({ where: { id: "user_123" } });
+};
+
+beforeAll(async () => {
+	await clear();
+	await db.user.create({
+		data: {
+			id: "user_123",
+			name: "Lewis Carhart",
+			email: "channel-auth@example.test",
+		},
+	});
+	await db.member.create({
+		data: {
+			id: "member_user_123",
+			organizationId: "workspace",
+			userId: "user_123",
+			agentEnabled: true,
+			createdAt: new Date(),
+		},
+	});
+});
+
+afterAll(clear);
 
 describe("repFromCrm", () => {
 	it("resolves a valid token to the rep, as a person", async () => {

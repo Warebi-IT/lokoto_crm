@@ -8,6 +8,7 @@ import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { ResearchKeyService } from "../agent/research-key.service";
 import { BackfillService } from "../backfill/backfill.service";
 import { InjectDatabase } from "../database/database.constants";
+import { assertAllowed } from "../permissions/actor";
 
 export interface ResearchKeySettings {
 	configured: boolean;
@@ -31,6 +32,8 @@ export class SettingsService {
 	}
 
 	async setResearchKey(apiKey: string): Promise<ResearchKeySettings> {
+		assertAllowed("agency.manage");
+
 		const check = await this.researchKeys.verify(apiKey);
 
 		if (check.outcome === "invalid") {

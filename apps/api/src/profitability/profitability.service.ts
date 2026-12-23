@@ -4,6 +4,7 @@ import { toCents } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
 import { MONTH_LABEL, monthKey, monthStart } from "../dashboard/month-bucket";
 import { InjectDatabase } from "../database/database.constants";
+import { assertAllowed } from "../permissions/actor";
 
 const TREND_MONTHS = 6;
 
@@ -121,14 +122,20 @@ export class ProfitabilityService {
 	) {}
 
 	async summary(): Promise<ProfitabilityByVehicle> {
+		assertAllowed("revenue.view");
+
 		return this.compute({});
 	}
 
 	async byVehicle(vehicleId: string): Promise<ProfitabilityByVehicle> {
+		assertAllowed("revenue.view");
+
 		return this.compute({ vehicleId });
 	}
 
 	async topVehicles(): Promise<TopVehicle[]> {
+		assertAllowed("revenue.view");
+
 		const [totals, vehicles] = await Promise.all([
 			this.computeAllVehicles(),
 			this.db.vehicle.findMany({
@@ -158,6 +165,8 @@ export class ProfitabilityService {
 	}
 
 	async bySegment(): Promise<SegmentBreakdown[]> {
+		assertAllowed("revenue.view");
+
 		const [totals, vehicles] = await Promise.all([
 			this.computeAllVehicles(),
 			this.db.vehicle.findMany({ select: { id: true, type: true } }),
@@ -184,6 +193,8 @@ export class ProfitabilityService {
 	}
 
 	async topClients(): Promise<TopClient[]> {
+		assertAllowed("revenue.view");
+
 		const base = await this.conversion.reportingCurrency();
 		const payments = await this.db.payment.findMany({
 			where: {

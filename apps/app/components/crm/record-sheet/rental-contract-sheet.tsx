@@ -63,7 +63,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@crm/ui/components/tooltip";
-import { formatMoney } from "@crm/ui/lib/format";
+import { formatMoney, parseAmount } from "@crm/ui/lib/format";
 import { cn } from "@crm/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -96,11 +96,13 @@ import {
 	PROPERTY_ROW,
 } from "@/components/detail-sheet";
 import { LocalDateTime, LocalDay } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { savingField } from "@/lib/pending-field";
 import { reportedAmount } from "@/lib/reported-money";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { usePermission } from "@/lib/use-permission";
 import { QuickAddForm } from "./quick-add";
 import { AttachDriver } from "./quick-add-rental";
 import { RecordActions } from "./record-actions";
@@ -116,61 +118,71 @@ type ContractIncidentRow = {
 };
 
 const FUEL_OPTIONS = [
-	{ value: "FULL", label: "Plein" },
+	{ value: "FULL", label: t.contractSheet.plein },
 	{ value: "THREE_QUARTER", label: "3/4" },
-	{ value: "HALF", label: "Moitié" },
+	{ value: "HALF", label: t.contractSheet.moitie },
 	{ value: "QUARTER", label: "1/4" },
-	{ value: "EMPTY", label: "Vide" },
+	{ value: "EMPTY", label: t.contractSheet.vide },
 ];
 
 const PAYMENT_TYPE_OPTIONS = [
-	{ value: "RENTAL_FEE", label: "Location" },
-	{ value: "DEPOSIT", label: "Caution" },
-	{ value: "DEPOSIT_REFUND", label: "Remboursement de caution" },
-	{ value: "EXTRA_FEE", label: "Frais supplémentaires" },
-	{ value: "PENALTY", label: "Pénalité" },
-	{ value: "MAINTENANCE_CHARGE", label: "Frais d’entretien" },
+	{ value: "RENTAL_FEE", label: t.contractSheet.location },
+	{ value: "DEPOSIT", label: t.contractSheet.caution },
+	{ value: "DEPOSIT_REFUND", label: t.contractSheet.remboursementDeCaution },
+	{ value: "EXTRA_FEE", label: t.contractSheet.fraisSupplementaires },
+	{ value: "PENALTY", label: t.contractSheet.penalite },
+	{ value: "MAINTENANCE_CHARGE", label: t.contractSheet.fraisDEntretien },
 ];
 
 const PAYMENT_METHOD_OPTIONS = [
-	{ value: "CASH", label: "Espèces" },
-	{ value: "WAVE", label: "Wave" },
-	{ value: "ORANGE_MONEY", label: "Orange Money" },
-	{ value: "CARD", label: "Carte bancaire" },
-	{ value: "BANK_TRANSFER", label: "Virement bancaire" },
+	{ value: "CASH", label: t.contractSheet.especes },
+	{ value: "WAVE", label: t.contractSheet.wave },
+	{ value: "ORANGE_MONEY", label: t.contractSheet.orangeMoney },
+	{ value: "CARD", label: t.contractSheet.carteBancaire },
+	{ value: "BANK_TRANSFER", label: t.contractSheet.virementBancaire },
 ];
 
 const PAYMENT_STATUS_OPTIONS = [
-	{ value: "PENDING", label: "En attente" },
-	{ value: "COMPLETED", label: "Encaissé" },
-	{ value: "FAILED", label: "Échoué" },
-	{ value: "REFUNDED", label: "Remboursé" },
+	{ value: "PENDING", label: t.contractSheet.enAttente },
+	{ value: "COMPLETED", label: t.contractSheet.encaisse },
+	{ value: "FAILED", label: t.contractSheet.echoue },
+	{ value: "REFUNDED", label: t.contractSheet.rembourse },
 ];
 
 const DRIVER_COLUMNS: SimpleTableColumn[] = [
-	{ id: "name", header: "Nom", width: "w-[36%]", className: "pl-5" },
-	{ id: "role", header: "Rôle", width: "w-[28%]" },
-	{ id: "remove", srLabel: "Retirer", width: "w-10" },
+	{
+		id: "name",
+		header: t.contractSheet.nom,
+		width: "w-[36%]",
+		className: "pl-5",
+	},
+	{ id: "role", header: t.contractSheet.role, width: "w-[28%]" },
+	{ id: "remove", srLabel: t.contractSheet.retirer, width: "w-10" },
 ];
 
 const PAYMENT_COLUMNS: SimpleTableColumn[] = [
-	{ id: "type", header: "Type", width: "w-[20%]" },
-	{ id: "method", header: "Mode", width: "w-[18%]" },
+	{ id: "type", header: t.contractSheet.type, width: "w-[20%]" },
+	{ id: "method", header: t.contractSheet.mode, width: "w-[18%]" },
 	{
 		id: "amount",
-		header: "Montant",
+		header: t.contractSheet.montant,
 		width: "w-[16%]",
 		align: "right" as const,
 	},
-	{ id: "when", header: "Date", width: "w-[18%]" },
-	{ id: "status", header: "Statut", width: "w-[18%]" },
-	{ id: "actions", srLabel: "Actions", width: "w-10" },
+	{ id: "when", header: t.contractSheet.date, width: "w-[18%]" },
+	{ id: "status", header: t.contractSheet.statut, width: "w-[18%]" },
+	{ id: "actions", srLabel: t.contractSheet.actions, width: "w-10" },
 ];
 
 const INCIDENT_COLUMNS: SimpleTableColumn[] = [
-	{ id: "type", header: "Type", width: "w-[16%]", className: "pl-5" },
-	{ id: "description", header: "Description", width: "w-[40%]" },
-	{ id: "insurance", header: "Assurance", width: "w-[18%]" },
+	{
+		id: "type",
+		header: t.contractSheet.type,
+		width: "w-[16%]",
+		className: "pl-5",
+	},
+	{ id: "description", header: t.contractSheet.description, width: "w-[40%]" },
+	{ id: "insurance", header: t.contractSheet.assurance, width: "w-[18%]" },
 ];
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
@@ -188,10 +200,10 @@ function depositTone(status: RentalContract["depositStatus"]) {
 
 function depositLabel(status: RentalContract["depositStatus"]) {
 	return {
-		HELD: "Retenue",
-		PARTIALLY_RETURNED: "Partiellement remboursée",
-		RETURNED: "Remboursée",
-		FORFEITED: "Perdue",
+		HELD: t.contractSheet.retenue,
+		PARTIALLY_RETURNED: t.contractSheet.partiellementRemboursee,
+		RETURNED: t.contractSheet.remboursee,
+		FORFEITED: t.contractSheet.perdue,
 	}[status];
 }
 
@@ -232,12 +244,12 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 		? [
 				{
 					value: "overview",
-					label: "Vue d’ensemble",
+					label: t.contractSheet.vueDEnsemble,
 					content: <ContractOverview contract={contract} />,
 				},
 				{
 					value: "drivers",
-					label: "Conducteurs",
+					label: t.contractSheet.conducteurs,
 					count: contract.drivers.length,
 					content: (
 						<ContractDrivers
@@ -250,12 +262,12 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 				},
 				{
 					value: "payments",
-					label: "Paiements",
+					label: t.contractSheet.paiements,
 					content: <ContractPayments contract={contract} />,
 				},
 				{
 					value: "incidents",
-					label: "Incidents",
+					label: t.contractSheet.incidents,
 					destructive: true,
 					content: (
 						<ContractIncidents
@@ -267,17 +279,17 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 				},
 				{
 					value: "inspections",
-					label: "États des lieux",
+					label: t.contractSheet.etatsDesLieux,
 					content: <ContractInspections contract={contract} />,
 				},
 				{
 					value: "activity",
-					label: "Activité",
+					label: t.contractSheet.activite,
 					content: <Timeline anchor={{ rentalContractId: contract.id }} />,
 				},
 				{
 					value: "agent",
-					label: "Agent",
+					label: t.contractSheet.agent,
 					content: (
 						<AgentPanel record={{ kind: "rentalContract", id: contract.id }} />
 					),
@@ -293,7 +305,7 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 			title={
 				contract
 					? `${contract.vehicle.make} ${contract.vehicle.model}`
-					: "Contrat de location"
+					: t.contractSheet.contratDeLocation
 			}
 			description={
 				contract ? (
@@ -319,7 +331,7 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 						<RecordActions
 							record={{ kind: "rentalContract", id: contract.id }}
 							name={`${contract.vehicle.make} ${contract.vehicle.model}`}
-							consequence="Ses paiements, incidents, états des lieux et conversations sont également supprimés. Le véhicule et le client restent dans le CRM."
+							consequence={t.contractSheet.sesPaiementsIncidentsEtatsDesLieux}
 						/>
 					</>
 				) : null
@@ -327,7 +339,7 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 			stats={
 				contract ? (
 					<DetailSheetStats>
-						<DetailSheetStat label="Total" icon={Wallet}>
+						<DetailSheetStat label={t.contractSheet.total} icon={Wallet}>
 							<MoneyAmount
 								{...reportedAmount(
 									contract,
@@ -336,20 +348,20 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 								)}
 							/>
 						</DetailSheetStat>
-						<DetailSheetStat label="Caution" icon={PiggyBank}>
+						<DetailSheetStat label={t.contractSheet.caution} icon={PiggyBank}>
 							<StatusIndicator
 								tone={depositTone(contract.depositStatus)}
 								label={depositLabel(contract.depositStatus)}
 								className="text-primary-foreground"
 							/>
 						</DetailSheetStat>
-						<DetailSheetStat label="Dates" icon={Calendar}>
+						<DetailSheetStat label={t.contractSheet.dates} icon={Calendar}>
 							<span className="text-primary-foreground/80">
 								<LocalDay date={contract.startDate} /> –{" "}
 								<LocalDay date={contract.endDate} />
 							</span>
 						</DetailSheetStat>
-						<DetailSheetStat label="Vendeur" icon={UserAvatar}>
+						<DetailSheetStat label={t.contractSheet.vendeur} icon={UserAvatar}>
 							<OwnerCell owner={contract.owner} />
 						</DetailSheetStat>
 					</DetailSheetStats>
@@ -357,7 +369,7 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 			}
 			note={
 				contract?.isLate ? (
-					<StatusIndicator tone="error" label="En retard" />
+					<StatusIndicator tone="error" label={t.contractSheet.enRetard} />
 				) : null
 			}
 			tabs={tabs}
@@ -427,7 +439,7 @@ function MileageTiers({
 		<div className="space-y-2">
 			{tiers.length === 0 ? (
 				<p className="text-muted-foreground text-xs">
-					Aucune tranche : le tarif kilométrique simple s’applique.
+					{t.contractSheet.aucuneTrancheLeTarifKilometriqueSimple}
 				</p>
 			) : (
 				<div className="space-y-1.5">
@@ -437,11 +449,11 @@ function MileageTiers({
 							<div key={tier.localId} className="flex items-center gap-1.5">
 								{isLast ? (
 									<span className="w-28 shrink-0 text-muted-foreground text-xs">
-										Au-delà
+										{t.contractSheet.auDela}
 									</span>
 								) : (
 									<span className="flex shrink-0 items-center gap-1.5 text-muted-foreground text-xs">
-										Jusqu’à
+										{t.contractSheet.jusquA}
 										<Input
 											type="number"
 											inputMode="numeric"
@@ -455,7 +467,7 @@ function MileageTiers({
 												}
 											}}
 										/>
-										km
+										{t.contractSheet.km}
 									</span>
 								)}
 								<Input
@@ -466,7 +478,7 @@ function MileageTiers({
 									defaultValue={tier.pricePerKmCents / 100}
 									className="h-7 max-w-20 px-1.5 text-xs"
 									onBlur={(event) => {
-										const value = Number.parseFloat(event.target.value);
+										const value = parseAmount(event.target.value);
 										if (Number.isFinite(value) && value >= 0) {
 											updateTier(tier.localId, {
 												pricePerKmCents: Math.round(value * 100),
@@ -475,7 +487,8 @@ function MileageTiers({
 									}}
 								/>
 								<span className="shrink-0 text-muted-foreground text-xs">
-									{currency}/km
+									{currency}
+									{t.contractSheet.km2}
 								</span>
 								<Button
 									variant="ghost"
@@ -484,7 +497,9 @@ function MileageTiers({
 									onClick={() => removeTier(tier.localId)}
 								>
 									<Icon icon={TrashCan} />
-									<span className="sr-only">Supprimer cette tranche</span>
+									<span className="sr-only">
+										{t.contractSheet.supprimerCetteTranche}
+									</span>
 								</Button>
 							</div>
 						);
@@ -493,7 +508,7 @@ function MileageTiers({
 			)}
 			<Button variant="outline" size="xs" disabled={saving} onClick={addTier}>
 				<Icon icon={Add} data-icon="inline-start" />
-				Ajouter une tranche
+				{t.contractSheet.ajouterUneTranche}
 			</Button>
 		</div>
 	);
@@ -539,34 +554,40 @@ function ContractCostSummary({
 	return (
 		<div className="space-y-1.5">
 			<Line
-				label={`Location (${days} jour${days > 1 ? "s" : ""} × ${formatMoney(contract.pricePerDayCents ?? 0, currency)})`}
+				label={t.contractSheet.rentalLine(
+					days,
+					formatMoney(contract.pricePerDayCents ?? 0, currency),
+				)}
 				amountCents={rentalAmountCents}
 			/>
 			{extraMileageAmountCents !== null && extraMileageAmountCents !== 0 ? (
 				<Line
-					label="Kilométrage supplémentaire"
+					label={t.contractSheet.kilometrageSupplementaire}
 					amountCents={extraMileageAmountCents}
 				/>
 			) : null}
 			{retainedDepositCents > 0 ? (
-				<Line label="Caution retenue" amountCents={retainedDepositCents} />
+				<Line
+					label={t.contractSheet.cautionRetenue}
+					amountCents={retainedDepositCents}
+				/>
 			) : null}
 			<div className="border-t pt-1.5">
 				<Line
-					label="Total"
+					label={t.contractSheet.total}
 					amountCents={contract.totalAmountCents ?? 0}
 					muted={false}
 				/>
 			</div>
 			{!depositSettled && extraMileageAmountCents === null ? (
 				<p className="pt-1 text-muted-foreground text-xs">
-					Le kilométrage supplémentaire et la caution ne sont pas encore
-					définitifs : ils s’ajoutent au retour et au règlement de la caution.
+					{t.contractSheet.leKilometrageSupplementaireEtLaCaution}
 				</p>
 			) : null}
 			<div className="flex items-center justify-between gap-4 border-t pt-1.5 text-xs">
 				<span className="text-muted-foreground">
-					Caution ({depositLabel(contract.depositStatus)})
+					{t.contractSheet.caution2}
+					{depositLabel(contract.depositStatus)})
 				</span>
 				<span className="tabular-nums text-muted-foreground">
 					{formatMoney(
@@ -577,7 +598,9 @@ function ContractCostSummary({
 			</div>
 			{depositSettled && retainedDepositCents > 0 ? (
 				<div className="flex items-center justify-between gap-4 text-xs">
-					<span className="text-muted-foreground">dont retenu</span>
+					<span className="text-muted-foreground">
+						{t.contractSheet.dontRetenu}
+					</span>
 					<span className="tabular-nums text-muted-foreground">
 						{formatMoney(retainedDepositCents, contract.depositCurrency)}
 					</span>
@@ -605,6 +628,7 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 		}),
 	);
 
+	const maySetTariff = usePermission("tariff.write");
 	const saveFields = (fields: Record<string, FieldValueJson>) =>
 		update.mutate({ id: contract.id, data: { fields } });
 
@@ -618,12 +642,12 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 
 	return (
 		<DetailSheetBody>
-			<DetailSheetSection title="Statut">
+			<DetailSheetSection title={t.contractSheet.statut}>
 				<StatusStepper contractId={contract.id} status={contract.status} />
 
 				{contract.cancelledReason ? (
 					<DetailSheetProperties>
-						<DetailSheetProperty label="Annulé le">
+						<DetailSheetProperty label={t.contractSheet.annuleLe}>
 							{contract.cancelledAt ? (
 								<LocalDateTime
 									date={contract.cancelledAt}
@@ -633,7 +657,7 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 								<EmptyCellValue />
 							)}
 						</DetailSheetProperty>
-						<DetailSheetProperty label="Motif" wide>
+						<DetailSheetProperty label={t.contractSheet.motif} wide>
 							{contract.cancelledReason}
 						</DetailSheetProperty>
 					</DetailSheetProperties>
@@ -642,16 +666,16 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 
 			<div className="flex flex-col border-b lg:flex-row lg:items-stretch">
 				<DetailSheetSection
-					title="Détails"
+					title={t.contractSheet.details}
 					action={<FieldsCog kind="rentalContract" />}
 					className="max-lg:border-b border-b-0 lg:flex-1 lg:border-r"
 				>
 					<DetailSheetProperties>
 						<div className={cn(PROPERTY_ROW, "items-center")}>
-							<span className={PROPERTY_LABEL}>Départ</span>
+							<span className={PROPERTY_LABEL}>{t.contractSheet.depart}</span>
 							<div className="flex min-w-0 items-center gap-2">
 								<InlineDateField
-									label="Date de départ"
+									label={t.contractSheet.dateDeDepart}
 									value={contract.startDate}
 									saving={isSaving("startDate")}
 									onSave={(next) => next && save({ startDate: next })}
@@ -660,7 +684,7 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 									bare
 								/>
 								<InlineField
-									label="Heure de départ"
+									label={t.contractSheet.heureDeDepart}
 									value={contract.pickupTime}
 									type="time"
 									placeholder="09:00"
@@ -672,10 +696,10 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 							</div>
 						</div>
 						<div className={cn(PROPERTY_ROW, "items-center")}>
-							<span className={PROPERTY_LABEL}>Retour</span>
+							<span className={PROPERTY_LABEL}>{t.contractSheet.retour}</span>
 							<div className="flex min-w-0 items-center gap-2">
 								<InlineDateField
-									label="Date de retour"
+									label={t.contractSheet.dateDeRetour}
 									value={contract.endDate}
 									saving={isSaving("endDate")}
 									onSave={(next) => next && save({ endDate: next })}
@@ -684,7 +708,7 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 									bare
 								/>
 								<InlineField
-									label="Heure de retour"
+									label={t.contractSheet.heureDeRetour}
 									value={contract.returnTime}
 									type="time"
 									placeholder="18:00"
@@ -695,37 +719,39 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 								/>
 							</div>
 						</div>
-						<InlineField
-							label="Prix par jour"
-							value={String((contract.pricePerDayCents ?? 0) / 100)}
-							saving={isSaving("pricePerDayCents")}
-							onSave={(next) => {
-								const parsed = Number.parseFloat(next);
-								if (!Number.isFinite(parsed) || parsed < 0) {
-									toast.error("Le prix doit être un nombre.");
-									return;
+						<fieldset disabled={!maySetTariff} className="contents">
+							<InlineField
+								label={t.contractSheet.prixParJour}
+								value={String((contract.pricePerDayCents ?? 0) / 100)}
+								saving={isSaving("pricePerDayCents")}
+								onSave={(next) => {
+									const parsed = parseAmount(next);
+									if (!Number.isFinite(parsed) || parsed < 0) {
+										toast.error(t.contractSheet.lePrixDoitEtreUnNombre);
+										return;
+									}
+									save({ pricePerDayCents: Math.round(parsed * 100) });
+								}}
+								render={(value) =>
+									formatMoney(Math.round(parseAmount(value) * 100), currency)
 								}
-								save({ pricePerDayCents: Math.round(parsed * 100) });
-							}}
-							render={(value) =>
-								formatMoney(Math.round(Number(value) * 100), currency)
-							}
-							className="max-w-32"
-						/>
-						<InlineField
-							label="Kilomètres inclus / jour"
-							value={
-								contract.mileageIncludedPerDay === null
-									? null
-									: String(contract.mileageIncludedPerDay)
-							}
-							saving={isSaving("mileageIncludedPerDay")}
-							onSave={(next) =>
-								save({ mileageIncludedPerDay: next ? Number(next) : null })
-							}
-							render={(value) => `${value} km`}
-							className="max-w-28"
-						/>
+								className="max-w-32"
+							/>
+							<InlineField
+								label={t.contractSheet.kilometresInclusJour}
+								value={
+									contract.mileageIncludedPerDay === null
+										? null
+										: String(contract.mileageIncludedPerDay)
+								}
+								saving={isSaving("mileageIncludedPerDay")}
+								onSave={(next) =>
+									save({ mileageIncludedPerDay: next ? Number(next) : null })
+								}
+								render={(value) => t.contractSheet.kilometres(value)}
+								className="max-w-28"
+							/>
+						</fieldset>
 						<RecordFields
 							fields={contract.fields}
 							saving={isSavingField}
@@ -735,45 +761,47 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 				</DetailSheetSection>
 
 				<DetailSheetSection
-					title="Récapitulatif"
+					title={t.contractSheet.recapitulatif}
 					className="border-b-0 lg:w-80 lg:shrink-0"
 				>
 					<ContractCostSummary contract={contract} currency={currency} />
 				</DetailSheetSection>
 			</div>
 
-			<DetailSheetSection title="Kilométrage supplémentaire">
+			<DetailSheetSection title={t.contractSheet.kilometrageSupplementaire}>
 				<DetailSheetProperties>
-					<DetailSheetProperty label="Montant calculé">
+					<DetailSheetProperty label={t.contractSheet.montantCalcule}>
 						{contract.extraMileageAmountCents === null
-							? "À calculer à la restitution"
+							? t.contractSheet.aCalculerALaRestitution
 							: formatMoney(contract.extraMileageAmountCents, currency)}
 					</DetailSheetProperty>
 				</DetailSheetProperties>
-				<MileageTiers
-					rules={contract.mileagePricingRules}
-					currency={currency}
-					saving={isSaving("mileagePricingRules")}
-					onSave={(mileagePricingRules) => save({ mileagePricingRules })}
-				/>
+				<fieldset disabled={!maySetTariff} className="contents">
+					<MileageTiers
+						rules={contract.mileagePricingRules}
+						currency={currency}
+						saving={isSaving("mileagePricingRules")}
+						onSave={(mileagePricingRules) => save({ mileagePricingRules })}
+					/>
+				</fieldset>
 			</DetailSheetSection>
 
-			<DetailSheetSection title="Caution">
+			<DetailSheetSection title={t.contractSheet.caution}>
 				<DetailSheetProperties>
-					<DetailSheetProperty label="Montant retenu">
+					<DetailSheetProperty label={t.contractSheet.montantRetenu}>
 						{formatMoney(
 							contract.depositAmountCents ?? 0,
 							contract.depositCurrency,
 						)}
 					</DetailSheetProperty>
-					<DetailSheetProperty label="Mode">
+					<DetailSheetProperty label={t.contractSheet.mode}>
 						{contract.depositMethod}
 					</DetailSheetProperty>
-					<DetailSheetProperty label="Statut">
+					<DetailSheetProperty label={t.contractSheet.statut}>
 						{depositLabel(contract.depositStatus)}
 					</DetailSheetProperty>
 					{contract.depositReturnedAmountCents !== null ? (
-						<DetailSheetProperty label="Remboursé">
+						<DetailSheetProperty label={t.contractSheet.rembourse}>
 							{formatMoney(
 								contract.depositReturnedAmountCents,
 								contract.depositCurrency,
@@ -798,11 +826,13 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 				) : null}
 			</DetailSheetSection>
 
-			<DetailSheetSection title="Notes">
+			<DetailSheetSection title={t.contractSheet.notes}>
 				<InlineTextArea
-					label="Notes"
+					label={t.contractSheet.notes}
 					value={contract.notes}
-					placeholder="Ajoutez toute information utile concernant cette location."
+					placeholder={
+						t.contractSheet.ajoutezTouteInformationUtileConcernantCette
+					}
 					saving={isSaving("notes")}
 					onSave={(notes) => save({ notes })}
 				/>
@@ -830,7 +860,7 @@ function DepositSettleForm({
 	return (
 		<div className="flex flex-wrap items-end gap-2 pt-3">
 			<Field className="w-32">
-				<FieldLabel>Returning</FieldLabel>
+				<FieldLabel>{t.contractSheet.restitutionDe}</FieldLabel>
 				<Input
 					value={amount}
 					onChange={(event) => setAmount(event.target.value)}
@@ -842,9 +872,9 @@ function DepositSettleForm({
 				size="sm"
 				disabled={pending}
 				onClick={() => {
-					const parsed = Number.parseFloat(amount);
+					const parsed = parseAmount(amount);
 					if (!Number.isFinite(parsed) || parsed < 0) {
-						toast.error("Saisissez un montant.");
+						toast.error(t.contractSheet.saisissezUnMontant);
 						return;
 					}
 					const cents = Math.round(parsed * 100);
@@ -854,7 +884,8 @@ function DepositSettleForm({
 					);
 				}}
 			>
-				Return {formatMoney(Math.round(Number(amount) * 100) || 0, currency)}
+				{t.contractSheet.restituer}{" "}
+				{formatMoney(Math.round(parseAmount(amount) * 100) || 0, currency)}
 			</Button>
 			<Button
 				variant="outline"
@@ -862,7 +893,7 @@ function DepositSettleForm({
 				disabled={pending}
 				onClick={() => onSettle("FORFEITED", null)}
 			>
-				Forfeit deposit
+				{t.contractSheet.retenirLaCaution}
 			</Button>
 		</div>
 	);
@@ -901,12 +932,12 @@ function ContractDrivers({
 				{adding ? null : (
 					<DetailSheetEmpty
 						icon={UserMultiple}
-						title="Aucun conducteur"
-						description="Ajoutez le client et toute personne autorisée à conduire ce véhicule."
+						title={t.contractSheet.aucunConducteur}
+						description={t.contractSheet.ajoutezLeClientEtToutePersonne}
 						action={
 							<Button variant="outline" size="sm" onClick={onAdd}>
 								<Icon icon={Add} data-icon="inline-start" />
-								Ajouter un conducteur
+								{t.contractSheet.ajouterUnConducteur}
 							</Button>
 						}
 					/>
@@ -937,7 +968,9 @@ function ContractDrivers({
 							</span>
 						</TableCell>
 						<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
-							{driver.role === "PRIMARY" ? "Client" : "Conducteur additionnel"}
+							{driver.role === "PRIMARY"
+								? t.contractSheet.client
+								: t.contractSheet.conducteurAdditionnel}
 						</TableCell>
 						<TableCell className="px-3 py-2.5">
 							{driver.role === "PRIMARY" ? null : (
@@ -957,11 +990,14 @@ function ContractDrivers({
 										>
 											<Icon icon={Close} />
 											<span className="sr-only">
-												Take {contactName(driver)} off this contract
+												{t.contractSheet.retirer} {contactName(driver)}{" "}
+												{t.contractSheet.deCeContrat}
 											</span>
 										</Button>
 									</TooltipTrigger>
-									<TooltipContent>Take off this contract</TooltipContent>
+									<TooltipContent>
+										{t.contractSheet.retirerDeCeContrat}
+									</TooltipContent>
 								</Tooltip>
 							)}
 						</TableCell>
@@ -969,7 +1005,7 @@ function ContractDrivers({
 				))}
 
 				<AddRow
-					label="Ajouter un conducteur"
+					label={t.contractSheet.ajouterUnConducteur}
 					columns={DRIVER_COLUMNS.length}
 					onClick={onAdd}
 				/>
@@ -1024,53 +1060,53 @@ function ContractPayments({ contract }: { contract: RentalContract }) {
 
 	return (
 		<DetailSheetBody>
-			<DetailSheetSection title="Location">
+			<DetailSheetSection title={t.contractSheet.location}>
 				<DetailSheetProperties>
-					<DetailSheetProperty label="Prévu">
+					<DetailSheetProperty label={t.contractSheet.prevu}>
 						{formatMoney(rentalDueCents, contract.currency)}
 					</DetailSheetProperty>
-					<DetailSheetProperty label="Encaissé">
+					<DetailSheetProperty label={t.contractSheet.encaisse}>
 						{formatMoney(rentalPaidCents, contract.currency)}
 					</DetailSheetProperty>
-					<DetailSheetProperty label="Reste à payer" wide>
+					<DetailSheetProperty label={t.contractSheet.resteAPayer} wide>
 						<StatusIndicator
 							tone={rentalRemainingCents > 0 ? "warning" : "success"}
 							label={
 								rentalRemainingCents > 0
 									? formatMoney(rentalRemainingCents, contract.currency)
-									: "Payé en totalité"
+									: t.contractSheet.payeEnTotalite
 							}
 						/>
 					</DetailSheetProperty>
 				</DetailSheetProperties>
 			</DetailSheetSection>
 
-			<DetailSheetSection title="Caution">
+			<DetailSheetSection title={t.contractSheet.caution}>
 				<DetailSheetProperties>
-					<DetailSheetProperty label="Prévue">
+					<DetailSheetProperty label={t.contractSheet.prevue}>
 						{formatMoney(depositDueCents, contract.depositCurrency)}
 					</DetailSheetProperty>
-					<DetailSheetProperty label="Encaissée">
+					<DetailSheetProperty label={t.contractSheet.encaissee}>
 						{formatMoney(depositPaidCents, contract.depositCurrency)}
 					</DetailSheetProperty>
-					<DetailSheetProperty label="Reste à encaisser" wide>
+					<DetailSheetProperty label={t.contractSheet.resteAEncaisser} wide>
 						<StatusIndicator
 							tone={depositRemainingCents > 0 ? "warning" : "success"}
 							label={
 								depositRemainingCents > 0
 									? formatMoney(depositRemainingCents, contract.depositCurrency)
-									: "Encaissée en totalité"
+									: t.contractSheet.encaisseeEnTotalite
 							}
 						/>
 					</DetailSheetProperty>
-					<DetailSheetProperty label="Statut">
+					<DetailSheetProperty label={t.contractSheet.statut}>
 						<StatusIndicator
 							tone={depositTone(contract.depositStatus)}
 							label={depositLabel(contract.depositStatus)}
 						/>
 					</DetailSheetProperty>
 					{retainedCents > 0 ? (
-						<DetailSheetProperty label="Retenue">
+						<DetailSheetProperty label={t.contractSheet.retenue}>
 							<StatusIndicator
 								tone="error"
 								label={formatMoney(retainedCents, contract.depositCurrency)}
@@ -1078,7 +1114,7 @@ function ContractPayments({ contract }: { contract: RentalContract }) {
 						</DetailSheetProperty>
 					) : null}
 					{contract.depositReturnedAmountCents !== null ? (
-						<DetailSheetProperty label="Remboursée">
+						<DetailSheetProperty label={t.contractSheet.remboursee}>
 							{formatMoney(
 								contract.depositReturnedAmountCents,
 								contract.depositCurrency,
@@ -1088,7 +1124,7 @@ function ContractPayments({ contract }: { contract: RentalContract }) {
 				</DetailSheetProperties>
 			</DetailSheetSection>
 
-			<DetailSheetSection title="Historique des paiements">
+			<DetailSheetSection title={t.contractSheet.historiqueDesPaiements}>
 				{form}
 				{rows.length > 0 ? (
 					<SimpleTable columns={PAYMENT_COLUMNS}>
@@ -1149,8 +1185,8 @@ function ContractPayments({ contract }: { contract: RentalContract }) {
 				) : (
 					<DetailSheetEmpty
 						icon={Wallet}
-						title="Aucun paiement enregistré"
-						description="Aucun paiement n’a encore été enregistré pour ce contrat."
+						title={t.contractSheet.aucunPaiementEnregistre}
+						description={t.contractSheet.aucunPaiementNAEncoreEte}
 					/>
 				)}
 				{adding ? null : (
@@ -1159,7 +1195,7 @@ function ContractPayments({ contract }: { contract: RentalContract }) {
 						onClick={() => setAdding(true)}
 						className="w-full border-t pt-2 text-left text-muted-foreground text-sm hover:text-foreground"
 					>
-						Enregistrer le paiement
+						{t.contractSheet.enregistrerLePaiement}
 					</button>
 				)}
 			</DetailSheetSection>
@@ -1191,7 +1227,7 @@ function PaymentForm({
 		trpc.payments.create.mutationOptions({
 			onSuccess: async () => {
 				await cache.rentalContract(contract.id);
-				toast.success("Paiement enregistré.");
+				toast.success(t.contractSheet.paiementEnregistre);
 				onDone();
 			},
 			onError: (error) => toast.error(error.message),
@@ -1200,14 +1236,14 @@ function PaymentForm({
 
 	return (
 		<QuickAddForm
-			submitLabel="Enregistrer le paiement"
+			submitLabel={t.contractSheet.enregistrerLePaiement}
 			pending={create.isPending}
 			ready={amount.trim() !== ""}
 			onCancel={onDone}
 			onSubmit={() => {
-				const parsed = Number.parseFloat(amount);
+				const parsed = parseAmount(amount);
 				if (!Number.isFinite(parsed) || parsed < 0) {
-					toast.error("Le montant doit être un nombre.");
+					toast.error(t.contractSheet.leMontantDoitEtreUnNombre);
 					return;
 				}
 				create.mutate({
@@ -1221,7 +1257,7 @@ function PaymentForm({
 			}}
 		>
 			<Field>
-				<FieldLabel htmlFor={amountId}>Montant</FieldLabel>
+				<FieldLabel htmlFor={amountId}>{t.contractSheet.montant}</FieldLabel>
 				<Input
 					id={amountId}
 					autoFocus
@@ -1232,7 +1268,7 @@ function PaymentForm({
 				/>
 			</Field>
 			<Field>
-				<FieldLabel>Type</FieldLabel>
+				<FieldLabel>{t.contractSheet.type}</FieldLabel>
 				<Select
 					value={type}
 					onValueChange={(next) => {
@@ -1259,7 +1295,7 @@ function PaymentForm({
 				</Select>
 			</Field>
 			<Field>
-				<FieldLabel>Moyen de paiement</FieldLabel>
+				<FieldLabel>{t.contractSheet.moyenDePaiement}</FieldLabel>
 				<Select value={method} onValueChange={setMethod}>
 					<SelectTrigger className="w-full">
 						<SelectValue />
@@ -1295,7 +1331,7 @@ function PaymentRowActions({
 		trpc.payments.delete.mutationOptions({
 			onSuccess: async () => {
 				await cache.rentalContract(contractId);
-				toast.success("Paiement supprimé.");
+				toast.success(t.contractSheet.paiementSupprime);
 			},
 			onError: (error) => toast.error(error.message),
 		}),
@@ -1312,7 +1348,7 @@ function PaymentRowActions({
 						onClick={(event) => event.stopPropagation()}
 					>
 						<Icon icon={OverflowMenuVertical} />
-						<span className="sr-only">Actions du paiement</span>
+						<span className="sr-only">{t.contractSheet.actionsDuPaiement}</span>
 					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent
@@ -1322,14 +1358,14 @@ function PaymentRowActions({
 				>
 					<DropdownMenuItem onSelect={() => setEditing(true)}>
 						<Icon icon={Edit} />
-						Modifier
+						{t.contractSheet.modifier}
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						variant="destructive"
 						onSelect={() => setConfirming(true)}
 					>
 						<Icon icon={TrashCan} />
-						Supprimer
+						{t.contractSheet.supprimer}
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
@@ -1344,20 +1380,21 @@ function PaymentRowActions({
 			<AlertDialog open={confirming} onOpenChange={setConfirming}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Supprimer ce paiement ?</AlertDialogTitle>
+						<AlertDialogTitle>
+							{t.contractSheet.supprimerCePaiement}
+						</AlertDialogTitle>
 						<AlertDialogDescription>
-							Cette action est définitive. Les montants encaissés pour ce
-							contrat seront recalculés.
+							{t.contractSheet.cetteActionEstDefinitiveLesMontants}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Annuler</AlertDialogCancel>
+						<AlertDialogCancel>{t.contractSheet.annuler}</AlertDialogCancel>
 						<AlertDialogAction
 							variant="destructive"
 							disabled={remove.isPending}
 							onClick={() => remove.mutate({ id: payment.id })}
 						>
-							Supprimer
+							{t.contractSheet.supprimer}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
@@ -1393,7 +1430,7 @@ function EditPaymentDialog({
 		trpc.payments.update.mutationOptions({
 			onSuccess: async () => {
 				await cache.rentalContract(contractId);
-				toast.success("Paiement mis à jour.");
+				toast.success(t.contractSheet.paiementMisAJour);
 				onOpenChange(false);
 			},
 			onError: (error) => toast.error(error.message),
@@ -1404,17 +1441,15 @@ function EditPaymentDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Modifier le paiement</DialogTitle>
+					<DialogTitle>{t.contractSheet.modifierLePaiement}</DialogTitle>
 					<DialogDescription>
-						Le type, le montant et le moyen de paiement ne peuvent pas être
-						modifiés : supprimez ce paiement et enregistrez-en un nouveau si
-						l’un de ces éléments est erroné.
+						{t.contractSheet.leTypeLeMontantEtLe}
 					</DialogDescription>
 				</DialogHeader>
 
 				<div className="flex flex-col gap-4 px-4">
 					<Field>
-						<FieldLabel>Statut</FieldLabel>
+						<FieldLabel>{t.contractSheet.statut}</FieldLabel>
 						<Select
 							value={status}
 							onValueChange={(next) => setStatus(next as typeof status)}
@@ -1432,7 +1467,7 @@ function EditPaymentDialog({
 						</Select>
 					</Field>
 					<Field>
-						<FieldLabel htmlFor={paidAtId}>Date</FieldLabel>
+						<FieldLabel htmlFor={paidAtId}>{t.contractSheet.date}</FieldLabel>
 						<Input
 							id={paidAtId}
 							type="date"
@@ -1441,7 +1476,9 @@ function EditPaymentDialog({
 						/>
 					</Field>
 					<Field>
-						<FieldLabel htmlFor={referenceId}>Référence</FieldLabel>
+						<FieldLabel htmlFor={referenceId}>
+							{t.contractSheet.reference}
+						</FieldLabel>
 						<Input
 							id={referenceId}
 							value={reference}
@@ -1450,7 +1487,7 @@ function EditPaymentDialog({
 						/>
 					</Field>
 					<Field>
-						<FieldLabel htmlFor={notesId}>Notes</FieldLabel>
+						<FieldLabel htmlFor={notesId}>{t.contractSheet.notes}</FieldLabel>
 						<Textarea
 							id={notesId}
 							value={notes}
@@ -1475,10 +1512,10 @@ function EditPaymentDialog({
 							})
 						}
 					>
-						Enregistrer
+						{t.contractSheet.enregistrer}
 					</Button>
 					<Button variant="outline" onClick={() => onOpenChange(false)}>
-						Annuler
+						{t.contractSheet.annuler}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -1522,8 +1559,8 @@ function ContractIncidents({
 				{adding ? null : (
 					<DetailSheetEmpty
 						icon={Warning}
-						title="Aucun incident"
-						description="Nothing has been reported on this contract."
+						title={t.contractSheet.aucunIncident}
+						description={t.contractSheet.rienNAEteSignaleSur}
 						action={
 							<Button
 								variant="outline"
@@ -1531,7 +1568,7 @@ function ContractIncidents({
 								onClick={() => setAdding(true)}
 							>
 								<Icon icon={Add} data-icon="inline-start" />
-								Signaler un incident
+								{t.contractSheet.signalerUnIncident}
 							</Button>
 						}
 					/>
@@ -1562,7 +1599,7 @@ function ContractIncidents({
 				<div className="border-t p-3">
 					<Button variant="outline" size="sm" onClick={() => setAdding(true)}>
 						<Icon icon={Add} data-icon="inline-start" />
-						Signaler un incident
+						{t.contractSheet.signalerUnIncident}
 					</Button>
 				</div>
 			)}
@@ -1608,7 +1645,7 @@ function ContractIncidentForm({
 			description,
 			depositOutcome: depositOutcome as "NONE" | "PARTIAL" | "FULL",
 			depositDeductedAmountCents: depositDeductedAmount
-				? Math.round(Number(depositDeductedAmount) * 100)
+				? Math.round(parseAmount(depositDeductedAmount) * 100)
 				: undefined,
 			depositCurrency: depositDeductedAmount ? depositCurrency : undefined,
 			damageAnnotations: annotations.map(({ id, ...annotation }) => ({
@@ -1625,11 +1662,11 @@ function ContractIncidentForm({
 				document.type === "application/pdf" ? documentType : "PHOTO",
 			);
 			if (documentAmount)
-				body.append("amountCents", String(Number(documentAmount) * 100));
+				body.append("amountCents", String(parseAmount(documentAmount) * 100));
 			if (insuranceReimbursedAmount) {
 				body.append(
 					"insuranceReimbursedAmountCents",
-					String(Number(insuranceReimbursedAmount) * 100),
+					String(parseAmount(insuranceReimbursedAmount) * 100),
 				);
 			}
 			body.append("currency", depositCurrency);
@@ -1638,9 +1675,7 @@ function ContractIncidentForm({
 				body,
 			});
 			if (!response.ok) {
-				toast.error(
-					"The incident was saved, but the document failed to upload.",
-				);
+				toast.error(t.contractSheet.lIncidentEstEnregistreMaisL);
 			}
 		}
 
@@ -1648,20 +1683,22 @@ function ContractIncidentForm({
 			cache.rentalContract(contractId),
 			cache.vehicle(vehicleId),
 		]);
-		toast.success("Incident signalé.");
+		toast.success(t.contractSheet.incidentSignale);
 		onDone();
 	};
 
 	return (
 		<QuickAddForm
-			submitLabel="Signaler l’incident"
+			submitLabel={t.contractSheet.signalerLIncident}
 			pending={create.isPending}
 			ready={description.trim() !== ""}
 			onCancel={onDone}
 			onSubmit={() => void submit()}
 		>
 			<Field className="sm:col-span-2">
-				<FieldLabel htmlFor={descriptionId}>Que s’est-il passé ?</FieldLabel>
+				<FieldLabel htmlFor={descriptionId}>
+					{t.contractSheet.queSEstIlPasse}
+				</FieldLabel>
 				<Textarea
 					id={descriptionId}
 					autoFocus
@@ -1671,35 +1708,43 @@ function ContractIncidentForm({
 				/>
 			</Field>
 			<Field className="sm:col-span-2">
-				<FieldLabel>Localisation des dommages</FieldLabel>
+				<FieldLabel>{t.contractSheet.localisationDesDommages}</FieldLabel>
 				<VehicleDamageEditor value={annotations} onChange={setAnnotations} />
 			</Field>
 			<Field>
-				<FieldLabel>Impact sur la caution</FieldLabel>
+				<FieldLabel>{t.contractSheet.impactSurLaCaution}</FieldLabel>
 				<Select value={depositOutcome} onValueChange={setDepositOutcome}>
 					<SelectTrigger className="w-full">
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value="NONE">Aucune retenue</SelectItem>
-						<SelectItem value="PARTIAL">Partiellement perdue</SelectItem>
-						<SelectItem value="FULL">Totalement perdue</SelectItem>
+						<SelectItem value="NONE">
+							{t.contractSheet.aucuneRetenue}
+						</SelectItem>
+						<SelectItem value="PARTIAL">
+							{t.contractSheet.partiellementPerdue}
+						</SelectItem>
+						<SelectItem value="FULL">
+							{t.contractSheet.totalementPerdue}
+						</SelectItem>
 					</SelectContent>
 				</Select>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor="deposit-deducted">Montant retenu</FieldLabel>
+				<FieldLabel htmlFor="deposit-deducted">
+					{t.contractSheet.montantRetenu}
+				</FieldLabel>
 				<Input
 					id="deposit-deducted"
 					inputMode="decimal"
-					placeholder={`Montant en ${depositCurrency}`}
+					placeholder={t.contractSheet.amountIn(depositCurrency)}
 					value={depositDeductedAmount}
 					onChange={(event) => setDepositDeductedAmount(event.target.value)}
 				/>
 			</Field>
 			<Field className="sm:col-span-2">
 				<FieldLabel htmlFor="incident-document">
-					Photos ou constat de police
+					{t.contractSheet.photosOuConstatDePolice}
 				</FieldLabel>
 				<Input
 					id="incident-document"
@@ -1710,15 +1755,19 @@ function ContractIncidentForm({
 			</Field>
 			{document?.type === "application/pdf" ? (
 				<Field>
-					<FieldLabel>Type de document</FieldLabel>
+					<FieldLabel>{t.contractSheet.typeDeDocument}</FieldLabel>
 					<Select value={documentType} onValueChange={setDocumentType}>
 						<SelectTrigger className="w-full">
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
-							<SelectItem value="POLICE_REPORT">Constat de police</SelectItem>
-							<SelectItem value="INVOICE">Facture</SelectItem>
-							<SelectItem value="OTHER">Autre document</SelectItem>
+							<SelectItem value="POLICE_REPORT">
+								{t.contractSheet.constatDePolice}
+							</SelectItem>
+							<SelectItem value="INVOICE">{t.contractSheet.facture}</SelectItem>
+							<SelectItem value="OTHER">
+								{t.contractSheet.autreDocument}
+							</SelectItem>
 						</SelectContent>
 					</Select>
 				</Field>
@@ -1727,24 +1776,24 @@ function ContractIncidentForm({
 				<>
 					<Field>
 						<FieldLabel htmlFor="invoice-amount">
-							Montant de la facture
+							{t.contractSheet.montantDeLaFacture}
 						</FieldLabel>
 						<Input
 							id="invoice-amount"
 							inputMode="decimal"
-							placeholder={`Montant en ${depositCurrency}`}
+							placeholder={t.contractSheet.amountIn(depositCurrency)}
 							value={documentAmount}
 							onChange={(event) => setDocumentAmount(event.target.value)}
 						/>
 					</Field>
 					<Field>
 						<FieldLabel htmlFor="insurance-reimbursed">
-							Remboursé par l’assurance
+							{t.contractSheet.rembourseParLAssurance}
 						</FieldLabel>
 						<Input
 							id="insurance-reimbursed"
 							inputMode="decimal"
-							placeholder={`Montant en ${depositCurrency}`}
+							placeholder={t.contractSheet.amountIn(depositCurrency)}
 							value={insuranceReimbursedAmount}
 							onChange={(event) =>
 								setInsuranceReimbursedAmount(event.target.value)
@@ -1772,23 +1821,23 @@ function ContractInspections({ contract }: { contract: RentalContract }) {
 
 	return (
 		<DetailSheetBody>
-			<DetailSheetSection title="Départ">
+			<DetailSheetSection title={t.contractSheet.depart}>
 				{checkOut ? (
 					<DetailSheetProperties>
-						<DetailSheetProperty label="Kilométrage">
-							{checkOut.odometer.toLocaleString()} km
+						<DetailSheetProperty label={t.contractSheet.kilometrage}>
+							{checkOut.odometer.toLocaleString("fr-FR")} {t.contractSheet.km}
 						</DetailSheetProperty>
-						<DetailSheetProperty label="Carburant">
+						<DetailSheetProperty label={t.contractSheet.carburant}>
 							{FUEL_OPTIONS.find((o) => o.value === checkOut.fuelLevel)?.label}
 						</DetailSheetProperty>
-						<DetailSheetProperty label="Date">
+						<DetailSheetProperty label={t.contractSheet.date}>
 							<LocalDateTime
 								date={checkOut.inspectedAt}
 								options={DATE_OPTIONS}
 							/>
 						</DetailSheetProperty>
 						{checkOut.damageNotes ? (
-							<DetailSheetProperty label="Notes" wide>
+							<DetailSheetProperty label={t.contractSheet.notes} wide>
 								{checkOut.damageNotes}
 							</DetailSheetProperty>
 						) : null}
@@ -1798,23 +1847,23 @@ function ContractInspections({ contract }: { contract: RentalContract }) {
 				)}
 			</DetailSheetSection>
 
-			<DetailSheetSection title="Retour">
+			<DetailSheetSection title={t.contractSheet.retour}>
 				{checkIn ? (
 					<DetailSheetProperties>
-						<DetailSheetProperty label="Kilométrage">
-							{checkIn.odometer.toLocaleString()} km
+						<DetailSheetProperty label={t.contractSheet.kilometrage}>
+							{checkIn.odometer.toLocaleString("fr-FR")} {t.contractSheet.km}
 						</DetailSheetProperty>
-						<DetailSheetProperty label="Carburant">
+						<DetailSheetProperty label={t.contractSheet.carburant}>
 							{FUEL_OPTIONS.find((o) => o.value === checkIn.fuelLevel)?.label}
 						</DetailSheetProperty>
-						<DetailSheetProperty label="Date">
+						<DetailSheetProperty label={t.contractSheet.date}>
 							<LocalDateTime
 								date={checkIn.inspectedAt}
 								options={DATE_OPTIONS}
 							/>
 						</DetailSheetProperty>
 						{checkIn.damageNotes ? (
-							<DetailSheetProperty label="Notes" wide>
+							<DetailSheetProperty label={t.contractSheet.notes} wide>
 								{checkIn.damageNotes}
 							</DetailSheetProperty>
 						) : null}
@@ -1823,7 +1872,7 @@ function ContractInspections({ contract }: { contract: RentalContract }) {
 					<InspectionForm contract={contract} type="CHECK_IN" />
 				) : (
 					<p className="text-muted-foreground text-sm">
-						Enregistrez d’abord le départ.
+						{t.contractSheet.enregistrezDAbordLeDepart}
 					</p>
 				)}
 			</DetailSheetSection>
@@ -1889,7 +1938,9 @@ function InspectionForm({
 			}
 			await cache.rentalContract(contract.id);
 			toast.success(
-				type === "CHECK_OUT" ? "Départ enregistré." : "Retour enregistré.",
+				type === "CHECK_OUT"
+					? t.contractSheet.departEnregistre
+					: t.contractSheet.retourEnregistre,
 			);
 		} catch {
 			// Individual mutations already surface their own error toast.
@@ -1899,7 +1950,9 @@ function InspectionForm({
 	return (
 		<div className="flex flex-wrap items-end gap-2">
 			<Field className="w-32">
-				<FieldLabel htmlFor={odometerId}>Kilométrage</FieldLabel>
+				<FieldLabel htmlFor={odometerId}>
+					{t.contractSheet.kilometrage}
+				</FieldLabel>
 				<Input
 					id={odometerId}
 					value={odometer}
@@ -1908,7 +1961,7 @@ function InspectionForm({
 				/>
 			</Field>
 			<Field className="w-32">
-				<FieldLabel>Carburant</FieldLabel>
+				<FieldLabel>{t.contractSheet.carburant}</FieldLabel>
 				<Select value={fuelLevel} onValueChange={setFuelLevel}>
 					<SelectTrigger className="w-full">
 						<SelectValue />
@@ -1929,8 +1982,8 @@ function InspectionForm({
 				onClick={() => void submit()}
 			>
 				{type === "CHECK_OUT"
-					? "Enregistrer le départ"
-					: "Enregistrer le retour"}
+					? t.contractSheet.enregistrerLeDepart
+					: t.contractSheet.enregistrerLeRetour}
 			</Button>
 		</div>
 	);

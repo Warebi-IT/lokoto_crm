@@ -1,12 +1,13 @@
 "use client";
 
+import { APP_LOCALE, APP_TIME_ZONE } from "@crm/ui/lib/format";
 import { InlineScript } from "./inline-script";
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
-const relativeDateFormatter = new Intl.RelativeTimeFormat(undefined, {
+const relativeDateFormatter = new Intl.RelativeTimeFormat(APP_LOCALE, {
 	numeric: "auto",
 });
 const LOCAL_DAY_OPTIONS = {
@@ -14,7 +15,7 @@ const LOCAL_DAY_OPTIONS = {
 	day: "numeric",
 	year: "numeric",
 } as const;
-const LOCAL_DATE_TIME_SCRIPT = `{var s="time[data-local-date-kind]",f=function(n){try{var k=n.dataset.localDateKind,v=n.dataset.localDateValue,e=n.dataset.localDateEnd,o=JSON.parse(n.dataset.localDateOptions||"{}"),d=new Date(v),t=d.getTime(),x=Date.now()-t,a=Math.abs(x),r;if(k==="date-time")r=new Intl.DateTimeFormat(void 0,o).format(d);else if(k==="date-range")r=new Intl.DateTimeFormat(void 0,o).formatRange(d,new Date(e));else if(k==="day")r=new Intl.DateTimeFormat(void 0,o).format(new Date(v+"T00:00:00"));else if(k==="relative-date"){var z=new Date(),q=(Date.UTC(z.getFullYear(),z.getMonth(),z.getDate())-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/${DAY_MS};r=new Intl.RelativeTimeFormat(void 0,{numeric:"auto"}).format(-q,"day")}else if(!Number.isFinite(t))r="—";else if(a<${MINUTE_MS})r="just now";else if(a>=${30 * DAY_MS})r=new Intl.DateTimeFormat(void 0,{month:"short",day:"numeric"}).format(d);else{var u=a<${HOUR_MS}?Math.floor(a/${MINUTE_MS})+"m":a<${DAY_MS}?Math.floor(a/${HOUR_MS})+"h":Math.floor(a/${DAY_MS})+"d";r=x<0?"in "+u:u+" ago"}n.textContent=r}catch{}};var c=function(r){if(r.nodeType===1&&r.matches&&r.matches(s))f(r);if(r.querySelectorAll)r.querySelectorAll(s).forEach(f)};c(document);new MutationObserver(function(m){m.forEach(function(r){r.addedNodes.forEach(c)})}).observe(document.documentElement,{childList:true,subtree:true})}`;
+const LOCAL_DATE_TIME_SCRIPT = `{var s="time[data-local-date-kind]",f=function(n){try{var k=n.dataset.localDateKind,v=n.dataset.localDateValue,e=n.dataset.localDateEnd,o=Object.assign({timeZone:"${APP_TIME_ZONE}"},JSON.parse(n.dataset.localDateOptions||"{}")),L="${APP_LOCALE}",d=new Date(v),t=d.getTime(),x=Date.now()-t,a=Math.abs(x),r;if(k==="date-time")r=new Intl.DateTimeFormat(L,o).format(d);else if(k==="date-range")r=new Intl.DateTimeFormat(L,o).formatRange(d,new Date(e));else if(k==="day")r=new Intl.DateTimeFormat(L,o).format(new Date(v+"T00:00:00Z"));else if(k==="relative-date"){var z=new Date(),q=(Date.UTC(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate())-Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))/${DAY_MS};r=new Intl.RelativeTimeFormat(L,{numeric:"auto"}).format(-q,"day")}else if(!Number.isFinite(t))r="—";else if(a<${MINUTE_MS})r="à l’instant";else if(a>=${30 * DAY_MS})r=new Intl.DateTimeFormat(L,{timeZone:"${APP_TIME_ZONE}",month:"short",day:"numeric"}).format(d);else{var u=a<${HOUR_MS}?Math.floor(a/${MINUTE_MS})+" min":a<${DAY_MS}?Math.floor(a/${HOUR_MS})+" h":Math.floor(a/${DAY_MS})+" j";r=x<0?"dans "+u:"il y a "+u}n.textContent=r}catch{}};var c=function(r){if(r.nodeType===1&&r.matches&&r.matches(s))f(r);if(r.querySelectorAll)r.querySelectorAll(s).forEach(f)};c(document);new MutationObserver(function(m){m.forEach(function(r){r.addedNodes.forEach(c)})}).observe(document.documentElement,{childList:true,subtree:true})}`;
 
 export function LocalDateTime({
 	date,
@@ -131,7 +132,7 @@ function formatRelativeTime(date: string): string {
 	if (!Number.isFinite(then)) return "—";
 	const difference = Date.now() - then;
 	const absolute = Math.abs(difference);
-	if (absolute < MINUTE_MS) return "just now";
+	if (absolute < MINUTE_MS) return "à l’instant";
 	if (absolute >= 30 * DAY_MS) {
 		return getDateTimeFormatter({ month: "short", day: "numeric" }).format(
 			new Date(then),
@@ -140,19 +141,19 @@ function formatRelativeTime(date: string): string {
 
 	const distance =
 		absolute < HOUR_MS
-			? `${Math.floor(absolute / MINUTE_MS)}m`
+			? `${Math.floor(absolute / MINUTE_MS)} min`
 			: absolute < DAY_MS
-				? `${Math.floor(absolute / HOUR_MS)}h`
-				: `${Math.floor(absolute / DAY_MS)}d`;
-	return difference < 0 ? `in ${distance}` : `${distance} ago`;
+				? `${Math.floor(absolute / HOUR_MS)} h`
+				: `${Math.floor(absolute / DAY_MS)} j`;
+	return difference < 0 ? `dans ${distance}` : `il y a ${distance}`;
 }
 
 function calendarDay(date: Date): number {
-	return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+	return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
 
 function dayDate(day: string): Date {
-	return new Date(`${day}T00:00:00`);
+	return new Date(`${day}T00:00:00Z`);
 }
 
 function getDateTimeFormatter(
@@ -162,7 +163,10 @@ function getDateTimeFormatter(
 	const cached = dateTimeFormatters.get(key);
 	if (cached) return cached;
 
-	const formatter = new Intl.DateTimeFormat(undefined, options);
+	const formatter = new Intl.DateTimeFormat(APP_LOCALE, {
+		timeZone: APP_TIME_ZONE,
+		...options,
+	});
 	dateTimeFormatters.set(key, formatter);
 	return formatter;
 }

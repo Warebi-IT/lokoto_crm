@@ -9,10 +9,11 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { AvailabilityView } from "./availability-view";
 
 export const metadata: Metadata = {
-	title: "Disponibilité des véhicules",
+	title: t.availability.disponibiliteDesVehicules,
 };
 
 export default function AvailabilityPage() {
@@ -20,9 +21,11 @@ export default function AvailabilityPage() {
 		<PageShell>
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Disponibilité des véhicules</PageShellTitle>
+					<PageShellTitle>
+						{t.availability.disponibiliteDesVehicules}
+					</PageShellTitle>
 					<PageShellDescription>
-						Vérifiez quels véhicules sont disponibles entre deux dates.
+						{t.availability.verifiezQuelsVehiculesSontDisponiblesEntre}
 					</PageShellDescription>
 				</PageShellHeading>
 			</PageShellHeader>

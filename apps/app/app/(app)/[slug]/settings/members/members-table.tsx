@@ -21,15 +21,16 @@ import { toast } from "sonner";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { LocalRelativeTime } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { membersSearchParams } from "./members-search-params";
 
 const ROLE_LABEL = {
-	owner: "Owner",
-	admin: "Admin",
-	member: "Member",
+	owner: t.settings.gerant,
+	admin: t.settings.gerant,
+	member: t.settings.employe,
 } as const;
 
 type Role = keyof typeof ROLE_LABEL;
@@ -45,7 +46,7 @@ function columns(
 	return [
 		{
 			id: "name",
-			header: "Name",
+			header: t.settings.nom,
 			sortable: true,
 			hideable: false,
 			width: "w-[28%]",
@@ -59,14 +60,16 @@ function columns(
 					/>
 					<span className="truncate font-medium">{row.name}</span>
 					{row.isViewer ? (
-						<span className="text-muted-foreground text-xs">You</span>
+						<span className="text-muted-foreground text-xs">
+							{t.settings.vous}
+						</span>
 					) : null}
 				</span>
 			),
 		},
 		{
 			id: "email",
-			header: "Email",
+			header: t.settings.eMail,
 			sortable: true,
 			width: "w-[28%]",
 			hideBelow: "md",
@@ -76,7 +79,7 @@ function columns(
 		},
 		{
 			id: "role",
-			header: "Role",
+			header: t.settings.role,
 			sortable: true,
 			width: "w-[14%]",
 			cell: (row) => (
@@ -85,21 +88,21 @@ function columns(
 		},
 		{
 			id: "agent",
-			header: "Research agent",
+			header: t.settings.agentDeRecherche,
 			width: "w-[14%]",
 			cell: (row) => (
 				<Switch
 					checked={row.agentEnabled}
 					disabled={!canChangeRoles || pending}
 					onCheckedChange={(enabled) => onToggleAgent(row, enabled)}
-					aria-label={`Research agent for ${row.name}`}
+					aria-label={t.settings.agentFor(row.name)}
 				/>
 			),
 		},
 		{
 			id: "joinedAt",
-			header: "Joined",
-			label: "Joined date",
+			header: t.settings.arrivee,
+			label: t.settings.dateDArrivee,
 			sortable: true,
 			align: "right",
 			width: "w-[14%]",
@@ -112,8 +115,8 @@ function columns(
 		},
 		{
 			id: "actions",
-			header: <span className="sr-only">Actions</span>,
-			label: "Actions",
+			header: <span className="sr-only">{t.settings.actions}</span>,
+			label: t.settings.actions,
 			hideable: false,
 			align: "right",
 			width: "w-[6%]",
@@ -123,7 +126,9 @@ function columns(
 						<DropdownMenuTrigger asChild>
 							<Button variant="ghost" size="icon" disabled={pending}>
 								<Icon icon={OverflowMenuHorizontal} />
-								<span className="sr-only">Change {row.name}'s role</span>
+								<span className="sr-only">
+									{t.settings.modifierLeRoleDe} {row.name}
+								</span>
 							</Button>
 						</DropdownMenuTrigger>
 
@@ -162,7 +167,7 @@ export function MembersTable() {
 		trpc.workspace.setMemberRole.mutationOptions({
 			onSuccess: async () => {
 				await cache.workspace();
-				toast.success("Role changed.");
+				toast.success(t.settings.roleModifie);
 			},
 			onError: (error) => toast.error(error.message),
 		}),
@@ -174,8 +179,8 @@ export function MembersTable() {
 				await cache.workspace();
 				toast.success(
 					member.agentEnabled
-						? "Research agent turned on."
-						: "Research agent turned off.",
+						? t.settings.agentDeRechercheActive
+						: t.settings.agentDeRechercheDesactive,
 				);
 			},
 			onError: (error) => toast.error(error.message),
@@ -187,7 +192,7 @@ export function MembersTable() {
 	const facets: DataTableFacet[] = [
 		{
 			id: "role",
-			label: "Role",
+			label: t.settings.role,
 			options: (Object.keys(ROLE_LABEL) as Role[]).flatMap((role) =>
 				(facetCounts?.role?.[role] ?? 0) > 0
 					? [{ value: role, label: ROLE_LABEL[role] }]
@@ -199,7 +204,7 @@ export function MembersTable() {
 	return (
 		<DataTable
 			query={query}
-			search={<ListSearch placeholder="Search by name or email…" />}
+			search={<ListSearch placeholder={t.settings.rechercherParNomOuEMail} />}
 			columns={columns(
 				workspace.data?.canChangeRoles ?? false,
 				(member, role) => setRole.mutate({ memberId: member.id, role }),
@@ -212,7 +217,7 @@ export function MembersTable() {
 			facets={facets}
 			getRowId={(row) => row.id}
 			loading={members.isFetching}
-			empty="Nobody matches this view."
+			empty={t.settings.personneNeCorrespondACetteVue}
 		/>
 	);
 }

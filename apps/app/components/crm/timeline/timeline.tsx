@@ -10,10 +10,12 @@ import { Button } from "@crm/ui/components/button";
 import type { CarbonIcon } from "@crm/ui/components/icon";
 import { Spinner } from "@crm/ui/components/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@crm/ui/components/toggle-group";
+import { dayInAppZone } from "@crm/ui/lib/format";
 import { cn } from "@crm/ui/lib/utils";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useQueryState } from "nuqs";
 import { DetailSheetEmpty, SECTION_TITLE } from "@/components/detail-sheet";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import { useHydrated } from "@/lib/use-hydrated";
 import { ActivityComposer } from "./activity-composer";
@@ -32,12 +34,12 @@ export type TimelineAnchor =
 	| { rentalContractId: string };
 
 const TAB_LABELS: Record<TimelineTab, string> = {
-	all: "All",
-	notes: "Notes",
-	email: "Email",
-	meetings: "Meetings",
-	upcoming: "Upcoming",
-	done: "Done",
+	all: t.timeline.tout,
+	notes: t.timeline.notes,
+	email: t.timeline.eMails,
+	meetings: t.timeline.rendezVous,
+	upcoming: t.timeline.aVenir,
+	done: t.timeline.termine,
 };
 
 const EMPTY_STATES: Record<
@@ -45,33 +47,28 @@ const EMPTY_STATES: Record<
 	{ title: string; description: string }
 > = {
 	all: {
-		title: "Nothing has happened yet",
-		description:
-			"Calls, notes, emails and meetings all land here. Log the first one above, or wait for Gmail and Calendar to sync.",
+		title: t.timeline.rienNeSEstEncorePasse,
+		description: t.timeline.appelsNotesEMailsEtRendez,
 	},
 	notes: {
-		title: "No notes",
-		description:
-			"Notes are what you write down for the next person to read — what they care about, who else is involved, what you promised.",
+		title: t.timeline.aucuneNote,
+		description: t.timeline.lesNotesSontCeQueVous,
 	},
 	email: {
-		title: "No email",
-		description:
-			"Threads appear here as they are synced from Gmail. Nothing from before this mailbox was connected is imported.",
+		title: t.timeline.aucunEMail,
+		description: t.timeline.lesConversationsApparaissentIciAuFil,
 	},
 	meetings: {
-		title: "No meetings",
-		description:
-			"Calendar events with someone from this record on them show up here, past and upcoming.",
+		title: t.timeline.aucunRendezVous,
+		description: t.timeline.lesRendezVousAvecUnePersonne,
 	},
 	upcoming: {
-		title: "Nothing outstanding",
-		description:
-			"Tasks you have not finished appear here, and at the top of the All tab until they are done.",
+		title: t.timeline.rienEnAttente,
+		description: t.timeline.lesTachesNonTermineesApparaissentIci,
 	},
 	done: {
-		title: "Nothing finished yet",
-		description: "Tasks move here once you tick them off.",
+		title: t.timeline.rienDeTermine,
+		description: t.timeline.lesTachesPassentIciUneFois,
 	},
 };
 
@@ -84,7 +81,7 @@ const EMPTY_ICONS: Record<TimelineTab, CarbonIcon> = {
 	done: Checkmark,
 };
 
-const dayFormat = new Intl.DateTimeFormat("en-US", {
+const dayFormat = new Intl.DateTimeFormat("fr-FR", {
 	weekday: "short",
 	month: "short",
 	day: "numeric",
@@ -94,13 +91,11 @@ const dayFormat = new Intl.DateTimeFormat("en-US", {
 function dayLabel(day: string, local: boolean): string {
 	const now = new Date();
 	const today = dayKey(now.toISOString(), local);
-	const yesterdayDate = local
-		? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
-		: new Date(Date.now() - 86_400_000);
+	const yesterdayDate = new Date(now.getTime() - 86_400_000);
 	const yesterday = dayKey(yesterdayDate.toISOString(), local);
 
-	if (day === today) return "Today";
-	if (day === yesterday) return "Yesterday";
+	if (day === today) return t.timeline.aujourdHui;
+	if (day === yesterday) return t.timeline.hier;
 	return dayFormat.format(new Date(`${day}T00:00:00`));
 }
 
@@ -127,11 +122,7 @@ function byDay(entries: TimelineEntryData[], local: boolean) {
 function dayKey(value: string, local: boolean): string {
 	if (!local) return value.slice(0, 10);
 	const date = new Date(value);
-	return [
-		date.getFullYear(),
-		String(date.getMonth() + 1).padStart(2, "0"),
-		String(date.getDate()).padStart(2, "0"),
-	].join("-");
+	return dayInAppZone(date);
 }
 
 function TimelineDay({
@@ -225,7 +216,7 @@ export function Timeline({ anchor }: { anchor: TimelineAnchor }) {
 				<div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-4">
 					{pinnedEntries.length > 0 ? (
 						<TimelineDay
-							label="Outstanding"
+							label={t.timeline.enAttente}
 							entries={pinnedEntries}
 							anchor={anchor}
 						/>
@@ -249,7 +240,7 @@ export function Timeline({ anchor }: { anchor: TimelineAnchor }) {
 							onClick={() => history.fetchNextPage()}
 						>
 							{history.isFetchingNextPage ? <Spinner /> : null}
-							Show older
+							{t.timeline.voirPlusAncien}
 						</Button>
 					) : null}
 				</div>

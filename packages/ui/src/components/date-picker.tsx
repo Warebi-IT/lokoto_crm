@@ -12,6 +12,7 @@ import {
 import { selectTriggerVariants } from "@crm/ui/components/select";
 import { formatDay, fromDay, toDay } from "@crm/ui/lib/format";
 import { cn } from "@crm/ui/lib/utils";
+import { labels } from "@crm/ui/lib/labels";
 import type { VariantProps } from "class-variance-authority";
 import { useState } from "react";
 
@@ -19,7 +20,7 @@ export function DatePicker({
 	id,
 	value,
 	onChange,
-	placeholder = "Select a date",
+	placeholder = labels.selectDate,
 	variant,
 	size = "default",
 }: {
@@ -78,7 +79,7 @@ export function DatePicker({
 							className="w-full justify-start"
 							onClick={() => choose("")}
 						>
-							Clear
+							{labels.clear}
 						</Button>
 					</div>
 				) : null}

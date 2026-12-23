@@ -1,13 +1,16 @@
+export const APP_LOCALE = "fr-FR";
+export const APP_TIME_ZONE = "Africa/Dakar";
+
 export function formatCount(
 	count: number,
 	noun: string,
 	plural = `${noun}s`,
 ): string {
-	return `${count} ${count === 1 ? noun : plural}`;
+	return `${count} ${count < 2 ? noun : plural}`;
 }
 
 const WELL_FORMED_CURRENCY_CODE = /^[A-Za-z]{3}$/;
-const percentFormat = new Intl.NumberFormat("en-US", {
+const percentFormat = new Intl.NumberFormat(APP_LOCALE, {
 	style: "percent",
 	maximumFractionDigits: 0,
 });
@@ -15,7 +18,7 @@ const percentFormat = new Intl.NumberFormat("en-US", {
 function displayCurrencyCode(currency: string): string {
 	return WELL_FORMED_CURRENCY_CODE.test(currency)
 		? currency.toUpperCase()
-		: "USD";
+		: "XOF";
 }
 
 const currencyDigits = new Map<string, number>();
@@ -34,12 +37,22 @@ function fractionDigits(code: string): number {
 	return digits;
 }
 
-export function formatMoney(cents: number, currency = "usd"): string {
+function formatFrancs(amount: number, compact: boolean): string {
+	const digits = new Intl.NumberFormat(APP_LOCALE, {
+		notation: compact ? "compact" : "standard",
+		maximumFractionDigits: compact ? 1 : 0,
+	}).format(amount);
+
+	return `${digits.replace(/\s/g, "\u00a0")}\u00a0FCFA`;
+}
+
+export function formatMoney(cents: number, currency = "XOF"): string {
 	const code = displayCurrencyCode(currency);
+	if (code === "XOF") return formatFrancs(cents / 100, false);
 	const whole = cents % 100 === 0;
 	const digits = fractionDigits(code);
 
-	return new Intl.NumberFormat(undefined, {
+	return new Intl.NumberFormat(APP_LOCALE, {
 		style: "currency",
 		currency: code,
 		minimumFractionDigits: whole ? 0 : Math.min(2, digits),
@@ -47,10 +60,13 @@ export function formatMoney(cents: number, currency = "usd"): string {
 	}).format(cents / 100);
 }
 
-export function formatMoneyCompact(cents: number, currency = "usd"): string {
-	return new Intl.NumberFormat(undefined, {
+export function formatMoneyCompact(cents: number, currency = "XOF"): string {
+	const code = displayCurrencyCode(currency);
+	if (code === "XOF") return formatFrancs(cents / 100, true);
+
+	return new Intl.NumberFormat(APP_LOCALE, {
 		style: "currency",
-		currency: displayCurrencyCode(currency),
+		currency: code,
 		notation: "compact",
 		maximumFractionDigits: cents % 100_000 === 0 ? 0 : 1,
 	}).format(cents / 100);
@@ -60,7 +76,7 @@ export function formatPercent(rate: number): string {
 	return percentFormat.format(rate);
 }
 
-const dayFormat = new Intl.DateTimeFormat("en-US", {
+const dayFormat = new Intl.DateTimeFormat(APP_LOCALE, {
 	month: "short",
 	day: "numeric",
 	year: "numeric",
@@ -94,4 +110,18 @@ export function initialsFromName(name: string | null | undefined): string {
 	if (parts.length === 1) return first.slice(0, 2).toUpperCase();
 	const last = parts[parts.length - 1] ?? first;
 	return (first.slice(0, 1) + last.slice(0, 1)).toUpperCase();
+}
+
+export function dayInAppZone(date: Date = new Date()): string {
+	return new Intl.DateTimeFormat("en-CA", {
+		timeZone: APP_TIME_ZONE,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).format(date);
+}
+
+export function parseAmount(value: string): number {
+	const normalized = value.replace(/\s/g, "").replace(",", ".");
+	return normalized === "" ? Number.NaN : Number(normalized);
 }

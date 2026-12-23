@@ -11,6 +11,7 @@ import { ThreadMessage } from "@crm/ui/components/thread-message";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { LocalDateTime } from "@/components/local-date-time";
+import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
@@ -45,7 +46,9 @@ export function EmailThreadEntry({
 		>
 			<AccordionItem value={threadId}>
 				<AccordionTrigger variant="subtle">
-					{messageCount === 1 ? "1 message" : `${messageCount} messages`}
+					{messageCount === 1
+						? t.timeline.n1Message
+						: t.timeline.messages(messageCount)}
 				</AccordionTrigger>
 
 				<AccordionContent>
@@ -82,7 +85,7 @@ export function EmailThreadEntry({
 												rel="noreferrer"
 												className="text-muted-foreground underline underline-offset-3 hover:text-foreground"
 											>
-												Open in {message.mailboxName}
+												{t.timeline.ouvrirDans} {message.mailboxName}
 											</a>
 										) : null
 									}

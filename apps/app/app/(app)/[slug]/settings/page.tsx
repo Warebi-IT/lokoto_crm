@@ -9,6 +9,7 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
@@ -16,7 +17,7 @@ import { AgentCost } from "./agent-cost";
 import { WorkspaceForm } from "./workspace-form";
 
 export const metadata: Metadata = {
-	title: "General",
+	title: t.settings.general,
 };
 
 export default function GeneralSettingsPage() {
@@ -24,9 +25,9 @@ export default function GeneralSettingsPage() {
 		<PageShell>
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Général</PageShellTitle>
+					<PageShellTitle>{t.settings.general}</PageShellTitle>
 					<PageShellDescription>
-						Who you are, and what the research agent costs.
+						{t.settings.votreAgenceEtLeCoutDe}
 					</PageShellDescription>
 				</PageShellHeading>
 			</PageShellHeader>

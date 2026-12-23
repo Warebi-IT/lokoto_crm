@@ -4,9 +4,10 @@ import ChevronLeft from "@carbon/icons-react/es/ChevronLeft";
 import ChevronRight from "@carbon/icons-react/es/ChevronRight";
 import { Button } from "@crm/ui/components/button";
 import { Spinner } from "@crm/ui/components/spinner";
+import { labels } from "@crm/ui/lib/labels";
 import type { ReactNode } from "react";
 
-const numberFormat = new Intl.NumberFormat();
+const numberFormat = new Intl.NumberFormat("fr-FR");
 
 export function TablePagination({
 	page,
@@ -34,10 +35,12 @@ export function TablePagination({
 				{loading && <Spinner />}
 				{meta ??
 					(total === 0
-						? "No results"
-						: `Showing ${numberFormat.format(rangeStart)}–${numberFormat.format(
-								rangeEnd,
-							)} of ${numberFormat.format(total)}`)}
+						? labels.noResults
+						: labels.range(
+								numberFormat.format(rangeStart),
+								numberFormat.format(rangeEnd),
+								numberFormat.format(total),
+							))}
 			</span>
 			{totalPages > 1 && (
 				<div className="flex items-center gap-2">
@@ -48,7 +51,7 @@ export function TablePagination({
 						onClick={() => onPageChange(Math.max(1, page - 1))}
 					>
 						<ChevronLeft data-icon="inline-start" />
-						Previous
+						{labels.previous}
 					</Button>
 					<span className="text-muted-foreground text-xs tabular-nums">
 						{page} / {totalPages}
@@ -59,7 +62,7 @@ export function TablePagination({
 						disabled={page >= totalPages}
 						onClick={() => onPageChange(page + 1)}
 					>
-						Next
+						{labels.next}
 						<ChevronRight data-icon="inline-end" />
 					</Button>
 				</div>

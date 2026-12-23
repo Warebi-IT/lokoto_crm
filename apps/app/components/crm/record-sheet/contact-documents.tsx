@@ -10,6 +10,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useId } from "react";
 import { toast } from "sonner";
 import { DetailSheetBody, DetailSheetSection } from "@/components/detail-sheet";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import type { RouterOutputs } from "@/lib/trpc/types";
 
@@ -17,9 +18,9 @@ type Contact = RouterOutputs["contacts"]["byId"];
 type ContactDocument = Contact["documents"][number];
 
 const DOCUMENT_TYPES = [
-	{ value: "DRIVERS_LICENSE", label: "Permis de conduire" },
-	{ value: "ID_CARD", label: "Pièce d’identité" },
-	{ value: "PROOF_OF_ADDRESS", label: "Justificatif de domicile" },
+	{ value: "DRIVERS_LICENSE", label: t.contactSheet.permisDeConduire },
+	{ value: "ID_CARD", label: t.contactSheet.pieceDIdentite },
+	{ value: "PROOF_OF_ADDRESS", label: t.contactSheet.justificatifDeDomicile },
 ] as const;
 
 export function ContactDocuments({ contact }: { contact: Contact }) {
@@ -47,7 +48,7 @@ export function ContactDocuments({ contact }: { contact: Contact }) {
 				<DocumentTypeSection
 					contactId={contact.id}
 					type="OTHER"
-					label="Autre document"
+					label={t.contactSheet.autreDocument}
 					documents={other}
 					allowUpload={false}
 				/>
@@ -81,12 +82,10 @@ function DocumentTypeSection({
 				method: "POST",
 				body,
 			});
-			if (!response.ok) throw new Error("L’envoi du document a échoué.");
+			if (!response.ok) throw new Error(t.contactSheet.lEnvoiDuDocumentAEchoue);
 			const result = (await response.json()) as { stored: boolean };
 			if (!result.stored) {
-				throw new Error(
-					"Le stockage des documents n’est pas encore configuré sur ce serveur.",
-				);
+				throw new Error(t.contactSheet.leStockageDesDocumentsNEst);
 			}
 		},
 		onSuccess: () => cache.contact(contactId, { settle: "record" }),
@@ -99,7 +98,7 @@ function DocumentTypeSection({
 				`/api/contacts/${contactId}/documents/${documentId}`,
 				{ method: "DELETE" },
 			);
-			if (!response.ok) throw new Error("La suppression a échoué.");
+			if (!response.ok) throw new Error(t.contactSheet.laSuppressionAEchoue);
 		},
 		onSuccess: () => cache.contact(contactId, { settle: "record" }),
 		onError: (error: Error) => toast.error(error.message),
@@ -108,7 +107,9 @@ function DocumentTypeSection({
 	return (
 		<DetailSheetSection title={label}>
 			{documents.length === 0 ? (
-				<p className="text-muted-foreground text-sm">Aucun document.</p>
+				<p className="text-muted-foreground text-sm">
+					{t.contactSheet.aucunDocument}
+				</p>
 			) : (
 				<ul className="flex flex-col gap-2">
 					{documents.map((document) => (
@@ -127,14 +128,14 @@ function DocumentTypeSection({
 									className="shrink-0 text-muted-foreground"
 								/>
 								<span className="truncate">
-									{document.fileName ?? "Document"}
+									{document.fileName ?? t.contactSheet.document}
 								</span>
 							</a>
 							<Button
 								type="button"
 								variant="ghost"
 								size="icon-sm"
-								aria-label="Supprimer"
+								aria-label={t.contactSheet.supprimer}
 								disabled={remove.isPending}
 								onClick={() => remove.mutate(document.id)}
 							>
@@ -147,7 +148,7 @@ function DocumentTypeSection({
 
 			{allowUpload ? (
 				<Field>
-					<FieldLabel htmlFor={inputId}>Ajouter</FieldLabel>
+					<FieldLabel htmlFor={inputId}>{t.contactSheet.ajouter}</FieldLabel>
 					<Input
 						id={inputId}
 						type="file"

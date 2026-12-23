@@ -1,0 +1,33 @@
+export const contacts = {
+	nom: "Nom",
+	sexe: "Sexe",
+	homme: "Homme",
+	femme: "Femme",
+	coordonnees: "Coordonnées",
+	dossiers: "Dossiers",
+	dossierComplet: "Dossier complet",
+	dossierIncomplet: "Dossier incomplet",
+	creeLe: "Créé le",
+	dateDeCreation: "Date de création",
+	derniereActivite: "Dernière activité",
+	rechercherUnClientParNomOu: "Rechercher un client par nom ou e-mail…",
+	aucunClientNeCorrespondACette: "Aucun client ne correspond à cette vue.",
+	nouveauClient: "Nouveau client",
+	added: (name: string) => `${name} ajouté.`,
+	lAdresseEMailEstUnique:
+		"L’adresse e-mail est unique. Un même client ne sera pas créé deux fois.",
+	prenom: "Prénom",
+	eMail: "E-mail",
+	ajouterLeClient: "Ajouter le client",
+	annuler: "Annuler",
+	enriching: (count: string) =>
+		`Recherche d’informations sur ${count} — la liste sera mise à jour.`,
+	bulkDeleted: (count: string) => `${count} : suppression effectuée.`,
+	actualiserLesInformations: "Actualiser les informations",
+	supprimer: "Supprimer",
+	confirmDelete: (count: string) => `Supprimer ${count} ?`,
+	leursAdressesEMailSerontExclues:
+		"Leurs adresses e-mail seront exclues de la synchronisation. Cette action est irréversible.",
+	clients: "Clients",
+	listeDeClients: "Liste de clients",
+} as const;

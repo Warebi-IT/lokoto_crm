@@ -13,13 +13,14 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { contactName } from "@/components/crm/contact-name";
+import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { QuickAddForm } from "./quick-add";
 
 const ROLE_OPTIONS = [
-	{ value: DriverRole.PRIMARY, label: "Primary renter" },
-	{ value: DriverRole.ADDITIONAL, label: "Additional driver" },
+	{ value: DriverRole.PRIMARY, label: t.contactSheet.locatairePrincipal },
+	{ value: DriverRole.ADDITIONAL, label: t.contactSheet.conducteurAdditionnel },
 ];
 
 export function AttachDriver({
@@ -52,8 +53,8 @@ export function AttachDriver({
 				await cache.rentalContract(contractId);
 				toast.success(
 					person
-						? `${contactName(person)} is driving on this contract.`
-						: "Added to the contract.",
+						? t.contactSheet.isDriving(contactName(person))
+						: t.contactSheet.ajouteAuContrat,
 				);
 				onDone();
 			},
@@ -64,21 +65,21 @@ export function AttachDriver({
 	const nobody = !options.isPending && candidates.length === 0;
 
 	const placeholder = options.isPending
-		? "Loading…"
+		? t.contactSheet.chargement
 		: nobody
-			? "Nobody else to add"
-			: "Choose somebody";
+			? t.contactSheet.personneDAutreAAjouter
+			: t.contactSheet.choisissezUnePersonne;
 
 	return (
 		<QuickAddForm
-			submitLabel="Add driver"
+			submitLabel={t.contactSheet.ajouterUnConducteur}
 			pending={attach.isPending}
 			ready={contactId !== ""}
 			onCancel={onDone}
 			onSubmit={() => attach.mutate({ contractId, contactId, role })}
 		>
 			<Field>
-				<FieldLabel htmlFor={personId}>Client</FieldLabel>
+				<FieldLabel htmlFor={personId}>{t.contactSheet.client}</FieldLabel>
 				<Select value={contactId} onValueChange={setContactId}>
 					<SelectTrigger id={personId} className="w-full" disabled={nobody}>
 						<SelectValue placeholder={placeholder} />
@@ -93,7 +94,7 @@ export function AttachDriver({
 				</Select>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={roleId}>Rôle</FieldLabel>
+				<FieldLabel htmlFor={roleId}>{t.contactSheet.role}</FieldLabel>
 				<Select
 					value={role}
 					onValueChange={(next) => setRole(next as DriverRole)}

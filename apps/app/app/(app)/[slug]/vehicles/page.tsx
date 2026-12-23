@@ -10,6 +10,7 @@ import {
 	PageShellLoading,
 	PageShellTitle,
 } from "@/components/page-shell";
+import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
@@ -18,7 +19,7 @@ import { vehiclesSearchParams } from "./vehicles-search-params";
 import { VehiclesTable } from "./vehicles-table";
 
 export const metadata: Metadata = {
-	title: "Véhicules",
+	title: t.vehicles.vehicules3,
 };
 
 export default function VehiclesPage({
@@ -28,9 +29,9 @@ export default function VehiclesPage({
 		<PageShell className="min-h-0">
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>Véhicules</PageShellTitle>
+					<PageShellTitle>{t.vehicles.vehicules3}</PageShellTitle>
 					<PageShellDescription>
-						La flotte — voitures, motos, scooters, camions et minibus.
+						{t.vehicles.laFlotteVoituresMotosScootersCamions}
 					</PageShellDescription>
 				</PageShellHeading>
 				<PageShellActions>

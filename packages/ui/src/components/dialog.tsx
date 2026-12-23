@@ -2,6 +2,7 @@
 
 import { Button } from "@crm/ui/components/button";
 import { cn } from "@crm/ui/lib/utils";
+import { labels } from "@crm/ui/lib/labels";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type * as React from "react";
@@ -74,7 +75,7 @@ function DialogContent({
 							size="icon-sm"
 						>
 							<XIcon />
-							<span className="sr-only">Close</span>
+							<span className="sr-only">{labels.close}</span>
 						</Button>
 					</DialogPrimitive.Close>
 				)}
@@ -113,7 +114,7 @@ function DialogFooter({
 			{children}
 			{showCloseButton && (
 				<DialogPrimitive.Close asChild>
-					<Button variant="outline">Close</Button>
+					<Button variant="outline">{labels.close}</Button>
 				</DialogPrimitive.Close>
 			)}
 		</div>

@@ -3,7 +3,7 @@ import {
 	type Prisma,
 	Prisma as PrismaNamespace,
 	RentalContractStatus,
-	type VehicleStatus,
+	VehicleStatus,
 	VehicleStatus as VehicleStatusEnum,
 } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
@@ -19,10 +19,17 @@ import {
 	type StampTargets,
 } from "../crm/activity-stamp.service";
 import { type BulkResult, runBulk } from "../crm/bulk";
-import { decimalFromCents, fromCents, parseDate, toCents } from "../crm/values";
+import {
+	assertWholeAmounts,
+	decimalFromCents,
+	fromCents,
+	parseDate,
+	toCents,
+} from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
+import { allowed, assertAllowed } from "../permissions/actor";
 import {
 	countsByKey,
 	FACET_ALL,
@@ -220,7 +227,7 @@ export class VehiclesService {
 		});
 
 		if (!vehicle) {
-			throw new NotFoundException(`No vehicle with id ${id}.`);
+			throw new NotFoundException(`Aucun véhicule avec l’identifiant ${id}.`);
 		}
 
 		const {
@@ -272,7 +279,9 @@ export class VehiclesService {
 		const startDate = parseDate(input.startDate);
 		const endDate = parseDate(input.endDate);
 		if (!startDate || !endDate || endDate <= startDate) {
-			throw new BadRequestException("Return date must be after pickup date.");
+			throw new BadRequestException(
+				"La date de retour doit suivre la date de départ.",
+			);
 		}
 
 		const rows = await this.db.vehicle.findMany({
@@ -323,9 +332,12 @@ export class VehiclesService {
 	}
 
 	async create(input: VehicleCreateInput) {
+		assertAllowed("vehicle.write");
+
 		const currency = normalizeCurrency(
 			input.currency ?? (await this.conversion.reportingCurrency()),
 		);
+		assertWholeAmounts(currency, input.dailyRateCents);
 		const fx = await this.conversion.convertFields(
 			decimalFromCents(input.dailyRateCents),
 			currency,
@@ -390,6 +402,8 @@ export class VehiclesService {
 	}
 
 	async update(id: string, input: VehicleUpdateInput) {
+		await this.assertMayUpdate(id, input);
+
 		const data: Prisma.VehicleUpdateInput = {};
 
 		if (input.type !== undefined) data.type = input.type;
@@ -434,7 +448,7 @@ export class VehiclesService {
 			});
 
 			if (!current) {
-				throw new NotFoundException(`No vehicle with id ${id}.`);
+				throw new NotFoundException(`Aucun véhicule avec l’identifiant ${id}.`);
 			}
 
 			const dailyRate =
@@ -445,6 +459,8 @@ export class VehiclesService {
 				input.currency !== undefined
 					? normalizeCurrency(input.currency)
 					: normalizeCurrency(current.currency);
+
+			assertWholeAmounts(currency, input.dailyRateCents);
 
 			Object.assign(
 				data,
@@ -458,7 +474,7 @@ export class VehiclesService {
 					await this.fields.applyValues(tx, "VEHICLE", id, input.fields);
 				}
 
-				return tx.vehicle.update({
+				return await tx.vehicle.update({
 					where: { id },
 					data,
 					select: { id: true, plateNumber: true },
@@ -470,6 +486,8 @@ export class VehiclesService {
 	}
 
 	async delete(id: string): Promise<{ id: string; plateNumber: string }> {
+		assertAllowed("vehicle.write");
+
 		let deleted: { targets: StampTargets; plateNumber: string };
 
 		try {
@@ -499,18 +517,33 @@ export class VehiclesService {
 	}
 
 	async bulkSetStatus(input: VehicleBulkStatusInput): Promise<BulkResult> {
+		assertAllowed(
+			input.status === VehicleStatus.MAINTENANCE
+				? "vehicle.maintenance"
+				: "vehicle.write",
+		);
+
 		return runBulk(input.ids, (id) =>
 			this.db.vehicle.update({ where: { id }, data: { status: input.status } }),
 		);
 	}
 
 	async bulkDelete(ids: string[]): Promise<BulkResult> {
+		assertAllowed("vehicle.write");
+
 		return runBulk(ids, (id) => this.delete(id));
 	}
 
 	async setFinancing(input: VehicleSetFinancingInput) {
+		assertAllowed("vehicle.write");
+
 		const currency = normalizeCurrency(
 			input.currency ?? (await this.conversion.reportingCurrency()),
+		);
+		assertWholeAmounts(
+			currency,
+			input.principalAmountCents,
+			input.monthlyPaymentCents,
 		);
 		const principal = decimalFromCents(input.principalAmountCents);
 		const monthlyPayment =
@@ -518,7 +551,9 @@ export class VehiclesService {
 				? principal?.dividedBy(input.termMonths ?? 1)
 				: decimalFromCents(input.monthlyPaymentCents);
 		if (!monthlyPayment) {
-			throw new BadRequestException("A financing plan needs a valid amount.");
+			throw new BadRequestException(
+				"Un financement doit avoir un montant valide.",
+			);
 		}
 		const fx = await this.conversion.convertFields(monthlyPayment, currency);
 		const fields = {
@@ -556,6 +591,8 @@ export class VehiclesService {
 	}
 
 	async clearFinancing(vehicleId: string): Promise<{ vehicleId: string }> {
+		assertAllowed("vehicle.write");
+
 		await this.db.vehicleFinancing.deleteMany({ where: { vehicleId } });
 		return { vehicleId };
 	}
@@ -587,6 +624,32 @@ export class VehiclesService {
 		return where;
 	}
 
+	private async assertMayUpdate(
+		id: string,
+		input: VehicleUpdateInput,
+	): Promise<void> {
+		if (allowed("vehicle.write")) return;
+
+		const changed = Object.entries(input)
+			.filter(([, value]) => value !== undefined)
+			.map(([key]) => key);
+
+		if (changed.length === 1 && changed[0] === "status") {
+			if (input.status === VehicleStatus.MAINTENANCE) return;
+
+			if (input.status === VehicleStatus.AVAILABLE) {
+				const current = await this.db.vehicle.findUnique({
+					where: { id },
+					select: { status: true },
+				});
+
+				if (current?.status === VehicleStatus.MAINTENANCE) return;
+			}
+		}
+
+		assertAllowed("vehicle.write");
+	}
+
 	private async facetCounts(input: VehicleListInput) {
 		const where = this.searchFilter(input.q);
 
@@ -610,7 +673,7 @@ export class VehiclesService {
 			error instanceof PrismaNamespace.PrismaClientKnownRequestError &&
 			error.code === "P2025"
 		) {
-			return new NotFoundException(`No vehicle with id ${id}.`);
+			return new NotFoundException(`Aucun véhicule avec l’identifiant ${id}.`);
 		}
 		return this.translateRelations(error);
 	}
@@ -621,7 +684,7 @@ export class VehiclesService {
 			error.code === "P2002"
 		) {
 			return new BadRequestException(
-				"A vehicle with that plate number already exists.",
+				"Un véhicule avec cette immatriculation existe déjà.",
 			);
 		}
 		if (
@@ -629,7 +692,7 @@ export class VehiclesService {
 			(error.code === "P2003" || error.code === "P2025")
 		) {
 			return new BadRequestException(
-				"That vehicle relation is no longer valid.",
+				"Ce lien avec le véhicule n’est plus valide.",
 			);
 		}
 		return error;

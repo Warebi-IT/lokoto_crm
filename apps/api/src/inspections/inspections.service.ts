@@ -1,6 +1,12 @@
-import { type Db, InspectionType, Prisma as PrismaNamespace } from "@crm/db";
+import {
+	type Db,
+	InspectionType,
+	Prisma as PrismaNamespace,
+	RentalContractStatus,
+} from "@crm/db";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectDatabase } from "../database/database.constants";
+import { allowed, assertAllowed } from "../permissions/actor";
 import { RentalContractsService } from "../rental-contracts/rental-contracts.service";
 import type { InspectionCreateInput } from "./inspections.contracts";
 
@@ -48,6 +54,17 @@ export class InspectionsService {
 		const inspectedAt = input.inspectedAt
 			? new Date(input.inspectedAt)
 			: new Date();
+
+		if (!allowed("contract.reopenClosed")) {
+			const contract = await this.db.rentalContract.findUnique({
+				where: { id: input.rentalContractId },
+				select: { status: true },
+			});
+
+			if (contract?.status === RentalContractStatus.COMPLETED) {
+				assertAllowed("contract.reopenClosed");
+			}
+		}
 
 		let inspection: { id: string; rentalContractId: string };
 
@@ -109,7 +126,9 @@ export class InspectionsService {
 			error instanceof PrismaNamespace.PrismaClientKnownRequestError &&
 			error.code === "P2025"
 		) {
-			return new NotFoundException(`No inspection with id ${id}.`);
+			return new NotFoundException(
+				`Aucun état des lieux avec l’identifiant ${id}.`,
+			);
 		}
 		return error;
 	}

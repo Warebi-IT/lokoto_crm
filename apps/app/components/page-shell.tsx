@@ -2,6 +2,7 @@ import { Skeleton } from "@crm/ui/components/skeleton";
 import { Spinner } from "@crm/ui/components/spinner";
 import { cn } from "@crm/ui/lib/utils";
 import type * as React from "react";
+import { t } from "@/lib/i18n";
 import { PageTransition } from "./page-transition";
 
 function PageShell({ className, ...props }: React.ComponentProps<"div">) {
@@ -145,7 +146,7 @@ function PageShellFallback() {
 				</div>
 			</div>
 			<span role="status" className="sr-only">
-				Loading page…
+				{t.navigation.chargementDeLaPage}
 			</span>
 		</PageShell>
 	);
