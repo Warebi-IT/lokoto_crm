@@ -21,6 +21,25 @@ export const updateWorkspaceInput = z.object({
 		.optional(),
 });
 
+const profileText = (max: number) =>
+	z.string().trim().max(max).nullable().optional();
+
+export const updateAgencyProfileInput = z.object({
+	city: profileText(80),
+	district: profileText(80),
+	address: profileText(255),
+	phone: z
+		.string()
+		.trim()
+		.max(20, "Le numéro de téléphone est limité à 20 caractères.")
+		.regex(/^\+?[0-9 ().-]*$/, "Ce numéro de téléphone n’est pas valide.")
+		.nullable()
+		.optional(),
+	marketplaceVisible: z.boolean().optional(),
+});
+
+export type UpdateAgencyProfileInput = z.infer<typeof updateAgencyProfileInput>;
+
 export const setMemberRoleInput = z.object({
 	memberId: z.string().min(1),
 	role: z.enum(WORKSPACE_ROLES),

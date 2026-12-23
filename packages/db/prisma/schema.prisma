@@ -145,6 +145,16 @@ enum RentalContractStatus {
 enum RentalChannel {
   AGENT
   ONLINE
+  MARKETPLACE
+}
+
+enum MarketCategory {
+  CITY_CAR
+  SEDAN
+  SUV
+  PICKUP
+  MINIBUS
+  UTILITY
 }
 
 enum FuelLevel {
@@ -990,6 +1000,9 @@ model Vehicle {
   registrationExpiresAt        DateTime?
   technicalInspectionExpiresAt DateTime?
   roadTaxExpiresAt             DateTime?
+
+  marketCategory       MarketCategory?
+  marketplacePublished Boolean         @default(false)
 
   categoryId String?
   category   VehicleCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -1843,6 +1856,11 @@ model Organization {
   createdAt          DateTime
   metadata           String?
   website            String?
+  city               String?
+  district           String?
+  address            String?
+  phone              String?
+  marketplaceVisible Boolean             @default(false)
   members            Member[]
   invitations        Invitation[]
   joinCode           String?

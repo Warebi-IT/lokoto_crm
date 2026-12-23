@@ -233,6 +233,8 @@ export class VehiclesService {
 				technicalInspectionExpiresAt: true,
 				roadTaxExpiresAt: true,
 				categoryId: true,
+				marketCategory: true,
+				marketplacePublished: true,
 				category: {
 					select: { name: true, dailyRate: true, currency: true },
 				},
@@ -552,6 +554,12 @@ export class VehiclesService {
 		}
 		if (input.roadTaxExpiresAt !== undefined) {
 			data.roadTaxExpiresAt = parseDate(input.roadTaxExpiresAt);
+		}
+		if (input.marketCategory !== undefined) {
+			data.marketCategory = input.marketCategory;
+		}
+		if (input.marketplacePublished !== undefined) {
+			data.marketplacePublished = input.marketplacePublished;
 		}
 		if (input.categoryId !== undefined) {
 			await requireOwned(this.db, { categoryId: input.categoryId });

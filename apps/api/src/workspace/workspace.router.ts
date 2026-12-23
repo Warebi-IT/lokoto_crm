@@ -18,6 +18,7 @@ import {
 	memberListInput,
 	setMemberAgentInput,
 	setMemberRoleInput,
+	updateAgencyProfileInput,
 	updateWorkspaceInput,
 } from "./workspace.contracts";
 import { WorkspaceService } from "./workspace.service";
@@ -65,6 +66,15 @@ export class WorkspaceRouter {
 		@Input() input: z.infer<typeof updateWorkspaceInput>,
 	) {
 		return this.workspace.update(ctx.user.id, input);
+	}
+
+	@Mutation({ input: updateAgencyProfileInput })
+	@UseMiddlewares(AuthMiddleware)
+	async updateProfile(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof updateAgencyProfileInput>,
+	) {
+		return this.workspace.updateProfile(ctx.user.id, input);
 	}
 
 	@Mutation({ input: setMemberRoleInput })

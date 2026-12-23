@@ -1,4 +1,10 @@
-import { FinancingType, FuelType, VehicleStatus, VehicleType } from "@crm/db";
+import {
+	FinancingType,
+	FuelType,
+	MarketCategory,
+	VehicleStatus,
+	VehicleType,
+} from "@crm/db";
 import { z } from "zod";
 import { bulkIdsInput } from "../crm/bulk";
 import {
@@ -18,6 +24,10 @@ const fuelTypeEnum = z.enum(
 
 const vehicleStatusEnum = z.enum(
 	Object.values(VehicleStatus) as [VehicleStatus, ...VehicleStatus[]],
+);
+
+const marketCategoryEnum = z.enum(
+	Object.values(MarketCategory) as [MarketCategory, ...MarketCategory[]],
 );
 
 const financingTypeEnum = z.enum(
@@ -85,6 +95,8 @@ const vehicleUpdateInput = z.object({
 	categoryId: z.string().nullable().optional(),
 	nextMaintenanceAtKm: z.number().int().min(0).nullable().optional(),
 	nextMaintenanceAtDate: z.string().nullable().optional(),
+	marketCategory: marketCategoryEnum.nullable().optional(),
+	marketplacePublished: z.boolean().optional(),
 	fields: recordFieldValues.optional(),
 });
 

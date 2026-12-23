@@ -23,10 +23,6 @@ const statusEnum = z.enum(
 	],
 );
 
-const channelEnum = z.enum(
-	Object.values(RentalChannel) as [RentalChannel, ...RentalChannel[]],
-);
-
 const fuelLevelEnum = z.enum(
 	Object.values(FuelLevel) as [FuelLevel, ...FuelLevel[]],
 );
@@ -82,7 +78,7 @@ export const rentalContractCreateInput = z.object({
 	vehicleId: z.string().min(1, "A rental contract needs a vehicle."),
 	contactId: z.string().min(1, "A rental contract needs a renter."),
 	ownerId: z.string().min(1, "A rental contract needs an agent."),
-	channel: channelEnum.optional(),
+	channel: z.enum([RentalChannel.AGENT, RentalChannel.ONLINE]).optional(),
 	startDate: z.string().min(1, "Choose a start date."),
 	endDate: z.string().min(1, "Choose an end date."),
 	pickupTime: timeValue.optional(),

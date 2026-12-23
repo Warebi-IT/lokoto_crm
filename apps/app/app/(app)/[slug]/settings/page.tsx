@@ -13,6 +13,7 @@ import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
+import { AgencyProfileForm } from "./agency-profile-form";
 import { AgentCost } from "./agent-cost";
 import { WorkspaceForm } from "./workspace-form";
 
@@ -56,6 +57,7 @@ async function Settings() {
 		<HydrateClient>
 			<div className="flex max-w-3xl flex-col gap-6">
 				<WorkspaceForm />
+				<AgencyProfileForm />
 				<AgentCost />
 			</div>
 		</HydrateClient>

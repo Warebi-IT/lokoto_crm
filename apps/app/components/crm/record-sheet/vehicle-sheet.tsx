@@ -40,6 +40,7 @@ import {
 	IndicatorDot,
 	StatusIndicator,
 } from "@crm/ui/components/status-indicator";
+import { Switch } from "@crm/ui/components/switch";
 import { TableCell } from "@crm/ui/components/table";
 import { Textarea } from "@crm/ui/components/textarea";
 import {
@@ -508,6 +509,32 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 						onSave={(status) => save({ status: status as never })}
 					/>
 					<fieldset disabled={!mayWrite} className="contents">
+						<InlineSelectField
+							label={t.marketplace.categorieMarche}
+							value={vehicle.marketCategory ?? NO_CATEGORY}
+							options={[
+								{ value: NO_CATEGORY, label: t.marketplace.nonRenseignee },
+								...Object.entries(t.marketplace.categories).map(
+									([value, label]) => ({ value, label }),
+								),
+							]}
+							saving={isSaving("marketCategory")}
+							onSave={(next) =>
+								save({
+									marketCategory: next === NO_CATEGORY ? null : (next as never),
+								})
+							}
+						/>
+						<DetailSheetProperty label={t.marketplace.publie}>
+							<Switch
+								aria-label={t.marketplace.publie}
+								checked={vehicle.marketplacePublished}
+								disabled={!mayWrite || isSaving("marketplacePublished")}
+								onCheckedChange={(marketplacePublished) =>
+									save({ marketplacePublished })
+								}
+							/>
+						</DetailSheetProperty>
 						<InlineSelectField
 							label={t.fleet.categorie}
 							value={vehicle.categoryId ?? NO_CATEGORY}

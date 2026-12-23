@@ -27,7 +27,9 @@ import {
 } from "@nestjs/common";
 import { AgentTriggerService } from "../agent/agent-trigger.service";
 import { normalizeDomain } from "../crm/domain";
+import { blankToNull } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
+import { assertAllowed } from "../permissions/actor";
 import {
 	countsByKey,
 	FACET_ALL,
@@ -39,6 +41,7 @@ import type {
 	MemberListInput,
 	SetMemberAgentInput,
 	SetMemberRoleInput,
+	UpdateAgencyProfileInput,
 	UpdateWorkspaceInput,
 } from "./workspace.contracts";
 
@@ -47,6 +50,11 @@ export interface Workspace {
 	slug: string;
 	name: string;
 	website: string | null;
+	city: string | null;
+	district: string | null;
+	address: string | null;
+	phone: string | null;
+	marketplaceVisible: boolean;
 	onboarded: boolean;
 	viewerRole: WorkspaceRole | null;
 	joinCode: string | null;
@@ -99,6 +107,11 @@ const SORTABLE: Record<
 	joinedAt: (dir) => ({ createdAt: dir }),
 };
 
+function optionalText(value: string | null | undefined) {
+	if (value === undefined) return undefined;
+	return value === null ? null : blankToNull(value);
+}
+
 function toRole(value: string): WorkspaceRole {
 	return isWorkspaceRole(value) ? value : "member";
 }
@@ -129,6 +142,11 @@ export class WorkspaceService {
 			slug: row.slug,
 			name: row.name,
 			website: row.website,
+			city: row.city,
+			district: row.district,
+			address: row.address,
+			phone: row.phone,
+			marketplaceVisible: row.marketplaceVisible,
 			onboarded: isOnboarded(row.metadata),
 			viewerRole: role,
 			joinCode: canRenameWorkspace(role) ? row.joinCode : null,
@@ -252,6 +270,28 @@ export class WorkspaceService {
 					: "The company using this CRM said what its website is",
 			);
 		}
+
+		return this.get(userId);
+	}
+
+	async updateProfile(
+		userId: string,
+		input: UpdateAgencyProfileInput,
+	): Promise<Workspace> {
+		assertAllowed("agency.manage", "Seul un gérant peut modifier l’agence.");
+
+		await this.db.organization.update({
+			where: { id: requireTenant() },
+			data: {
+				city: optionalText(input.city),
+				district: optionalText(input.district),
+				address: optionalText(input.address),
+				phone: optionalText(input.phone),
+				marketplaceVisible: input.marketplaceVisible,
+			},
+		});
+
+		this.logger.log({ message: "Agency profile updated", userId });
 
 		return this.get(userId);
 	}
@@ -485,6 +525,11 @@ export class WorkspaceService {
 				slug: true,
 				name: true,
 				website: true,
+				city: true,
+				district: true,
+				address: true,
+				phone: true,
+				marketplaceVisible: true,
 				metadata: true,
 				joinCode: true,
 			},
