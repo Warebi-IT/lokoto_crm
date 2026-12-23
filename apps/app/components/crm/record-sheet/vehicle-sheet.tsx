@@ -373,14 +373,14 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 							label={t.vehicleSheet.tarifJournalier}
 							icon={Currency}
 						>
-							{vehicle.dailyRateCents === null ? (
+							{vehicle.effectiveDailyRateCents === null ? (
 								<EmptyCellValue />
 							) : (
 								<span className="tabular-nums">
 									{formatReported(
 										vehicle,
-										vehicle.dailyRateCents,
-										vehicle.currency,
+										vehicle.effectiveDailyRateCents,
+										vehicle.effectiveCurrency,
 									)}
 								</span>
 							)}
@@ -400,6 +400,8 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 	);
 }
 
+const NO_CATEGORY = "__none";
+
 function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 	const trpc = useTRPC();
 	const cache = useCrmCache();
@@ -413,6 +415,7 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 	const saveFields = (fields: Record<string, FieldValueJson>) =>
 		update.mutate({ id: vehicle.id, data: { fields } });
 	const mayWrite = usePermission("vehicle.write");
+	const categories = useQuery(trpc.vehicleCategories.list.queryOptions());
 
 	const isSavingField = savingValue(update);
 	const isSaving = savingField(update);
@@ -505,6 +508,21 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 						onSave={(status) => save({ status: status as never })}
 					/>
 					<fieldset disabled={!mayWrite} className="contents">
+						<InlineSelectField
+							label={t.fleet.categorie}
+							value={vehicle.categoryId ?? NO_CATEGORY}
+							options={[
+								{ value: NO_CATEGORY, label: t.fleet.sansCategorie },
+								...(categories.data ?? []).map((category) => ({
+									value: category.id,
+									label: category.name,
+								})),
+							]}
+							saving={isSaving("categoryId")}
+							onSave={(next) =>
+								save({ categoryId: next === NO_CATEGORY ? null : next })
+							}
+						/>
 						<InlineField
 							label={t.vehicleSheet.tarifJournalier}
 							value={
@@ -529,6 +547,11 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 								)
 							}
 						/>
+						<DetailSheetProperty label={t.fleet.tarifJournalier}>
+							{vehicle.rateInherited
+								? t.fleet.tarifHerite
+								: t.fleet.tarifPropre}
+						</DetailSheetProperty>
 						<InlineField
 							label={t.vehicleSheet.kilometrage}
 							value={String(vehicle.mileage)}
@@ -554,6 +577,20 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 							value={vehicle.insuranceExpiresAt}
 							saving={isSaving("insuranceExpiresAt")}
 							onSave={(next) => save({ insuranceExpiresAt: next || null })}
+						/>
+						<InlineDateField
+							label={t.fleet.visiteTechnique}
+							value={vehicle.technicalInspectionExpiresAt}
+							saving={isSaving("technicalInspectionExpiresAt")}
+							onSave={(next) =>
+								save({ technicalInspectionExpiresAt: next || null })
+							}
+						/>
+						<InlineDateField
+							label={t.fleet.vignette}
+							value={vehicle.roadTaxExpiresAt}
+							saving={isSaving("roadTaxExpiresAt")}
+							onSave={(next) => save({ roadTaxExpiresAt: next || null })}
 						/>
 						<InlineDateField
 							label={t.vehicleSheet.expirationDeLaCarteGrise}

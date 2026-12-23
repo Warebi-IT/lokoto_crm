@@ -2,7 +2,7 @@ export const navigation = {
 	vueDEnsemble: "Vue d’ensemble",
 	finance: "Finance",
 	clients: "Clients",
-	vehicules: "Véhicules",
+	vehicules: "Flotte",
 	planning: "Planning",
 	disponibilite: "Disponibilité",
 	contratsDeLocation: "Contrats de location",

@@ -10,6 +10,7 @@ import { damage } from "./fr/damage";
 import { dashboard } from "./fr/dashboard";
 import { fields } from "./fr/fields";
 import { finance } from "./fr/finance";
+import { fleet } from "./fr/fleet";
 import { navigation } from "./fr/navigation";
 import { planning } from "./fr/planning";
 import { rentalContracts } from "./fr/rental-contracts";
@@ -32,6 +33,7 @@ export const fr = {
 	dashboard,
 	fields,
 	finance,
+	fleet,
 	navigation,
 	planning,
 	rentalContracts,

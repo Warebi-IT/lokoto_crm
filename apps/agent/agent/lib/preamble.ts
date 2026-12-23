@@ -176,6 +176,7 @@ export async function vehiclePreamble(
 			status: true,
 			dailyRate: true,
 			currency: true,
+			category: { select: { dailyRate: true, currency: true } },
 			mileage: true,
 			nextMaintenanceAtKm: true,
 			nextMaintenanceAtDate: true,
@@ -195,6 +196,12 @@ export async function vehiclePreamble(
 
 	if (!vehicle) return { markdown: await closing(), focus: {} };
 
+	const rate = vehicle.dailyRate
+		? `${vehicle.dailyRate} ${vehicle.currency}`
+		: vehicle.category
+			? `${vehicle.category.dailyRate} ${vehicle.category.currency}`
+			: null;
+
 	const recent = vehicle.rentalContracts
 		.map(
 			(contract) =>
@@ -207,9 +214,7 @@ export async function vehiclePreamble(
 		"",
 		`You are working on the vehicle **${vehicle.make} ${vehicle.model}** (\`${vehicle.plateNumber}\`) — vehicle id \`${vehicleId}\`.`,
 		`Status: **${vehicle.status}**${
-			vehicle.dailyRate
-				? `. Daily rate: ${vehicle.dailyRate} ${vehicle.currency}`
-				: ""
+			rate ? `. Daily rate: ${rate}` : ""
 		}. Mileage: ${vehicle.mileage} km.`,
 		vehicle.nextMaintenanceAtDate
 			? `Next maintenance due ${vehicle.nextMaintenanceAtDate.toDateString()}.`

@@ -105,6 +105,21 @@ function CreateRentalContractForm() {
 		chosen?.dailyRateCents == null ? "" : String(chosen.dailyRateCents / 100);
 	const priceInput = maySetTariff ? pricePerDay : imposedPrice;
 
+	const chooseVehicle = (id: string) => {
+		setVehicleId(id);
+		const vehicle = availableVehicles.find((row) => row.id === id);
+		if (!vehicle) return;
+		if (vehicle.dailyRateCents !== null) {
+			setPricePerDay(String(vehicle.dailyRateCents / 100));
+		}
+		if (vehicle.depositAmountCents !== null) {
+			setDepositAmount(String(vehicle.depositAmountCents / 100));
+		}
+		if (maySetTariff) {
+			setMileageIncludedPerDay(vehicle.mileageIncludedPerDay?.toString() ?? "");
+		}
+	};
+
 	const resolvedOwner = ownerId || me.data?.id || UNSET;
 
 	const create = useMutation(
@@ -213,7 +228,7 @@ function CreateRentalContractForm() {
 							pickupTime,
 							returnTime,
 							pricePerDayCents: Math.round(price * 100),
-							currency: maySetTariff ? undefined : chosen?.currency,
+							currency: chosen?.currency,
 							depositAmountCents: Math.round(deposit * 100),
 							mileageIncludedPerDay: included,
 							mileagePricingRules: parsedRules.map((rule) => ({
@@ -230,7 +245,7 @@ function CreateRentalContractForm() {
 							</FieldLabel>
 							<Select
 								value={vehicleId}
-								onValueChange={setVehicleId}
+								onValueChange={chooseVehicle}
 								disabled={!dateRangeValid || availability.isPending}
 							>
 								<SelectTrigger id="create-contract-vehicle">

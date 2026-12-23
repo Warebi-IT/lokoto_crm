@@ -38,6 +38,11 @@ export class VehiclesRouter {
 		return this.vehicles.availability(input);
 	}
 
+	@Query()
+	async expiring() {
+		return this.vehicles.expiring();
+	}
+
 	@Query({ input: vehicleCatalogInput })
 	async catalog(@Input() input: z.infer<typeof vehicleCatalogInput>) {
 		return this.vehicles.catalog(input);

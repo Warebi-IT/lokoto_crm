@@ -46,6 +46,8 @@ import {
 	paginate,
 	resolveOrderBy,
 } from "../trpc/list-input";
+import { assertInsured } from "../vehicles/insurance";
+import { effectiveRate } from "../vehicles/pricing";
 import type {
 	AttachDriverInput,
 	DetachDriverInput,
@@ -418,10 +420,11 @@ export class RentalContractsService {
 		await requireOwned(this.db, { contactId: input.contactId });
 		await requireOwner(this.db, input.ownerId);
 		await this.assertAvailable(input.vehicleId, startDate, endDate);
+		const terms = await this.vehicleTerms(input.vehicleId, startDate);
 
 		const imposed = allowed("tariff.write")
 			? null
-			: await this.imposedTariff(input);
+			: await this.imposedTariff(input, terms);
 		const currency = normalizeCurrency(
 			imposed?.currency ??
 				input.currency ??
@@ -465,7 +468,10 @@ export class RentalContractsService {
 						currency,
 						totalAmount,
 						...fx,
-						mileageIncludedPerDay: input.mileageIncludedPerDay ?? null,
+						mileageIncludedPerDay:
+							input.mileageIncludedPerDay ??
+							terms?.category?.mileageIncludedPerDay ??
+							null,
 						extraMileageFeePerKm: decimalFromCents(
 							input.extraMileageFeePerKmCents,
 						),
@@ -568,6 +574,7 @@ export class RentalContractsService {
 
 		if (input.startDate !== undefined || input.endDate !== undefined) {
 			await this.assertAvailable(current.vehicleId, startDate, endDate, id);
+			await this.vehicleTerms(current.vehicleId, startDate);
 			data.startDate = startDate;
 			data.endDate = endDate;
 		}
@@ -1107,13 +1114,35 @@ export class RentalContractsService {
 		return runBulk(ids, (id) => this.delete(id));
 	}
 
-	private async imposedTariff(input: RentalContractCreateInput) {
+	private async vehicleTerms(vehicleId: string, startDate: Date) {
 		const vehicle = await this.db.vehicle.findUnique({
-			where: { id: input.vehicleId },
-			select: { dailyRate: true, currency: true },
+			where: { id: vehicleId },
+			select: {
+				dailyRate: true,
+				currency: true,
+				insuranceExpiresAt: true,
+				category: {
+					select: {
+						dailyRate: true,
+						currency: true,
+						mileageIncludedPerDay: true,
+					},
+				},
+			},
 		});
 
-		if (!vehicle?.dailyRate) {
+		if (vehicle) assertInsured(vehicle.insuranceExpiresAt, startDate);
+
+		return vehicle;
+	}
+
+	private async imposedTariff(
+		input: RentalContractCreateInput,
+		vehicle: Awaited<ReturnType<RentalContractsService["vehicleTerms"]>>,
+	) {
+		const price = vehicle ? effectiveRate(vehicle) : null;
+
+		if (!price?.dailyRate) {
 			throw new ForbiddenException(
 				"Ce véhicule n’a pas de tarif. Demandez au gérant d’en définir un.",
 			);
@@ -1121,17 +1150,17 @@ export class RentalContractsService {
 
 		const asked = decimalFromCents(input.pricePerDayCents);
 		const overridden =
-			(asked !== null && !asked.equals(vehicle.dailyRate)) ||
+			(asked !== null && !asked.equals(price.dailyRate)) ||
 			(input.currency !== undefined &&
 				normalizeCurrency(input.currency) !==
-					normalizeCurrency(vehicle.currency)) ||
+					normalizeCurrency(price.currency)) ||
 			(input.mileageIncludedPerDay ?? null) !== null ||
 			(input.extraMileageFeePerKmCents ?? null) !== null ||
 			(input.mileagePricingRules?.length ?? 0) > 0;
 
 		if (overridden) assertAllowed("tariff.write");
 
-		return { pricePerDay: vehicle.dailyRate, currency: vehicle.currency };
+		return { pricePerDay: price.dailyRate, currency: price.currency };
 	}
 
 	private async assertAvailable(

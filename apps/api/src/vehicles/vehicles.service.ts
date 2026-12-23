@@ -38,6 +38,8 @@ import {
 	paginate,
 	resolveOrderBy,
 } from "../trpc/list-input";
+import { coverFloor } from "./insurance";
+import { effectiveRate } from "./pricing";
 import { VehicleImagesService } from "./vehicle-images.service";
 import type {
 	VehicleAvailabilityInput,
@@ -57,11 +59,24 @@ const SORTABLE: Record<
 	make: (dir) => [{ make: dir }, { model: "asc" }],
 	status: (dir) => [{ status: dir }],
 	type: (dir) => [{ type: dir }],
-	dailyRate: (dir) => [{ baseAmount: { sort: dir, nulls: "last" } }],
+	dailyRate: (dir) => [
+		{ baseAmount: { sort: dir, nulls: "last" } },
+		{ category: { currency: "asc" } },
+		{ category: { dailyRate: dir } },
+	],
 	mileage: (dir) => [{ mileage: dir }],
 	createdAt: (dir) => [{ createdAt: dir }],
 	lastActivity: (dir) => [{ lastActivityAt: { sort: dir, nulls: "last" } }],
 };
+
+const EXPIRY_ALERT_DAYS = 30;
+
+const EXPIRY_FIELDS = [
+	"insuranceExpiresAt",
+	"technicalInspectionExpiresAt",
+	"roadTaxExpiresAt",
+	"registrationExpiresAt",
+] as const;
 
 @Injectable()
 export class VehiclesService {
@@ -101,6 +116,9 @@ export class VehiclesService {
 					currency: true,
 					baseAmount: true,
 					baseCurrency: true,
+					category: {
+						select: { name: true, dailyRate: true, currency: true },
+					},
 					mileage: true,
 					lastActivityAt: true,
 					createdAt: true,
@@ -118,14 +136,28 @@ export class VehiclesService {
 
 		return {
 			rows: rows.map(
-				({ dailyRate, baseAmount, lastActivityAt, createdAt, ...row }) => ({
-					...row,
-					dailyRateCents: toCents(dailyRate),
-					baseAmountCents: toCents(baseAmount),
-					lastActivityAt: lastActivityAt?.toISOString() ?? null,
-					createdAt: createdAt.toISOString(),
-					fields: tableFields.get(row.id) ?? {},
-				}),
+				({
+					category,
+					dailyRate,
+					baseAmount,
+					lastActivityAt,
+					createdAt,
+					...row
+				}) => {
+					const price = effectiveRate({ ...row, dailyRate, category });
+
+					return {
+						...row,
+						currency: price.currency,
+						dailyRateCents: toCents(price.dailyRate),
+						rateInherited: price.rateInherited,
+						categoryName: category?.name ?? null,
+						baseAmountCents: toCents(baseAmount),
+						lastActivityAt: lastActivityAt?.toISOString() ?? null,
+						createdAt: createdAt.toISOString(),
+						fields: tableFields.get(row.id) ?? {},
+					};
+				},
 			),
 			total,
 			facetCounts,
@@ -198,6 +230,12 @@ export class VehiclesService {
 				insurancePolicyNumber: true,
 				insuranceExpiresAt: true,
 				registrationExpiresAt: true,
+				technicalInspectionExpiresAt: true,
+				roadTaxExpiresAt: true,
+				categoryId: true,
+				category: {
+					select: { name: true, dailyRate: true, currency: true },
+				},
 				nextMaintenanceAtKm: true,
 				nextMaintenanceAtDate: true,
 				photoUrls: true,
@@ -238,13 +276,19 @@ export class VehiclesService {
 			fxRateAt,
 			financing,
 			mileageHistory,
+			category,
 			...rest
 		} = vehicle;
+		const price = effectiveRate(vehicle);
 
 		return {
 			...rest,
 			fields: await this.fields.valuesFor("VEHICLE", id),
 			dailyRateCents: toCents(dailyRate),
+			categoryName: category?.name ?? null,
+			effectiveDailyRateCents: toCents(price.dailyRate),
+			effectiveCurrency: price.currency,
+			rateInherited: price.rateInherited,
 			baseAmountCents: toCents(baseAmount),
 			reportingCurrency: await this.conversion.reportingCurrency(),
 			fxRate: fxRate?.toNumber() ?? null,
@@ -252,6 +296,9 @@ export class VehiclesService {
 			insuranceExpiresAt: vehicle.insuranceExpiresAt?.toISOString() ?? null,
 			registrationExpiresAt:
 				vehicle.registrationExpiresAt?.toISOString() ?? null,
+			technicalInspectionExpiresAt:
+				vehicle.technicalInspectionExpiresAt?.toISOString() ?? null,
+			roadTaxExpiresAt: vehicle.roadTaxExpiresAt?.toISOString() ?? null,
 			nextMaintenanceAtDate:
 				vehicle.nextMaintenanceAtDate?.toISOString() ?? null,
 			createdAt: vehicle.createdAt.toISOString(),
@@ -294,6 +341,10 @@ export class VehiclesService {
 						VehicleStatusEnum.STOLEN,
 					],
 				},
+				OR: [
+					{ insuranceExpiresAt: null },
+					{ insuranceExpiresAt: { gte: coverFloor(startDate) } },
+				],
 				rentalContracts: {
 					none: {
 						status: {
@@ -319,17 +370,76 @@ export class VehiclesService {
 				status: true,
 				dailyRate: true,
 				currency: true,
+				category: {
+					select: {
+						dailyRate: true,
+						currency: true,
+						depositAmount: true,
+						mileageIncludedPerDay: true,
+					},
+				},
 			},
 		});
 
 		return {
 			startDate: startDate.toISOString(),
 			endDate: endDate.toISOString(),
-			rows: rows.map(({ dailyRate, ...vehicle }) => ({
-				...vehicle,
-				dailyRateCents: toCents(dailyRate),
-			})),
+			rows: rows.map(({ category, dailyRate, ...vehicle }) => {
+				const price = effectiveRate({ ...vehicle, dailyRate, category });
+
+				return {
+					...vehicle,
+					currency: price.currency,
+					dailyRateCents: toCents(price.dailyRate),
+					depositAmountCents: toCents(category?.depositAmount ?? null),
+					mileageIncludedPerDay: category?.mileageIncludedPerDay ?? null,
+				};
+			}),
 		};
+	}
+
+	async expiring() {
+		assertAllowed("vehicle.view");
+
+		const limit = coverFloor(new Date());
+		limit.setUTCDate(limit.getUTCDate() + EXPIRY_ALERT_DAYS);
+		const due = { lte: limit };
+
+		const vehicles = await this.db.vehicle.findMany({
+			where: {
+				status: { not: VehicleStatusEnum.STOLEN },
+				OR: EXPIRY_FIELDS.map((field) => ({ [field]: due })),
+			},
+			select: {
+				id: true,
+				make: true,
+				model: true,
+				plateNumber: true,
+				insuranceExpiresAt: true,
+				technicalInspectionExpiresAt: true,
+				roadTaxExpiresAt: true,
+				registrationExpiresAt: true,
+			},
+		});
+
+		return vehicles
+			.flatMap((vehicle) =>
+				EXPIRY_FIELDS.flatMap((field) => {
+					const date = vehicle[field];
+					if (!date || date > limit) return [];
+
+					return [
+						{
+							vehicleId: vehicle.id,
+							label: `${vehicle.make} ${vehicle.model} · ${vehicle.plateNumber}`,
+							field,
+							expiresAt: date.toISOString(),
+							expired: date < coverFloor(new Date()),
+						},
+					];
+				}),
+			)
+			.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
 	}
 
 	async create(input: VehicleCreateInput) {
@@ -343,6 +453,7 @@ export class VehiclesService {
 			decimalFromCents(input.dailyRateCents),
 			currency,
 		);
+		await requireOwned(this.db, { categoryId: input.categoryId });
 
 		const catalog = await this.db.vehicleCatalog.findFirst({
 			where: input.vehicleCatalogId
@@ -377,6 +488,11 @@ export class VehiclesService {
 					insurancePolicyNumber: input.insurancePolicyNumber ?? null,
 					insuranceExpiresAt: parseDate(input.insuranceExpiresAt),
 					registrationExpiresAt: parseDate(input.registrationExpiresAt),
+					technicalInspectionExpiresAt: parseDate(
+						input.technicalInspectionExpiresAt,
+					),
+					roadTaxExpiresAt: parseDate(input.roadTaxExpiresAt),
+					categoryId: input.categoryId ?? null,
 					nextMaintenanceAtKm: input.nextMaintenanceAtKm ?? null,
 					nextMaintenanceAtDate: parseDate(input.nextMaintenanceAtDate),
 				},
@@ -428,6 +544,20 @@ export class VehiclesService {
 		}
 		if (input.registrationExpiresAt !== undefined) {
 			data.registrationExpiresAt = parseDate(input.registrationExpiresAt);
+		}
+		if (input.technicalInspectionExpiresAt !== undefined) {
+			data.technicalInspectionExpiresAt = parseDate(
+				input.technicalInspectionExpiresAt,
+			);
+		}
+		if (input.roadTaxExpiresAt !== undefined) {
+			data.roadTaxExpiresAt = parseDate(input.roadTaxExpiresAt);
+		}
+		if (input.categoryId !== undefined) {
+			await requireOwned(this.db, { categoryId: input.categoryId });
+			data.category = input.categoryId
+				? { connect: { id: input.categoryId } }
+				: { disconnect: true };
 		}
 		if (input.nextMaintenanceAtKm !== undefined) {
 			data.nextMaintenanceAtKm = input.nextMaintenanceAtKm;

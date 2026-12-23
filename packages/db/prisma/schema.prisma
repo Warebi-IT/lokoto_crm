@@ -986,8 +986,13 @@ model Vehicle {
   mileage Int @default(0)
 
   insurancePolicyNumber String?
-  insuranceExpiresAt    DateTime?
-  registrationExpiresAt DateTime?
+  insuranceExpiresAt           DateTime?
+  registrationExpiresAt        DateTime?
+  technicalInspectionExpiresAt DateTime?
+  roadTaxExpiresAt             DateTime?
+
+  categoryId String?
+  category   VehicleCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   nextMaintenanceAtKm   Int?
   nextMaintenanceAtDate DateTime?
@@ -1016,8 +1021,31 @@ model Vehicle {
   @@index([currency])
   @@index([nextMaintenanceAtDate])
   @@index([insuranceExpiresAt])
+  @@index([categoryId])
   @@index([organizationId])
   @@map("vehicle")
+}
+
+model VehicleCategory {
+  id             String       @id @default(cuid())
+  organizationId String       @default("")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name                  String  @db.VarChar(60)
+  description           String?
+  dailyRate             Decimal @db.Decimal(14, 2)
+  depositAmount         Decimal @default(0) @db.Decimal(14, 2)
+  driverDailySupplement Decimal @default(0) @db.Decimal(14, 2)
+  mileageIncludedPerDay Int?
+  currency              String  @default("XOF")
+
+  vehicles Vehicle[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, name])
+  @@map("vehicleCategory")
 }
 
 model VehicleCatalog {
@@ -1820,6 +1848,7 @@ model Organization {
   joinCode           String?
   contacts           Contact[]
   vehicles           Vehicle[]
+  vehicleCategories VehicleCategory[]
   rentalContracts    RentalContract[]
   payments           Payment[]
   incidents          Incident[]

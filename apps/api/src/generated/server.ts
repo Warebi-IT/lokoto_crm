@@ -30,6 +30,7 @@ import { profitabilitySummaryInput, profitabilityByVehicleInput, profitabilityTo
 import { rentalContractListInput, rentalContractIdInput, rentalContractPlanningInput, rentalContractCreateInput, rentalContractUpdateArgs, setRentalContractStatusInput, recordPickupInput, recordReturnInput, setDepositStatusInput, rentalContractDriversInput, attachDriverInput, detachDriverInput, setDriverRoleInput, rentalContractBulkOwnerInput, rentalContractBulkInput } from "../rental-contracts/rental-contracts.contracts";
 import { setResearchKeyInput } from "../settings/settings.contracts";
 import { ssoProviderListInput, registerSsoProviderInput, deleteSsoProviderInput } from "../sso/sso.contracts";
+import { vehicleCategoryCreateInput, vehicleCategoryUpdateArgs } from "../vehicle-categories/vehicle-categories.contracts";
 import { vehicleChargesByVehicleInput, vehicleChargeCreateInput, vehicleChargeIdInput } from "../vehicle-charges/vehicle-charges.contracts";
 import { vehicleListInput, vehicleIdInput, vehicleAvailabilityInput, vehicleCatalogInput, vehicleCreateInput, vehicleUpdateArgs, vehicleBulkStatusInput, vehicleBulkInput, vehicleSetFinancingInput, vehicleClearFinancingInput } from "../vehicles/vehicles.contracts";
 import { memberListInput, setMemberAgentInput, updateWorkspaceInput, setMemberRoleInput, joinWorkspaceInput } from "../workspace/workspace.contracts";
@@ -52,6 +53,7 @@ import type { SearchRouter } from "../search/search.router";
 import type { SettingsRouter } from "../settings/settings.router";
 import type { SsoRouter } from "../sso/sso.router";
 import type { UsersRouter } from "../users/users.router";
+import type { VehicleCategoriesRouter } from "../vehicle-categories/vehicle-categories.router";
 import type { VehicleChargesRouter } from "../vehicle-charges/vehicle-charges.router";
 import type { VehiclesRouter } from "../vehicles/vehicles.router";
 import type { WorkspaceRouter } from "../workspace/workspace.router";
@@ -444,6 +446,16 @@ const appRouter = t.router({
     list: publicProcedure
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<UsersRouter["list"]>>)
     }),
+  vehicleCategories: t.router({
+    list: publicProcedure
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<VehicleCategoriesRouter["list"]>>),
+    create: publicProcedure
+      .input(vehicleCategoryCreateInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<VehicleCategoriesRouter["create"]>>),
+    update: publicProcedure
+      .input(vehicleCategoryUpdateArgs)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<VehicleCategoriesRouter["update"]>>)
+    }),
   vehicleCharges: t.router({
     listByVehicle: publicProcedure
       .input(vehicleChargesByVehicleInput)
@@ -465,6 +477,8 @@ const appRouter = t.router({
     availability: publicProcedure
       .input(vehicleAvailabilityInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<VehiclesRouter["availability"]>>),
+    expiring: publicProcedure
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<VehiclesRouter["expiring"]>>),
     catalog: publicProcedure
       .input(vehicleCatalogInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<VehiclesRouter["catalog"]>>),

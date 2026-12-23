@@ -7,14 +7,17 @@ export interface OwnedRefs {
 	vehicleId?: string | null;
 	rentalContractId?: string | null;
 	incidentId?: string | null;
+	categoryId?: string | null;
 }
 
 function refuse(label: string, id: string): never {
-	throw new NotFoundException(`Aucun ${label} avec l’identifiant ${id}.`);
+	const none = label === "catégorie" ? "Aucune" : "Aucun";
+	throw new NotFoundException(`${none} ${label} avec l’identifiant ${id}.`);
 }
 
 export async function requireOwned(db: Db, refs: OwnedRefs): Promise<void> {
-	const { contactId, vehicleId, rentalContractId, incidentId } = refs;
+	const { contactId, vehicleId, rentalContractId, incidentId, categoryId } =
+		refs;
 	const select = { id: true } as const;
 
 	if (contactId) {
@@ -47,6 +50,14 @@ export async function requireOwned(db: Db, refs: OwnedRefs): Promise<void> {
 			select,
 		});
 		if (!row) refuse("incident", incidentId);
+	}
+
+	if (categoryId) {
+		const row = await db.vehicleCategory.findUnique({
+			where: { id: categoryId },
+			select,
+		});
+		if (!row) refuse("catégorie", categoryId);
 	}
 }
 

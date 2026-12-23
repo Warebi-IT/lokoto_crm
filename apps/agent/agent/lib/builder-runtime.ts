@@ -43,6 +43,22 @@ export type DraftAgentInput = {
 	access: string[];
 };
 
+function pricedVehicle<
+	Row extends {
+		dailyRate: unknown;
+		currency: string;
+		category: { dailyRate: unknown; currency: string } | null;
+	},
+>({ category, ...row }: Row) {
+	const source = row.dailyRate === null && category ? category : row;
+
+	return {
+		...row,
+		currency: source.currency,
+		dailyRate: source.dailyRate === null ? null : Number(source.dailyRate),
+	};
+}
+
 export const BUILDER_ARTIFACT_PATHS = [
 	"agent/README.md",
 	"agent/instructions.md",
@@ -583,17 +599,12 @@ async function describeResources(resources: BuilderResource[]) {
 						status: true,
 						dailyRate: true,
 						currency: true,
+						category: { select: { dailyRate: true, currency: true } },
 					},
 				});
 				return {
 					...resource,
-					record: row
-						? {
-								...row,
-								dailyRate:
-									row.dailyRate === null ? null : Number(row.dailyRate),
-							}
-						: null,
+					record: row ? pricedVehicle(row) : null,
 				};
 			}
 			if (resource.kind === "rentalContract") {

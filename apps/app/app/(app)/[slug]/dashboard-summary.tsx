@@ -34,6 +34,7 @@ import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
+import { ExpiryBanner } from "./expiry-banner";
 import {
 	FleetDashboardOverview,
 	FleetDashboardTrends,
@@ -109,6 +110,7 @@ export function DashboardSummary() {
 
 	return (
 		<div className="flex flex-col gap-6">
+			<ExpiryBanner />
 			<FleetDashboardOverview summary={summary} />
 
 			<div className="grid gap-6 @3xl/page-content:grid-cols-2">

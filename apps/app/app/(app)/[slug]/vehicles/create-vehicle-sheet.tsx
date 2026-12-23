@@ -39,6 +39,8 @@ import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { usePermission } from "@/lib/use-permission";
 
+const NO_CATEGORY = "__none";
+
 const TYPE_OPTIONS = [
 	{ value: "CAR", label: t.vehicles.voiture },
 	{ value: "MOTORCYCLE", label: t.vehicles.moto },
@@ -92,6 +94,8 @@ function CreateVehicleForm() {
 	const [resetKey, setResetKey] = useState(0);
 	const [plateNumber, setPlateNumber] = useState("");
 	const [dailyRate, setDailyRate] = useState("");
+	const [categoryId, setCategoryId] = useState(NO_CATEGORY);
+	const categories = useQuery(trpc.vehicleCategories.list.queryOptions());
 
 	const seatsId = useId();
 	const yearId = useId();
@@ -121,6 +125,7 @@ function CreateVehicleForm() {
 				setSeats("");
 				setPlateNumber("");
 				setDailyRate("");
+				setCategoryId(NO_CATEGORY);
 				openRecord({ kind: "vehicle", id: vehicle.id });
 			},
 			onError: (error) => toast.error(error.message),
@@ -165,6 +170,7 @@ function CreateVehicleForm() {
 							model,
 							year: Number.isFinite(parsedYear) ? parsedYear : null,
 							plateNumber,
+							categoryId: categoryId === NO_CATEGORY ? null : categoryId,
 							dailyRateCents: Number.isFinite(parsedRate)
 								? Math.round(parsedRate * 100)
 								: null,
@@ -307,6 +313,28 @@ function CreateVehicleForm() {
 								autoComplete="off"
 								required
 							/>
+						</Field>
+
+						<Field>
+							<FieldLabel htmlFor="create-vehicle-category">
+								{t.fleet.categorie}
+							</FieldLabel>
+							<Select value={categoryId} onValueChange={setCategoryId}>
+								<SelectTrigger id="create-vehicle-category">
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value={NO_CATEGORY}>
+										{t.fleet.sansCategorie}
+									</SelectItem>
+									{(categories.data ?? []).map((category) => (
+										<SelectItem key={category.id} value={category.id}>
+											{category.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							<FieldDescription>{t.fleet.tarifLaisseVide}</FieldDescription>
 						</Field>
 
 						<Field>

@@ -474,8 +474,73 @@ type SeededVehicle = {
 	status: VehicleStatus;
 };
 
+const CATEGORIES = [
+	{
+		type: VehicleType.CAR,
+		name: "Voiture",
+		rate: 30000,
+		deposit: 100000,
+		km: 200,
+	},
+	{
+		type: VehicleType.MOTORCYCLE,
+		name: "Moto",
+		rate: 8000,
+		deposit: 30000,
+		km: 150,
+	},
+	{
+		type: VehicleType.SCOOTER,
+		name: "Scooter",
+		rate: 5000,
+		deposit: 20000,
+		km: 100,
+	},
+	{
+		type: VehicleType.TRUCK,
+		name: "Camion",
+		rate: 65000,
+		deposit: 200000,
+		km: 150,
+	},
+	{
+		type: VehicleType.MINIBUS,
+		name: "Minibus",
+		rate: 85000,
+		deposit: 200000,
+		km: 250,
+	},
+] as const;
+
+async function seedCategories(): Promise<Map<VehicleType, string>> {
+	const ids = new Map<VehicleType, string>();
+
+	for (const category of CATEGORIES) {
+		const row = await db.vehicleCategory.upsert({
+			where: {
+				organizationId_name: {
+					organizationId: requireTenant(),
+					name: category.name,
+				},
+			},
+			create: {
+				name: category.name,
+				dailyRate: category.rate,
+				depositAmount: category.deposit,
+				mileageIncludedPerDay: category.km,
+			},
+			update: {},
+			select: { id: true },
+		});
+		ids.set(category.type, row.id);
+	}
+
+	return ids;
+}
+
 async function seedVehicles(): Promise<SeededVehicle[]> {
 	const vehicles: SeededVehicle[] = [];
+	const categories = await seedCategories();
 
 	for (const spec of VEHICLES) {
 		const currency = pick(RENTAL_CURRENCIES);
@@ -509,6 +574,9 @@ async function seedVehicles(): Promise<SeededVehicle[]> {
 				insurancePolicyNumber: `POL-${integer(100000, 999999)}`,
 				insuranceExpiresAt: daysFromNow(integer(-30, 300)),
 				registrationExpiresAt: daysFromNow(integer(-10, 400)),
+				technicalInspectionExpiresAt: daysFromNow(integer(-10, 180)),
+				roadTaxExpiresAt: daysFromNow(integer(-10, 365)),
+				categoryId: categories.get(spec.type),
 				nextMaintenanceAtKm: spec.mileage + integer(1500, 5000),
 				createdAt: daysFromNow(-integer(30, 500), 12),
 			},

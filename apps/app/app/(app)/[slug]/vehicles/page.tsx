@@ -15,6 +15,7 @@ import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
 import { CreateVehicleSheet } from "./create-vehicle-sheet";
+import { FleetTabs } from "./fleet-tabs";
 import { vehiclesSearchParams } from "./vehicles-search-params";
 import { VehiclesTable } from "./vehicles-table";
 
@@ -29,7 +30,7 @@ export default function VehiclesPage({
 		<PageShell className="min-h-0">
 			<PageShellHeader>
 				<PageShellHeading>
-					<PageShellTitle>{t.vehicles.vehicules3}</PageShellTitle>
+					<PageShellTitle>{t.fleet.flotte}</PageShellTitle>
 					<PageShellDescription>
 						{t.vehicles.laFlotteVoituresMotosScootersCamions}
 					</PageShellDescription>
@@ -40,6 +41,7 @@ export default function VehiclesPage({
 			</PageShellHeader>
 
 			<PageShellContent className="min-h-0">
+				<FleetTabs active="vehicles" />
 				<Suspense fallback={<PageShellLoading />}>
 					<Vehicles searchParams={searchParams} />
 				</Suspense>

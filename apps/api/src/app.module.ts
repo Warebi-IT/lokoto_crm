@@ -34,6 +34,7 @@ import { SyncModule } from "./sync/sync.module";
 import { TelemetryModule } from "./telemetry/telemetry.module";
 import { TrpcModule } from "./trpc/trpc.module";
 import { UsersModule } from "./users/users.module";
+import { VehicleCategoriesModule } from "./vehicle-categories/vehicle-categories.module";
 import { VehicleChargesModule } from "./vehicle-charges/vehicle-charges.module";
 import { VehiclesModule } from "./vehicles/vehicles.module";
 import { WorkspaceModule } from "./workspace/workspace.module";
@@ -58,6 +59,7 @@ import { WorkspaceModule } from "./workspace/workspace.module";
 		ConversationsModule,
 		CurrencyModule,
 		VehiclesModule,
+		VehicleCategoriesModule,
 		VehicleChargesModule,
 		RentalContractsModule,
 		PaymentsModule,
