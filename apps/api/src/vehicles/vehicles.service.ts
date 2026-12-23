@@ -19,6 +19,7 @@ import {
 	type StampTargets,
 } from "../crm/activity-stamp.service";
 import { type BulkResult, runBulk } from "../crm/bulk";
+import { requireOwned } from "../crm/owned";
 import {
 	assertWholeAmounts,
 	decimalFromCents,
@@ -570,6 +571,8 @@ export class VehiclesService {
 			termMonths: input.termMonths ?? null,
 			startDate: parseDate(input.startDate) ?? new Date(),
 		};
+
+		await requireOwned(this.db, { vehicleId: input.vehicleId });
 
 		try {
 			await this.db.vehicleFinancing.upsert({

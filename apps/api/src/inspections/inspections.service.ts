@@ -5,6 +5,7 @@ import {
 	RentalContractStatus,
 } from "@crm/db";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { requireOwned } from "../crm/owned";
 import { InjectDatabase } from "../database/database.constants";
 import { allowed, assertAllowed } from "../permissions/actor";
 import { RentalContractsService } from "../rental-contracts/rental-contracts.service";
@@ -54,6 +55,10 @@ export class InspectionsService {
 		const inspectedAt = input.inspectedAt
 			? new Date(input.inspectedAt)
 			: new Date();
+
+		await requireOwned(this.db, {
+			rentalContractId: input.rentalContractId,
+		});
 
 		if (!allowed("contract.reopenClosed")) {
 			const contract = await this.db.rentalContract.findUnique({

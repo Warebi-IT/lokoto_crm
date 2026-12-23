@@ -1,4 +1,5 @@
 import type { Db } from "@crm/db";
+import { requireTenant } from "@crm/db/tenant";
 import { Injectable } from "@nestjs/common";
 import { InjectDatabase } from "../database/database.constants";
 
@@ -15,6 +16,7 @@ export class UsersService {
 
 	async list(): Promise<UserOption[]> {
 		return this.db.user.findMany({
+			where: { members: { some: { organizationId: requireTenant() } } },
 			select: { id: true, name: true, email: true, image: true },
 			orderBy: [{ name: "asc" }, { email: "asc" }],
 		});

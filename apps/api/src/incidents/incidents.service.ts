@@ -13,6 +13,7 @@ import {
 	Logger,
 	NotFoundException,
 } from "@nestjs/common";
+import { requireOwned, requireOwnedAnnotation } from "../crm/owned";
 import { decimalFromCents, parseDate, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import type {
@@ -149,6 +150,8 @@ export class IncidentsService {
 			);
 		}
 
+		await requireOwned(this.db, { vehicleId: input.vehicleId });
+
 		try {
 			const incident = await this.db.$transaction(async (tx) => {
 				const created = await tx.incident.create({
@@ -267,6 +270,8 @@ export class IncidentsService {
 	async createDamageAnnotation(
 		input: DamageAnnotationInput & { incidentId: string },
 	) {
+		await requireOwned(this.db, { incidentId: input.incidentId });
+
 		try {
 			return await this.db.incidentDamageAnnotation.create({
 				data: {
@@ -281,6 +286,8 @@ export class IncidentsService {
 	}
 
 	async updateDamageAnnotation(id: string, input: DamageAnnotationInput) {
+		await requireOwnedAnnotation(this.db, id);
+
 		try {
 			return await this.db.incidentDamageAnnotation.update({
 				where: { id },
@@ -293,6 +300,8 @@ export class IncidentsService {
 	}
 
 	async deleteDamageAnnotation(id: string): Promise<{ id: string }> {
+		await requireOwnedAnnotation(this.db, id);
+
 		try {
 			await this.db.incidentDamageAnnotation.delete({ where: { id } });
 		} catch (error) {

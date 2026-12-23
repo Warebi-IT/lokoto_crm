@@ -6,6 +6,7 @@ import {
 	NotFoundException,
 } from "@nestjs/common";
 import { ActivityStampService } from "../crm/activity-stamp.service";
+import { requireOwned } from "../crm/owned";
 import { blankToNull } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import type {
@@ -130,6 +131,12 @@ export class ActivitiesService {
 
 	async create(input: ActivityCreateInput, actingUserId: string) {
 		const isTask = input.type === ActivityType.TASK;
+
+		await requireOwned(this.db, {
+			contactId: input.contactId,
+			vehicleId: input.vehicleId,
+			rentalContractId: input.rentalContractId,
+		});
 
 		const activity = await this.db.activity.create({
 			data: {

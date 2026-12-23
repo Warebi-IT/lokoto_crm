@@ -43,6 +43,15 @@ beforeAll(async () => {
 			emailVerified: true,
 		},
 	});
+	await db.member.create({
+		data: {
+			id: `${userId}-member`,
+			organizationId: "workspace",
+			userId: userId,
+			role: "member",
+			createdAt: new Date(),
+		},
+	});
 
 	const vehicle = await db.vehicle.create({
 		data: {

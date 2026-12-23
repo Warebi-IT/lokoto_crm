@@ -1,4 +1,5 @@
 import type { Db } from "@crm/db";
+import { requireTenant } from "@crm/db/tenant";
 import { BadRequestException } from "@nestjs/common";
 import { z } from "zod";
 
@@ -24,8 +25,13 @@ export async function requireOwner(
 ): Promise<void> {
 	if (!ownerId) return;
 
-	const owner = await db.user.findUnique({
-		where: { id: ownerId },
+	const owner = await db.member.findUnique({
+		where: {
+			organizationId_userId: {
+				organizationId: requireTenant(),
+				userId: ownerId,
+			},
+		},
 		select: { id: true },
 	});
 

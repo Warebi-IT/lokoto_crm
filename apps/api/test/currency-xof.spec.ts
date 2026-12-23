@@ -54,6 +54,15 @@ beforeAll(async () => {
 	await db.user.create({
 		data: { id: userId, name: "Gérant", email: `${suffix}@example.test` },
 	});
+	await db.member.create({
+		data: {
+			id: `${userId}-member`,
+			organizationId: agency,
+			userId,
+			role: "owner",
+			createdAt: new Date(),
+		},
+	});
 	await db.exchangeRate.upsert({
 		where: {
 			baseCurrency_quoteCurrency_source: {

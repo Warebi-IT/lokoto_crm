@@ -126,6 +126,19 @@ beforeAll(async () => {
 		},
 		update: {},
 	});
+	await db.member.upsert({
+		where: {
+			organizationId_userId: { organizationId: "workspace", userId },
+		},
+		create: {
+			id: `${userId}-member`,
+			organizationId: "workspace",
+			userId,
+			role: "member",
+			createdAt: new Date(),
+		},
+		update: {},
+	});
 
 	const renter = await db.contact.upsert({
 		where: {
@@ -507,6 +520,22 @@ describe("the dashboard only values what it can convert", () => {
 				name: "Dashboard Tester",
 				email: `dashboard@${domain}`,
 				emailVerified: true,
+			},
+			update: {},
+		});
+		await db.member.upsert({
+			where: {
+				organizationId_userId: {
+					organizationId: "workspace",
+					userId: analystId,
+				},
+			},
+			create: {
+				id: `${analystId}-member`,
+				organizationId: "workspace",
+				userId: analystId,
+				role: "member",
+				createdAt: new Date(),
 			},
 			update: {},
 		});

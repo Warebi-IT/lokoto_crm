@@ -1,6 +1,7 @@
 import { type Db, Prisma as PrismaNamespace } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { requireOwned } from "../crm/owned";
 import {
 	assertWholeAmounts,
 	decimalFromCents,
@@ -62,6 +63,8 @@ export class VehicleChargesService {
 			decimalFromCents(input.amountCents),
 			currency,
 		);
+
+		await requireOwned(this.db, { vehicleId: input.vehicleId });
 
 		const charge = await this.db.vehicleCharge.create({
 			data: {

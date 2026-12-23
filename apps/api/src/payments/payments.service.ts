@@ -1,6 +1,7 @@
 import { type Db, PaymentStatus, Prisma as PrismaNamespace } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { requireOwned } from "../crm/owned";
 import {
 	assertWholeAmounts,
 	decimalFromCents,
@@ -65,6 +66,9 @@ export class PaymentsService {
 			input.currency ?? (await this.conversion.reportingCurrency()),
 		);
 		assertWholeAmounts(currency, input.amountCents);
+		await requireOwned(this.db, {
+			rentalContractId: input.rentalContractId,
+		});
 		const fx = await this.conversion.convertFields(
 			decimalFromCents(input.amountCents),
 			currency,

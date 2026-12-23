@@ -4,6 +4,7 @@ import {
 	Prisma as PrismaNamespace,
 } from "@crm/db";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { requireOwned } from "../crm/owned";
 import { decimalFromCents, parseDate, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import type {
@@ -42,6 +43,8 @@ export class MaintenanceService {
 	}
 
 	async create(input: MaintenanceCreateInput) {
+		await requireOwned(this.db, { vehicleId: input.vehicleId });
+
 		try {
 			const record = await this.db.maintenanceRecord.create({
 				data: {

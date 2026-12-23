@@ -68,6 +68,15 @@ beforeAll(async () => {
 			{ id: secondOwnerId, name: "Second Rep", email: `second@${domain}` },
 		],
 	});
+	await db.member.createMany({
+		data: [ownerId, secondOwnerId].map((userId) => ({
+			id: `${userId}-member`,
+			organizationId: "workspace",
+			userId,
+			role: "member",
+			createdAt: new Date(),
+		})),
+	});
 });
 
 afterAll(clean);

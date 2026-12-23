@@ -83,6 +83,15 @@ beforeAll(async () => {
 	await db.user.create({
 		data: { id: userId, name: "Test Rep", email: `${userId}@example.test` },
 	});
+	await db.member.create({
+		data: {
+			id: `${userId}-member`,
+			organizationId: "workspace",
+			userId: userId,
+			role: "member",
+			createdAt: new Date(),
+		},
+	});
 });
 
 afterAll(clean);

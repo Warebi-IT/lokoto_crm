@@ -23,6 +23,7 @@ import {
 	type StampTargets,
 } from "../crm/activity-stamp.service";
 import { type BulkResult, runBulk } from "../crm/bulk";
+import { requireOwned } from "../crm/owned";
 import { blankToNull, normalizeEmail, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
@@ -544,6 +545,8 @@ export class ContactsService {
 			throw new NotFoundException(`No fact with id ${input.factId}.`);
 		}
 
+		await requireOwned(this.db, { contactId: fact.contactId });
+
 		if (fact.status !== FactStatus.PROPOSED) {
 			throw new ConflictException("Cette suggestion a déjà été traitée.");
 		}
@@ -655,6 +658,8 @@ export class ContactsService {
 	}
 
 	async deleteDocument(contactId: string, documentId: string) {
+		await requireOwned(this.db, { contactId });
+
 		const document = await this.db.contactDocument.findFirst({
 			where: { id: documentId, contactId },
 			select: { id: true, url: true },

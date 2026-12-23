@@ -24,6 +24,7 @@ import {
 	type StampTargets,
 } from "../crm/activity-stamp.service";
 import { type BulkResult, requireOwner, runBulk } from "../crm/bulk";
+import { requireOwned } from "../crm/owned";
 import {
 	assertWholeAmounts,
 	decimalFromCents,
@@ -414,6 +415,8 @@ export class RentalContractsService {
 			);
 		}
 
+		await requireOwned(this.db, { contactId: input.contactId });
+		await requireOwner(this.db, input.ownerId);
 		await this.assertAvailable(input.vehicleId, startDate, endDate);
 
 		const imposed = allowed("tariff.write")
@@ -1022,6 +1025,8 @@ export class RentalContractsService {
 			);
 		}
 
+		await requireOwned(this.db, { rentalContractId: input.contractId });
+
 		await this.db.rentalContractDriver.upsert({
 			where: {
 				contractId_contactId: {
@@ -1041,6 +1046,8 @@ export class RentalContractsService {
 	}
 
 	async detachDriver(input: DetachDriverInput) {
+		await requireOwned(this.db, { rentalContractId: input.contractId });
+
 		const { count } = await this.db.rentalContractDriver.deleteMany({
 			where: { contractId: input.contractId, contactId: input.contactId },
 		});
@@ -1055,6 +1062,8 @@ export class RentalContractsService {
 	}
 
 	async setDriverRole(input: SetDriverRoleInput) {
+		await requireOwned(this.db, { rentalContractId: input.contractId });
+
 		const { count } = await this.db.rentalContractDriver.updateMany({
 			where: { contractId: input.contractId, contactId: input.contactId },
 			data: { role: input.role },
