@@ -31,44 +31,75 @@ so the row survives the agent being down.
 About to add a vendor client to `apps/api`? You want `apps/agent/agent/lib`. One
 documented exception, for timing: the exchange-rate fetcher, below.
 
-## One organization, and it is not a tenancy boundary
+## One organization is one agency, and it is a tenancy boundary
 
-Single tenant. No org header, no org interceptor, no org-scoped cache keys, **no
-`organizationId` on any CRM record.**
+Several rental agencies share one database. Each is a Better Auth `organization` row,
+and each sees only its own records.
 
-A **singleton workspace** exists — Better Auth's `organization` plugin, one row with
-id `WORKSPACE_ID` (the literal `workspace`, in `@crm/db`, re-exported by `@crm/auth`
-so the agent needn't depend on it). It answers only: what are we called, who works
-here, what do we sell.
+- **The scope is a Prisma extension**, `tenantScope` (`packages/db/src/tenant.ts`). For
+  the models in `TENANT_MODELS` it adds `organizationId` to the `where` of reads,
+  updates and deletes, stamps it on `create`, `createMany` and `upsert`, and refuses a
+  write that names another organization.
+- **The active organization travels in `AsyncLocalStorage`.** `AuthMiddleware` sets it
+  for tRPC, `TenantInterceptor` (`logging/tenant.interceptor.ts`) for Nest controllers,
+  and both answer 403 to a signed-in user who belongs to none. Crons and the mailbox
+  sync call `runInTenant` themselves.
+- **A new business table carries `organizationId`**, joins `TENANT_MODELS`, and gets a
+  two-agency isolation test (`test/tenancy.spec.ts` is the model).
 
-- **The id is a constant, never a parameter.** A function taking an `organizationId`
-  has turned the plugin into tenancy plumbing.
-- **Signing in is the join; no invite flow.** `ensureWorkspaceMembership` runs in
-  `databaseHooks.session.create.before` and **degrades, never throws** — a throw fails
-  the session create and locks everyone out. The plugin's `invitation` table is unused.
-- **First account is owner**, and the hook enrols pre-existing users, oldest first.
+What the extension does **not** cover, so the service has to:
+
+- **No active organization means no filter.** `runUnscoped`, or a call outside any
+  scope, reads every agency.
+- **Child tables have no `organizationId`** (`ContactDocument`, `IncidentDocument`,
+  `IncidentDamageAnnotation`, `RentalContractDriver`, `RentalContractMileageRule`,
+  `VehicleMileageEntry`, among others). Addressing one by id is unscoped: check the
+  parent through a scoped model first.
+- **A foreign key is not checked.** `contactId` or `rentalContractId` from the client is
+  accepted even when the row belongs to another agency. Read it scoped before writing.
+- **Nested writes and nested reads are not rewritten**, and neither is `$queryRaw`: put
+  `requireTenant()` in the SQL.
+
+Several services do not yet do this; `docs/lokoto-v1-ecarts.md` lists them.
+
+### Membership and the active agency
+
+- **The first account creates the organization** (`WORKSPACE_ID`, the literal
+  `workspace`) and owns it, in `resolveActiveOrganization` (`@crm/auth`), only while
+  the table is empty. It **degrades, never throws**: a throw fails the session create.
+- **Everyone after that joins with a company code.** `workspace.join` takes
+  `Organization.joinCode`, adds a `member` row, points the user's sessions at it, and
+  is throttled to 5 attempts per 10 minutes. There is no invite flow. Owners and admins
+  read and regenerate the code in Settings.
+- **No screen or procedure creates a second organization.**
+  `allowUserToCreateOrganization` is off, so another agency is a row inserted by hand.
+- **A request runs in `session.activeOrganizationId`** when the user is a member of it,
+  otherwise in their oldest membership (`resolveRequestOrganization`).
+- **A new session starts on the oldest membership**, and there is no agency switcher.
+- **`workspace.membership` and the mailbox sync ignore the session** and use the oldest
+  membership. For a member of two agencies the gate's slug and the data can disagree,
+  and the app then answers 404. Treat one agency per user as the supported case.
 - **Permissions come from `@crm/auth`** — `canRenameWorkspace`, `canChangeRole`,
-  `canConfigureSso`, `canManageCurrency` — enforced by the service *and* used to
-  disable the UI control, so the button and the 403 cannot disagree.
-  `WorkspaceService` adds one invariant: **the last owner cannot be demoted**, with
-  `FOR UPDATE` on the owner rows before counting.
+  `canManageCurrency` — per organization, enforced by the service *and* used to disable
+  the UI control. **The last owner cannot be demoted**, with `FOR UPDATE` on the owner
+  rows before counting. Business procedures (vehicles, contracts, payments) do not
+  check the role: any member may call them.
 - **Reads and writes go through tRPC**, not `authClient.organization.*`.
-- **Name and website are required at onboarding and cannot be skipped**, in the form
+- **Name and website are required at onboarding** for an owner or admin, in the form
   *and* in `updateWorkspaceInput`, posting the same `workspace.update` as settings.
 - **Onboarded state is `onboardedAt` inside the plugin's `metadata` blob**, not a
   column; `isOnboarded`/`markOnboarded` (`@crm/db/workspace`) are the only accessors,
   and `markOnboarded` preserves every other key.
-- **The name starts as `DEFAULT_WORKSPACE_NAME` (`CRM`), a placeholder not an
-  answer.** The header renders `<name> CRM`, so `workspaceLabel` tests the name rather
-  than comparing to the default.
 - **The website queues the agent's `workspace-profile` task** and goes through
   `normalizeDomain`, rejecting null. Stored canonical, so re-saving uncanonically
   counts as a change and re-queues research.
 
 ### Gates in `proxy.ts`
 
-Onboarding only. Asked server-side every request. There is no Context-key gate and no
-key form: the key is a row, set in the database.
+Join, then onboarding. `workspace.membership` is asked server-side every request: no
+membership goes to `/join`, an owner or admin of an agency that is not onboarded goes
+to `/onboarding`. There is no Context-key gate and no key form: the key is a row, set
+in the database.
 
 - **`getSessionCookie()` decides signed-in**; pages still resolve the real session via
   `requireMailboxAccess()`.
@@ -80,17 +111,17 @@ key form: the key is a row, set in the database.
 
 ### The name is also the URL
 
-Served under the workspace slug (`/comp-ai/companies`). **Cosmetic, not tenancy** —
-every query still resolves through `WORKSPACE_ID`.
+Served under the organization's slug (`/comp-ai/contacts`). **The slug is not the
+boundary** — no query reads it; the scope is the active organization above.
 
 - **The slug is the plugin's column**, written by `workspaceSlug(name)`
-  (`@crm/db/workspace`) on rename and create. **Never derive it on read.**
-- `ensureWorkspaceMembership` reconciles it; `RESERVED_SLUGS` prevents collision with
-  a real route (a collision gets `-crm`).
+  (`@crm/db/workspace`) on rename and create, and unique across agencies. **Never
+  derive it on read.**
+- `RESERVED_SLUGS` prevents collision with a real route (a collision gets `-crm`).
 - **The proxy is the only thing that puts the slug on.** Missing or stale slugs are
-  redirected with the query string intact, not 404'd; `[slug]/layout.tsx` is the
-  backstop.
-- `appPath` in `proxy.ts` is the one place `/` resolves for a signed-in rep, which
+  redirected with the query string intact; `[slug]/layout.tsx` answers 404 when the
+  slug is not the active organization's.
+- `appPath` in `proxy.ts` is the one place `/` resolves for a signed-in user, which
   keeps every `callbackURL` correct without knowing about slugs.
 - **Renaming moves the URL**, so `workspace-form.tsx` replaces the location onto the
   slug `workspace.update` returns.
@@ -102,7 +133,7 @@ self-hoster's admin cannot redeploy.
 
 - **OpenID Connect only** — issuer, client id, secret; endpoints from discovery. No
   SAML UI: it needs an X.509 cert and SP signing key we have nowhere to keep.
-- `SsoService` passes `WORKSPACE_ID`, never an input.
+- `SsoService` passes the active organization (`requireTenant()`), never an input.
 - **Management is tRPC (`sso.*`); signing in is `authClient.signIn.sso()`.**
 - **`sso.signInOptions` is the one public procedure in the app.** Every other `sso.*`
   takes `AuthMiddleware` at the *method*, which is what leaves it open. A client
@@ -119,8 +150,8 @@ self-hoster's admin cannot redeploy.
   so `/grant-access` offers the button they can actually use.
 - `ALLOWED_SIGN_IN` still decides who gets an account, in
   `databaseHooks.user.create.before`, for SSO sign-ups too.
-- `organizationProvisioning: { disabled: true }` — `ensureWorkspaceMembership` already
-  does the join.
+- `organizationProvisioning: { disabled: true }` — joining an agency is the company
+  code's job, for SSO accounts too.
 
 ## tRPC is the data surface; REST is auth and health only
 
