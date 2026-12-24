@@ -357,20 +357,56 @@ enum ContactGender {
   F
 }
 
+enum IdentityDocumentType {
+  NATIONAL_ID
+  PASSPORT
+}
+
+enum ClientVerification {
+  UNVERIFIED
+  VERIFIED
+  REJECTED
+}
+
+enum ClientStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum CancellationCode {
+  NO_SHOW
+  CLIENT
+  AGENCY
+  OTHER
+}
+
+model ClientAccount {
+  id    String  @id @default(cuid())
+  email String?
+  phone String?
+
+  contacts  Contact[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("clientAccount")
+}
+
 model Contact {
-  id             String        @id @default(cuid())
-  organizationId String        @default("")
-  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  firstName      String
-  lastName       String?
-  gender         ContactGender @default(H)
-  email          String?
-  phone          String?
-  title          String?
-  linkedinUrl    String?
-  twitterUrl     String?
-  githubUrl      String?
-  imageUrl       String?
+  id              String        @id @default(cuid())
+  organizationId  String        @default("")
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  firstName       String
+  lastName        String?
+  gender          ContactGender @default(H)
+  email           String?
+  phone           String?
+  phoneNormalized String?
+  title           String?
+  linkedinUrl     String?
+  twitterUrl      String?
+  githubUrl       String?
+  imageUrl        String?
 
   socialsCheckedAt DateTime?
 
@@ -383,6 +419,19 @@ model Contact {
   conversations AgentConversation[]
 
   source RecordSource @default(MANUAL)
+
+  identityDocumentType   IdentityDocumentType?
+  identityDocumentNumber String?
+  licenseNumber          String?
+  licenseExpiresAt       DateTime?
+  verification           ClientVerification    @default(UNVERIFIED)
+  verificationNote       String?
+  noShowCount            Int                   @default(0)
+  status                 ClientStatus          @default(ACTIVE)
+  suspensionReason       String?
+
+  clientAccountId String?
+  clientAccount   ClientAccount? @relation(fields: [clientAccountId], references: [id], onDelete: SetNull)
 
   lastActivityAt DateTime?
 
@@ -398,8 +447,11 @@ model Contact {
   updatedAt       DateTime               @updatedAt
 
   @@unique([organizationId, email])
+  @@unique([organizationId, phoneNormalized])
+  @@unique([organizationId, clientAccountId])
   @@index([lastActivityAt])
   @@index([organizationId])
+  @@index([clientAccountId])
   @@map("contact")
 }
 
@@ -995,7 +1047,7 @@ model Vehicle {
 
   mileage Int @default(0)
 
-  insurancePolicyNumber String?
+  insurancePolicyNumber        String?
   insuranceExpiresAt           DateTime?
   registrationExpiresAt        DateTime?
   technicalInspectionExpiresAt DateTime?
@@ -1196,6 +1248,7 @@ model RentalContract {
 
   cancelledAt         DateTime?
   cancelledReason     String?
+  cancellationCode    CancellationCode?
   contractDocumentUrl String?
   signedAt            DateTime?
   notes               String?
@@ -1866,7 +1919,7 @@ model Organization {
   joinCode           String?
   contacts           Contact[]
   vehicles           Vehicle[]
-  vehicleCategories VehicleCategory[]
+  vehicleCategories  VehicleCategory[]
   rentalContracts    RentalContract[]
   payments           Payment[]
   incidents          Incident[]

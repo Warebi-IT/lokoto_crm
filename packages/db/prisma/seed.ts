@@ -3,11 +3,13 @@ import { DEFAULT_REPORTING_CURRENCY } from "../src/currency";
 import {
 	ActivityType,
 	ChargeFrequency,
+	ClientVerification,
 	DepositMethod,
 	DepositStatus,
 	DriverRole,
 	FinancingType,
 	FuelLevel,
+	IdentityDocumentType,
 	IncidentType,
 	InspectionType,
 	InsuranceClaimStatus,
@@ -22,6 +24,7 @@ import {
 	VehicleStatus,
 	VehicleType,
 } from "../src/generated/prisma/enums";
+import { normalizePhone } from "../src/phone";
 import { readReportingCurrency, settingsId } from "../src/settings";
 import { requireTenant, runInTenant } from "../src/tenant";
 import { WORKSPACE_ID } from "../src/workspace";
@@ -217,6 +220,16 @@ type SeededContact = { id: string };
 
 const CONTACT_COUNT = 40;
 
+function verifiedIdentity() {
+	return {
+		identityDocumentType: IdentityDocumentType.NATIONAL_ID,
+		identityDocumentNumber: `1${integer(100000000000, 999999999999)}`,
+		licenseNumber: `SN-${integer(100000, 999999)}`,
+		licenseExpiresAt: daysFromNow(integer(120, 1500), 12),
+		verification: ClientVerification.VERIFIED,
+	};
+}
+
 async function seedContacts(): Promise<SeededContact[]> {
 	const contacts: SeededContact[] = [];
 	const used = new Set<string>();
@@ -229,6 +242,10 @@ async function seedContacts(): Promise<SeededContact[]> {
 		if (used.has(email)) continue;
 		used.add(email);
 
+		const phone = chance(0.6)
+			? `+221 77 ${integer(100, 999)} ${integer(10, 99)} ${integer(10, 99)}`
+			: null;
+
 		const contact = await db.contact.upsert({
 			where: {
 				organizationId_email: { organizationId: requireTenant(), email },
@@ -237,9 +254,9 @@ async function seedContacts(): Promise<SeededContact[]> {
 				firstName,
 				lastName,
 				email,
-				phone: chance(0.6)
-					? `+221 77 ${integer(100, 999)} ${integer(10, 99)} ${integer(10, 99)}`
-					: null,
+				phone,
+				phoneNormalized: normalizePhone(phone),
+				...(chance(0.6) ? verifiedIdentity() : {}),
 				createdAt: daysFromNow(-integer(10, 300), 12),
 			},
 			update: {},

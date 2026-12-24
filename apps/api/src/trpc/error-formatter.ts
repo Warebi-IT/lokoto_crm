@@ -60,6 +60,10 @@ export const formatTrpcError: TRPCErrorFormatter<
 	TRPCDefaultErrorShape
 > = ({ shape, error }) => {
 	const readable = readableInputError(shape.message, error.cause);
+	const ruleCode = (error.cause as { ruleCode?: string } | undefined)?.ruleCode;
+	const next = ruleCode
+		? { ...shape, data: { ...shape.data, ruleCode } }
+		: shape;
 
-	return readable ? { ...shape, message: readable } : shape;
+	return readable ? { ...next, message: readable } : next;
 };

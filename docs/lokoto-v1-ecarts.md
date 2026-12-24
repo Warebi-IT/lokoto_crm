@@ -60,7 +60,7 @@ tâche planifiée s'exécute, alors il passe à `EN_RETARD` et le tableau de bor
 | --- | --- | --- | --- |
 | Agence | Partiel | `Organization` (`name`, `slug`, `logo`, `website`, `joinCode`) | Pas d'adresse, téléphone, horaires, NINEA, RCCM, `fenetre_client_active`, TVA ni paramètres de règles |
 | Utilisateur | Partiel | `User` et `Member` (`owner`, `admin`, `member`) | Pas de rôles `CLIENT`, `EMPLOYE`, `GERANT`, ni téléphone, matricule, date d'embauche, `actif`. Connexion sans mot de passe. Pas d'usage multi-agences (section 7) |
-| Client | Partiel | `Contact` et `ContactDocument` | Prénom seul obligatoire, téléphone ni obligatoire ni unique, pas de numéros ni d'expiration de permis et CNI, pas de `verification`, pas de liste noire, rien de chiffré ou masqué |
+| Client | Partiel | `Contact`, `ContactDocument`, `ClientAccount` | Fait au lot 3 : pièce, permis, vérification, suspension, absences, téléphone unique par agence. Reste : numéros non chiffrés ni masqués, photos à une adresse publique, nom et téléphone facultatifs |
 | CategorieVehicule | Absent | `VehicleType` est une énumération fixe ; tarif porté par le véhicule, caution saisie par contrat | Tout |
 | Vehicule | Partiel | `Vehicle` | Pas de catégorie. `seats`, `vin`, `color` en plus. Immatriculation unique par agence : couvert. Année 1950 à 2100 au lieu de 1990 à année + 1. Kilométrage modifiable à la baisse. Pas de limite de 8 photos constatée. `registrationExpiresAt` au lieu de la visite technique |
 | Maintenance | Partiel | `MaintenanceRecord` | Types `SCHEDULED` et `REPAIR` au lieu de `PREVENTIVE`, `CORRECTIVE`, `SINISTRE`. Pas de `date_debut` et `date_fin` |
@@ -114,18 +114,18 @@ Aucune règle ne renvoie les codes d'erreur de la spécification.
 | --- | --- | --- |
 | R1 Pas de chevauchement | Partiel | Début inclus, fin exclue : correct. `MAINTENANCE`, `OUT_OF_SERVICE`, `STOLEN` refusés. Pas de battement. Le contrôle n'est pas atomique : **vérifié**, 4 créations simultanées, 4 acceptées |
 | R2 Alerte sur une demande non confirmée (adaptée, D1) | Absent | Pas de fenêtre client, de tâche planifiée ni d'alerte |
-| R3 Client vérifié avant départ | Absent | **Vérifié** : départ accepté sans pièce, y compris sur un contrat annulé |
+| R3 Client vérifié avant départ | Fait (lot 3) | Codes `CLIENT_NON_VERIFIE`, `PERMIS_EXPIRE`, `CLIENT_SUSPENDU`. Les photos ne sont exigées que si le stockage de fichiers est configuré |
 | R4 Montant estimé | Partiel | Jours arrondis au supérieur, minimum 1, fois le tarif : correct. Tarif saisi sur le contrat et non pris à la catégorie ; pas de chauffeur, livraison ni remise |
 | R5 Caution avant départ | Absent | Montant, moyen et statut stockés, jamais exigés |
 | R6 Conditions du départ | Absent | **Vérifié** : départ accepté sans signature ni état des lieux |
 | R7 Retour | Partiel | Kilométrage de retour contrôlé et reporté sur le véhicule. Le statut de départ n'est pas vérifié, l'état des lieux n'est pas exigé |
 | R8 Retard (adaptée, D2) | Absent | `isLate` sans tolérance ni pénalité. Un véhicule non rendu redevient réservable après la date de fin |
-| R9 Annulation | Partiel | Motif obligatoire. Pas de délai client, de motif `ABSENCE` ni de compteur |
+| R9 Annulation | Partiel | Motif codé et compteur d'absences (lot 3). À la troisième, le client est suspendu pour toute réservation. Reste le délai client |
 | R10 Litige | Partiel | Un incident peut retenir la caution et bloquer le véhicule ; pas de ligne `SINISTRE`, pas de clôture par le gérant |
 | R11 Facturation | Absent | |
 | R12 Livraison à l'aéroport | Absent | |
 | R13 Véhicule | Absent | Dates d'assurance stockées et affichées ; ni alerte ni blocage. Le kilométrage peut baisser par modification de la fiche |
-| R14 Liste noire | Absent | |
+| R14 Liste noire | Fait (lot 3) | Un seul mécanisme : la suspension, posée et levée par le Gérant |
 | R15 Isolation et audit | Partiel | Filtrage par `tenantScope`, avec des trous (section 8). Pas de journal d'audit |
 
 ## 5. Modules (section 6)
@@ -136,10 +136,10 @@ Aucune règle ne renvoie les codes d'erreur de la spécification.
 | SEC-02 Mot de passe oublié | Absent | |
 | SEC-03 Employés | Partiel | Changement de rôle, dernier `owner` protégé. Arrivée par code d'entreprise, pas d'invitation par e-mail ni de désactivation |
 | SEC-04 Agence | Partiel | Nom et site seulement |
-| CRM-01 Fiche client | Partiel | Formulaire et liste. Recherche par nom et e-mail, pas par téléphone ni permis ; pas de détection de doublon de téléphone |
-| CRM-02 Vérification des pièces | Partiel | Envoi des pièces ; aucun statut de vérification |
+| CRM-01 Fiche client | Fait (lot 3) | Recherche par nom, e-mail, téléphone et permis ; la fiche existante est proposée |
+| CRM-02 Vérification des pièces | Fait (lot 3) | Non vérifié, vérifié, refusé avec motif ; toute modification repasse à non vérifié |
 | CRM-03 Historique client | Partiel | Activités ; pas d'onglet des paiements, litiges, absences, total dépensé |
-| CRM-04 Liste noire | Absent | |
+| CRM-04 Liste noire | Fait (lot 3) | Voir R14 |
 | CRM-05 Profil client | Absent | |
 | FLO-01 Véhicules | Partiel | Liste filtrable par statut et type, fiche, photos. Suppression réelle et non archivage ; aucun contrôle de rôle |
 | FLO-02 Catégories et tarifs | Absent | |

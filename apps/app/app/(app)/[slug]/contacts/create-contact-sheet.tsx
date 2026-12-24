@@ -1,6 +1,7 @@
 "use client";
 
 import Add from "@carbon/icons-react/es/Add";
+import { Alert, AlertDescription } from "@crm/ui/components/alert";
 import { Button } from "@crm/ui/components/button";
 import { Field, FieldGroup, FieldLabel } from "@crm/ui/components/field";
 import { Icon } from "@crm/ui/components/icon";
@@ -23,10 +24,11 @@ import {
 	SheetTrigger,
 } from "@crm/ui/components/sheet";
 import { Spinner } from "@crm/ui/components/spinner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { type ComponentProps, Suspense, useId, useState } from "react";
 import { toast } from "sonner";
+import { contactName } from "@/components/crm/contact-name";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
@@ -62,10 +64,19 @@ function CreateContactForm() {
 	const [lastName, setLastName] = useState("");
 	const [gender, setGender] = useState<"H" | "F">("H");
 	const [email, setEmail] = useState("");
+	const [phone, setPhone] = useState("");
+	const [checkedPhone, setCheckedPhone] = useState("");
 
 	const firstNameId = useId();
 	const lastNameId = useId();
 	const emailId = useId();
+	const phoneId = useId();
+
+	const owner = useQuery({
+		...trpc.contacts.byPhone.queryOptions({ phone: checkedPhone }),
+		enabled: checkedPhone !== "",
+	});
+	const existing = checkedPhone === phone.trim() ? owner.data : null;
 
 	const create = useMutation(
 		trpc.contacts.create.mutationOptions({
@@ -81,6 +92,8 @@ function CreateContactForm() {
 				setLastName("");
 				setGender("H");
 				setEmail("");
+				setPhone("");
+				setCheckedPhone("");
 				openRecord({ kind: "contact", id: contact.id });
 			},
 			onError: (error) => toast.error(error.message),
@@ -110,6 +123,7 @@ function CreateContactForm() {
 							lastName: lastName || undefined,
 							gender,
 							email: email || undefined,
+							phone: phone || undefined,
 						});
 					}}
 				>
@@ -152,6 +166,37 @@ function CreateContactForm() {
 								</SelectContent>
 							</Select>
 						</Field>
+
+						<Field>
+							<FieldLabel htmlFor={phoneId}>{t.clients.telephone}</FieldLabel>
+							<Input
+								id={phoneId}
+								type="tel"
+								value={phone}
+								onChange={(event) => setPhone(event.target.value)}
+								onBlur={() => setCheckedPhone(phone.trim())}
+								autoComplete="off"
+							/>
+						</Field>
+
+						{existing ? (
+							<Alert>
+								<AlertDescription>
+									{t.clients.ficheExistante(contactName(existing))}
+								</AlertDescription>
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={async () => {
+										await setOpen(null);
+										openRecord({ kind: "contact", id: existing.id });
+									}}
+								>
+									{t.clients.ouvrirLaFiche}
+								</Button>
+							</Alert>
+						) : null}
 
 						<Field>
 							<FieldLabel htmlFor={emailId}>{t.contacts.eMail}</FieldLabel>

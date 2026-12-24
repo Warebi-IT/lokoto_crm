@@ -13,6 +13,7 @@ import { PersonAvatar } from "@crm/ui/components/person-avatar";
 import { useTableSelection } from "@crm/ui/hooks/use-table-selection";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { ClientStatusIndicator } from "@/components/crm/client-status";
 import { contactName } from "@/components/crm/contact-name";
 import { useFieldColumns } from "@/components/crm/fields/field-columns";
 import { usePrefetchRecord } from "@/components/crm/record-sheet/record-prefetch";
@@ -34,7 +35,7 @@ const COLUMNS: DataTableColumn<ContactRow>[] = [
 		header: t.contacts.nom,
 		sortable: true,
 		hideable: false,
-		width: "w-[28%]",
+		width: "w-[24%]",
 		cell: (row) => (
 			<span className="flex min-w-0 items-center gap-2">
 				<PersonAvatar
@@ -48,6 +49,18 @@ const COLUMNS: DataTableColumn<ContactRow>[] = [
 		),
 	},
 	{
+		id: "status",
+		header: t.clients.statut,
+		width: "w-[14%]",
+		hideBelow: "sm",
+		cell: (row) => (
+			<ClientStatusIndicator
+				status={row.status}
+				verification={row.verification}
+			/>
+		),
+	},
+	{
 		id: "gender",
 		header: t.contacts.sexe,
 		width: "w-[10%]",
@@ -58,7 +71,7 @@ const COLUMNS: DataTableColumn<ContactRow>[] = [
 		id: "contact",
 		header: t.contacts.coordonnees,
 		sortable: true,
-		width: "w-[25%]",
+		width: "w-[20%]",
 		hideBelow: "md",
 		cell: (row) =>
 			row.email || row.phone ? (

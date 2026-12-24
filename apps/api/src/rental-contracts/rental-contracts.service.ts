@@ -1,5 +1,7 @@
 import {
 	ActivityType,
+	CancellationCode,
+	ClientStatus,
 	type Db,
 	DepositMethod,
 	DepositStatus,
@@ -19,6 +21,7 @@ import {
 	Logger,
 	NotFoundException,
 } from "@nestjs/common";
+import { assertCanBook, assertCanDepart } from "../contacts/eligibility";
 import {
 	ActivityStampService,
 	type StampTargets,
@@ -123,6 +126,31 @@ const ACTIVE_OR_PENDING: RentalContractStatus[] = [
 	RentalContractStatus.RESERVED,
 	RentalContractStatus.ACTIVE,
 ];
+
+const NOT_YET_DEPARTED: RentalContractStatus[] = [
+	RentalContractStatus.DRAFT,
+	RentalContractStatus.RESERVED,
+	RentalContractStatus.CANCELLED,
+];
+
+const DEPARTED: RentalContractStatus[] = [
+	RentalContractStatus.ACTIVE,
+	RentalContractStatus.COMPLETED,
+];
+
+const NO_SHOW_GRACE_MS = 2 * 60 * 60 * 1000;
+const NO_SHOWS_BEFORE_SUSPENSION = 3;
+const NO_SHOW_SUSPENSION = "3 absences au départ";
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function noShowFrom(startDate: Date, pickupTime: string | null): Date {
+	const day = startDate.toISOString().slice(0, 10);
+	const departure = pickupTime
+		? new Date(`${day}T${pickupTime}:00.000Z`).getTime()
+		: new Date(`${day}T00:00:00.000Z`).getTime() + DAY_MS;
+
+	return new Date(departure + (pickupTime ? NO_SHOW_GRACE_MS : 0));
+}
 
 const SORTABLE: Record<
 	string,
@@ -419,6 +447,7 @@ export class RentalContractsService {
 
 		await requireOwned(this.db, { contactId: input.contactId });
 		await requireOwner(this.db, input.ownerId);
+		await assertCanBook(this.db, [input.contactId], endDate);
 		await this.assertAvailable(input.vehicleId, startDate, endDate);
 		const terms = await this.vehicleTerms(input.vehicleId, startDate);
 
@@ -538,6 +567,8 @@ export class RentalContractsService {
 				endDate: true,
 				pricePerDay: true,
 				currency: true,
+				contactId: true,
+				drivers: { select: { contactId: true } },
 			},
 		});
 
@@ -573,6 +604,7 @@ export class RentalContractsService {
 		}
 
 		if (input.startDate !== undefined || input.endDate !== undefined) {
+			await assertCanBook(this.db, this.renters(current), endDate);
 			await this.assertAvailable(current.vehicleId, startDate, endDate, id);
 			await this.vehicleTerms(current.vehicleId, startDate);
 			data.startDate = startDate;
@@ -692,6 +724,9 @@ export class RentalContractsService {
 				contactId: true,
 				startDate: true,
 				endDate: true,
+				pickupTime: true,
+				cancellationCode: true,
+				drivers: { select: { contactId: true } },
 			},
 		});
 
@@ -712,6 +747,36 @@ export class RentalContractsService {
 			throw new BadRequestException(
 				"Indiquez le motif de l’annulation : il sert en cas de litige sur la caution.",
 			);
+		}
+
+		const cancelling = input.status === RentalContractStatus.CANCELLED;
+		const cancellationCode = cancelling
+			? (input.cancellationCode ?? CancellationCode.OTHER)
+			: null;
+
+		if (cancellationCode === CancellationCode.NO_SHOW) {
+			if (
+				contract.status !== RentalContractStatus.DRAFT &&
+				contract.status !== RentalContractStatus.RESERVED
+			) {
+				throw new BadRequestException(
+					"Une absence ne s’enregistre que sur une réservation qui n’est pas partie.",
+				);
+			}
+			if (new Date() < noShowFrom(contract.startDate, contract.pickupTime)) {
+				throw new BadRequestException(
+					"Une absence s’enregistre à partir de 2 h après l’heure de départ prévue.",
+				);
+			}
+		}
+
+		if (
+			NOT_YET_DEPARTED.includes(contract.status) &&
+			DEPARTED.includes(input.status)
+		) {
+			await assertCanDepart(this.db, this.renters(contract), contract.endDate);
+		} else if (input.status === RentalContractStatus.RESERVED) {
+			await assertCanBook(this.db, this.renters(contract), contract.endDate);
 		}
 
 		if (
@@ -740,9 +805,17 @@ export class RentalContractsService {
 						input.status === RentalContractStatus.CANCELLED
 							? (cancelledReason ?? null)
 							: null,
+					cancellationCode,
 				},
 				select: { id: true, status: true },
 			});
+
+			await this.countNoShow(
+				tx,
+				contract.contactId,
+				contract.cancellationCode,
+				cancellationCode,
+			);
 
 			await tx.activity.create({
 				data: {
@@ -777,7 +850,14 @@ export class RentalContractsService {
 	async recordPickup(input: RecordPickupInput) {
 		const contract = await this.db.rentalContract.findUnique({
 			where: { id: input.id },
-			select: { id: true, vehicleId: true, status: true },
+			select: {
+				id: true,
+				vehicleId: true,
+				status: true,
+				endDate: true,
+				contactId: true,
+				drivers: { select: { contactId: true } },
+			},
 		});
 
 		if (!contract) {
@@ -787,6 +867,16 @@ export class RentalContractsService {
 		}
 
 		assertMayChangeClosed(contract.status);
+
+		if (contract.status === RentalContractStatus.CANCELLED) {
+			throw new BadRequestException(
+				"Ce contrat est annulé : le départ ne peut pas être enregistré.",
+			);
+		}
+
+		if (NOT_YET_DEPARTED.includes(contract.status)) {
+			await assertCanDepart(this.db, this.renters(contract), contract.endDate);
+		}
 
 		const actualPickupAt =
 			parseDate(input.actualPickupAt ?? null) ?? new Date();
@@ -831,6 +921,8 @@ export class RentalContractsService {
 				vehicleId: true,
 				startDate: true,
 				endDate: true,
+				contactId: true,
+				drivers: { select: { contactId: true } },
 				pricePerDay: true,
 				currency: true,
 				mileageIncludedPerDay: true,
@@ -850,6 +942,10 @@ export class RentalContractsService {
 		}
 
 		assertMayChangeClosed(contract.status);
+
+		if (NOT_YET_DEPARTED.includes(contract.status)) {
+			await assertCanDepart(this.db, this.renters(contract), contract.endDate);
+		}
 
 		const actualReturnAt =
 			parseDate(input.actualReturnAt ?? null) ?? new Date();
@@ -1032,7 +1128,22 @@ export class RentalContractsService {
 			);
 		}
 
-		await requireOwned(this.db, { rentalContractId: input.contractId });
+		const contract = await this.db.rentalContract.findUnique({
+			where: { id: input.contractId },
+			select: { status: true, endDate: true },
+		});
+
+		if (!contract) {
+			throw new NotFoundException(
+				`Aucun contrat avec l’identifiant ${input.contractId}.`,
+			);
+		}
+
+		const assertEligible =
+			contract.status === RentalContractStatus.ACTIVE
+				? assertCanDepart
+				: assertCanBook;
+		await assertEligible(this.db, [input.contactId], contract.endDate);
 
 		await this.db.rentalContractDriver.upsert({
 			where: {
@@ -1112,6 +1223,49 @@ export class RentalContractsService {
 		assertAllowed("contract.delete");
 
 		return runBulk(ids, (id) => this.delete(id));
+	}
+
+	private renters(contract: {
+		contactId: string;
+		drivers: { contactId: string }[];
+	}): string[] {
+		return [
+			...new Set([
+				contract.contactId,
+				...contract.drivers.map((driver) => driver.contactId),
+			]),
+		];
+	}
+
+	private async countNoShow(
+		tx: Prisma.TransactionClient,
+		contactId: string,
+		before: CancellationCode | null,
+		after: CancellationCode | null,
+	): Promise<void> {
+		const wasNoShow = before === CancellationCode.NO_SHOW;
+		const isNoShow = after === CancellationCode.NO_SHOW;
+		if (wasNoShow === isNoShow) return;
+
+		const contact = await tx.contact.update({
+			where: { id: contactId },
+			data: { noShowCount: { increment: isNoShow ? 1 : -1 } },
+			select: { noShowCount: true, status: true },
+		});
+
+		if (
+			isNoShow &&
+			contact.noShowCount >= NO_SHOWS_BEFORE_SUSPENSION &&
+			contact.status === ClientStatus.ACTIVE
+		) {
+			await tx.contact.update({
+				where: { id: contactId },
+				data: {
+					status: ClientStatus.SUSPENDED,
+					suspensionReason: NO_SHOW_SUSPENSION,
+				},
+			});
+		}
 	}
 
 	private async vehicleTerms(vehicleId: string, startDate: Date) {

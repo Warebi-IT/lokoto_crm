@@ -1,7 +1,7 @@
 "use client";
 
 import ChevronDown from "@carbon/icons-react/es/ChevronDown";
-import { RentalContractStatus } from "@crm/db/enums";
+import { CancellationCode, RentalContractStatus } from "@crm/db/enums";
 import { Button } from "@crm/ui/components/button";
 import {
 	Dialog,
@@ -20,6 +20,13 @@ import {
 } from "@crm/ui/components/dropdown-menu";
 import { Field, FieldLabel } from "@crm/ui/components/field";
 import { Icon } from "@crm/ui/components/icon";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@crm/ui/components/select";
 import { Spinner } from "@crm/ui/components/spinner";
 import { Textarea } from "@crm/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
@@ -120,16 +127,21 @@ export function RentalStatusMenu({
 
 export function CancelReasonDialog() {
 	const reasonId = useId();
+	const codeId = useId();
+	const cache = useCrmCache();
+	const [code, setCode] = useState<CancellationCode>(CancellationCode.OTHER);
 	const [{ cancelling }, setCancelParams] = useQueryStates(cancelReasonParams);
 	const [reason, setReason] = useState("");
 
 	const close = () => {
 		setReason("");
+		setCode(CancellationCode.OTHER);
 		void setCancelParams({ cancelling: null });
 	};
 
 	const setStatus = useStatusMutation(() => {
 		toast.success(t.common.contratAnnule);
+		if (code === CancellationCode.NO_SHOW) void cache.contact();
 		close();
 	});
 
@@ -147,7 +159,7 @@ export function CancelReasonDialog() {
 
 				<form
 					id="cancel-reason"
-					className="px-4"
+					className="flex flex-col gap-4 px-4"
 					onSubmit={(event) => {
 						event.preventDefault();
 						if (!cancelling) return;
@@ -155,9 +167,28 @@ export function CancelReasonDialog() {
 							id: cancelling,
 							status: RentalContractStatus.CANCELLED,
 							cancelledReason: reason,
+							cancellationCode: code,
 						});
 					}}
 				>
+					<Field>
+						<FieldLabel htmlFor={codeId}>{t.clients.typeAnnulation}</FieldLabel>
+						<Select
+							value={code}
+							onValueChange={(next) => setCode(next as CancellationCode)}
+						>
+							<SelectTrigger id={codeId}>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{Object.values(CancellationCode).map((value) => (
+									<SelectItem key={value} value={value}>
+										{t.clients.annulations[value]}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</Field>
 					<Field>
 						<FieldLabel htmlFor={reasonId}>{t.common.motif}</FieldLabel>
 						<Textarea

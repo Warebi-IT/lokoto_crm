@@ -89,6 +89,7 @@ function CreateRentalContractForm() {
 	const users = useQuery(trpc.users.list.queryOptions());
 	const me = useQuery(trpc.users.me.queryOptions());
 	const contacts = useQuery(trpc.contacts.options.queryOptions({ q: "" }));
+	const renter = contacts.data?.find((contact) => contact.id === contactId);
 	const dateRangeValid =
 		startDate !== "" && endDate !== "" && endDate > startDate;
 	const availability = useQuery({
@@ -296,6 +297,15 @@ function CreateRentalContractForm() {
 									))}
 								</SelectContent>
 							</Select>
+							{renter?.status === "SUSPENDED" ? (
+								<p className="text-destructive text-xs">
+									{t.clients.suspenduReservation}
+								</p>
+							) : renter && renter.verification !== "VERIFIED" ? (
+								<p className="text-muted-foreground text-xs">
+									{t.clients.aVerifierAvantDepart}
+								</p>
+							) : null}
 						</Field>
 
 						<Field>

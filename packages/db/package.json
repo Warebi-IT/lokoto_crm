@@ -16,6 +16,7 @@
 		"./fx": "./src/fx.ts",
 		"./images": "./src/images.ts",
 		"./idempotency": "./src/idempotency.ts",
+		"./phone": "./src/phone.ts",
 		"./rental-status": "./src/rental-status.ts",
 		"./safe-fetch": "./src/safe-fetch.ts",
 		"./settings": "./src/settings.ts",

@@ -16,7 +16,10 @@ import {
 	contactIdInput,
 	contactListInput,
 	contactOptionsInput,
+	contactPhoneInput,
+	contactSuspendInput,
 	contactUpdateArgs,
+	contactVerifyInput,
 	factDecisionInput,
 } from "./contacts.contracts";
 import { ContactsService } from "./contacts.service";
@@ -41,6 +44,26 @@ export class ContactsRouter {
 	@Query({ input: contactOptionsInput })
 	async options(@Input("q") q: string) {
 		return this.contacts.options(q);
+	}
+
+	@Query({ input: contactPhoneInput })
+	async byPhone(@Input("phone") phone: string) {
+		return this.contacts.byPhone(phone);
+	}
+
+	@Mutation({ input: contactVerifyInput })
+	async verify(@Input() input: z.infer<typeof contactVerifyInput>) {
+		return this.contacts.verify(input);
+	}
+
+	@Mutation({ input: contactSuspendInput })
+	async suspend(@Input() input: z.infer<typeof contactSuspendInput>) {
+		return this.contacts.suspend(input);
+	}
+
+	@Mutation({ input: contactIdInput })
+	async liftSuspension(@Input("id") id: string) {
+		return this.contacts.liftSuspension(id);
 	}
 
 	@Mutation({ input: contactCreateInput })

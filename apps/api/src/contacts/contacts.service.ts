@@ -1,5 +1,8 @@
 import {
+	ClientStatus,
+	ClientVerification,
 	type ContactBriefSections,
+	ContactDocumentType,
 	ContactGender,
 	type Db,
 	type FactEvidence,
@@ -9,8 +12,10 @@ import {
 	type RecordSource,
 } from "@crm/db";
 import { blobEnabled } from "@crm/db/blob";
+import { normalizePhone } from "@crm/db/phone";
 import { requireTenant } from "@crm/db/tenant";
 import {
+	BadRequestException,
 	ConflictException,
 	Injectable,
 	Logger,
@@ -39,9 +44,12 @@ import type {
 	ContactCreateInput,
 	ContactDocumentUploadInput,
 	ContactListInput,
+	ContactSuspendInput,
 	ContactUpdateInput,
+	ContactVerifyInput,
 	FactDecisionInput,
 } from "./contacts.contracts";
+import { licenseCovers } from "./eligibility";
 
 const RENTAL_CONTRACT_SELECT = {
 	id: true,
@@ -70,6 +78,27 @@ function serializeRentalContract(contract: ContactRentalContractRow) {
 	};
 }
 
+const IDENTITY_DOCUMENTS: ContactDocumentType[] = [
+	ContactDocumentType.DRIVERS_LICENSE,
+	ContactDocumentType.ID_CARD,
+];
+
+const IDENTITY_FIELDS = [
+	"identityDocumentType",
+	"identityDocumentNumber",
+	"licenseNumber",
+	"licenseExpiresAt",
+] as const;
+
+const UNVERIFIED = {
+	verification: ClientVerification.UNVERIFIED,
+	verificationNote: null,
+};
+
+function isoDay(date: Date | null): string | null {
+	return date ? date.toISOString().slice(0, 10) : null;
+}
+
 const FACT_COLUMNS: Record<string, string | undefined> = {
 	title: "title",
 	linkedinUrl: "linkedinUrl",
@@ -87,6 +116,8 @@ export type ContactRow = {
 	title: string | null;
 	imageUrl: string | null;
 	documentTypes: string[];
+	verification: ClientVerification;
+	status: ClientStatus;
 	lastActivityAt: string | null;
 	createdAt: string;
 	fields: Record<string, string | number | boolean | null>;
@@ -125,6 +156,8 @@ export class ContactsService {
 				gender: true,
 				email: true,
 				imageUrl: true,
+				status: true,
+				verification: true,
 			},
 			orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
 			take: 100,
@@ -151,6 +184,8 @@ export class ContactsService {
 					title: true,
 					imageUrl: true,
 					documents: { select: { type: true } },
+					verification: true,
+					status: true,
 					source: true,
 					lastActivityAt: true,
 					createdAt: true,
@@ -188,6 +223,16 @@ export class ContactsService {
 				gender: true,
 				email: true,
 				phone: true,
+				phoneNormalized: true,
+				identityDocumentType: true,
+				identityDocumentNumber: true,
+				licenseNumber: true,
+				licenseExpiresAt: true,
+				verification: true,
+				verificationNote: true,
+				noShowCount: true,
+				status: true,
+				suspensionReason: true,
 				title: true,
 				linkedinUrl: true,
 				twitterUrl: true,
@@ -255,6 +300,8 @@ export class ContactsService {
 			brief,
 			facts,
 			documents,
+			licenseExpiresAt,
+			phoneNormalized,
 			...rest
 		} = contact;
 
@@ -268,8 +315,15 @@ export class ContactsService {
 			role,
 		}));
 
+		const sharedPhoneWith =
+			phoneNormalized === null && contact.phone
+				? await this.byPhone(contact.phone)
+				: null;
+
 		return {
 			...rest,
+			licenseExpiresAt: isoDay(licenseExpiresAt),
+			sharedPhoneWith: sharedPhoneWith?.id === id ? null : sharedPhoneWith,
 			fields: await this.fields.valuesFor("CONTACT", id),
 			queued: await this.queue.isQueued({ contactId: id }),
 			createdAt: createdAt.toISOString(),
@@ -296,6 +350,135 @@ export class ContactsService {
 		};
 	}
 
+	async byPhone(phone: string) {
+		const phoneNormalized = normalizePhone(phone);
+		if (!phoneNormalized) return null;
+
+		return await this.db.contact.findFirst({
+			where: { phoneNormalized },
+			select: { id: true, firstName: true, lastName: true },
+		});
+	}
+
+	async verify(input: ContactVerifyInput) {
+		assertAllowed("client.verify");
+
+		const contact = await this.db.contact.findUnique({
+			where: { id: input.id },
+			select: {
+				identityDocumentType: true,
+				identityDocumentNumber: true,
+				licenseNumber: true,
+				licenseExpiresAt: true,
+				documents: { select: { type: true } },
+			},
+		});
+
+		if (!contact) {
+			throw new NotFoundException(
+				`Aucun client avec l’identifiant ${input.id}.`,
+			);
+		}
+
+		const note = input.note?.trim() || null;
+
+		if (input.decision === ClientVerification.REJECTED) {
+			if (!note) {
+				throw new BadRequestException(
+					"Indiquez pourquoi la fiche est refusée.",
+				);
+			}
+		} else {
+			this.assertComplete(contact);
+		}
+
+		return await this.db.contact.update({
+			where: { id: input.id },
+			data: { verification: input.decision, verificationNote: note },
+			select: { id: true, verification: true },
+		});
+	}
+
+	async suspend(input: ContactSuspendInput) {
+		assertAllowed("client.blacklist");
+
+		return await this.setStatus(input.id, ClientStatus.SUSPENDED, input.reason);
+	}
+
+	async liftSuspension(id: string) {
+		assertAllowed("client.blacklist");
+
+		return await this.setStatus(id, ClientStatus.ACTIVE, null);
+	}
+
+	private async setStatus(
+		id: string,
+		status: ClientStatus,
+		suspensionReason: string | null,
+	) {
+		try {
+			return await this.db.contact.update({
+				where: { id },
+				data: { status, suspensionReason },
+				select: { id: true, status: true },
+			});
+		} catch (error) {
+			throw this.translate(error, id);
+		}
+	}
+
+	private assertComplete(contact: {
+		identityDocumentType: string | null;
+		identityDocumentNumber: string | null;
+		licenseNumber: string | null;
+		licenseExpiresAt: Date | null;
+		documents: { type: ContactDocumentType }[];
+	}): void {
+		if (
+			!contact.identityDocumentType ||
+			!contact.identityDocumentNumber ||
+			!contact.licenseNumber ||
+			!contact.licenseExpiresAt
+		) {
+			throw new BadRequestException(
+				"Renseignez la pièce d’identité, le numéro de permis et sa date d’expiration avant de vérifier la fiche.",
+			);
+		}
+
+		if (!licenseCovers(contact.licenseExpiresAt, new Date())) {
+			throw new BadRequestException("Ce permis a expiré.");
+		}
+
+		const present = new Set(contact.documents.map((document) => document.type));
+
+		if (
+			blobEnabled() &&
+			IDENTITY_DOCUMENTS.some((type) => !present.has(type))
+		) {
+			throw new BadRequestException(
+				"Joignez les photos du permis et de la pièce d’identité avant de vérifier la fiche.",
+			);
+		}
+	}
+
+	private async assertPhoneFree(
+		phoneNormalized: string | null,
+		ownId?: string,
+	): Promise<void> {
+		if (!phoneNormalized) return;
+
+		const existing = await this.db.contact.findFirst({
+			where: { phoneNormalized, ...(ownId ? { id: { not: ownId } } : {}) },
+			select: { firstName: true, lastName: true },
+		});
+
+		if (existing) {
+			throw new ConflictException(
+				`Ce numéro est déjà celui de ${[existing.firstName, existing.lastName].filter(Boolean).join(" ")}.`,
+			);
+		}
+	}
+
 	async create(input: ContactCreateInput) {
 		const email = normalizeEmail(input.email ?? "");
 
@@ -311,6 +494,9 @@ export class ContactsService {
 			}
 		}
 
+		const phoneNormalized = normalizePhone(input.phone);
+		await this.assertPhoneFree(phoneNormalized);
+
 		const contact = await this.db.$transaction(async (tx) => {
 			await this.allowAgain(tx, email);
 
@@ -321,6 +507,7 @@ export class ContactsService {
 					gender: input.gender ?? ContactGender.H,
 					email,
 					phone: blankToNull(input.phone ?? ""),
+					phoneNormalized,
 					title: blankToNull(input.title ?? ""),
 				},
 				select: { id: true, firstName: true, lastName: true, gender: true },
@@ -404,7 +591,28 @@ export class ContactsService {
 			data.lastName = blankToNull(input.lastName);
 		if (input.gender !== undefined) data.gender = input.gender;
 		if (input.email !== undefined) data.email = normalizeEmail(input.email);
-		if (input.phone !== undefined) data.phone = blankToNull(input.phone);
+		if (input.phone !== undefined) {
+			const phoneNormalized = normalizePhone(input.phone);
+			await this.assertPhoneFree(phoneNormalized, id);
+			data.phone = blankToNull(input.phone);
+			data.phoneNormalized = phoneNormalized;
+		}
+		if (input.identityDocumentType !== undefined) {
+			data.identityDocumentType = input.identityDocumentType;
+		}
+		if (input.identityDocumentNumber !== undefined) {
+			data.identityDocumentNumber = blankToNull(
+				input.identityDocumentNumber ?? "",
+			);
+		}
+		if (input.licenseNumber !== undefined) {
+			data.licenseNumber = blankToNull(input.licenseNumber ?? "");
+		}
+		if (input.licenseExpiresAt !== undefined) {
+			data.licenseExpiresAt = input.licenseExpiresAt
+				? new Date(input.licenseExpiresAt)
+				: null;
+		}
 		if (input.title !== undefined) data.title = blankToNull(input.title);
 		if (input.linkedinUrl !== undefined) {
 			data.linkedinUrl = blankToNull(input.linkedinUrl);
@@ -419,6 +627,24 @@ export class ContactsService {
 			return await this.db.$transaction(async (tx) => {
 				if (input.fields) {
 					await this.fields.applyValues(tx, "CONTACT", id, input.fields);
+				}
+
+				if (IDENTITY_FIELDS.some((field) => data[field] !== undefined)) {
+					const before = await tx.contact.findUnique({
+						where: { id },
+						select: {
+							identityDocumentType: true,
+							identityDocumentNumber: true,
+							licenseNumber: true,
+							licenseExpiresAt: true,
+						},
+					});
+					const changed = IDENTITY_FIELDS.some(
+						(field) =>
+							data[field] !== undefined &&
+							String(data[field]) !== String(before?.[field]),
+					);
+					if (changed) Object.assign(data, UNVERIFIED);
 				}
 
 				const updated = await tx.contact.update({
@@ -644,6 +870,8 @@ export class ContactsService {
 			},
 		});
 
+		await this.unverifyFor(contactId, document.type);
+
 		this.logger.log({
 			message: "Contact document uploaded",
 			contactId,
@@ -662,7 +890,7 @@ export class ContactsService {
 
 		const document = await this.db.contactDocument.findFirst({
 			where: { id: documentId, contactId },
-			select: { id: true, url: true },
+			select: { id: true, url: true, type: true },
 		});
 		if (!document) {
 			throw new NotFoundException(
@@ -685,8 +913,21 @@ export class ContactsService {
 		}
 
 		await this.db.contactDocument.delete({ where: { id: documentId } });
+		await this.unverifyFor(contactId, document.type);
 
 		return { id: documentId };
+	}
+
+	private async unverifyFor(
+		contactId: string,
+		type: ContactDocumentType,
+	): Promise<void> {
+		if (!IDENTITY_DOCUMENTS.includes(type)) return;
+
+		await this.db.contact.update({
+			where: { id: contactId },
+			data: UNVERIFIED,
+		});
 	}
 
 	private serializeDocument(document: {
@@ -709,8 +950,19 @@ export class ContactsService {
 				{ firstName: { contains: term, mode: "insensitive" } },
 				{ lastName: { contains: term, mode: "insensitive" } },
 				{ email: { contains: term, mode: "insensitive" } },
+				{ phone: { contains: term } },
+				{ licenseNumber: { contains: term, mode: "insensitive" } },
+				...this.phoneMatch(term),
 			],
 		};
+	}
+
+	private phoneMatch(term: string): Prisma.ContactWhereInput[] {
+		const phoneNormalized = normalizePhone(term);
+
+		return phoneNormalized
+			? [{ phoneNormalized: { contains: phoneNormalized } }]
+			: [];
 	}
 
 	private buildWhere(input: ContactListInput): Prisma.ContactWhereInput {
@@ -746,7 +998,7 @@ export class ContactsService {
 			}
 			if (error.code === "P2002") {
 				return new ConflictException(
-					"Un autre client utilise déjà cette adresse e-mail.",
+					"Un autre client utilise déjà cette adresse e-mail ou ce numéro.",
 				);
 			}
 		}

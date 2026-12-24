@@ -1,4 +1,9 @@
-import { ContactDocumentType, ContactGender } from "@crm/db";
+import {
+	ClientVerification,
+	ContactDocumentType,
+	ContactGender,
+	IdentityDocumentType,
+} from "@crm/db";
 import { z } from "zod";
 import { bulkIdsInput } from "../crm/bulk";
 import { recordFieldValues } from "../fields/fields.contracts";
@@ -13,6 +18,32 @@ export type ContactListInput = z.infer<typeof contactListInput>;
 const genderEnum = z.enum(
 	Object.values(ContactGender) as [ContactGender, ...ContactGender[]],
 );
+
+const identityDocumentTypeEnum = z.enum(
+	Object.values(IdentityDocumentType) as [
+		IdentityDocumentType,
+		...IdentityDocumentType[],
+	],
+);
+
+const calendarDay = z.iso.date("Cette date n’est pas valide.");
+
+export const contactPhoneInput = z.object({ phone: z.string() });
+
+export const contactVerifyInput = z.object({
+	id: z.string(),
+	decision: z.enum([ClientVerification.VERIFIED, ClientVerification.REJECTED]),
+	note: z.string().trim().optional(),
+});
+
+export type ContactVerifyInput = z.infer<typeof contactVerifyInput>;
+
+export const contactSuspendInput = z.object({
+	id: z.string(),
+	reason: z.string().trim().min(1, "Indiquez le motif de la suspension."),
+});
+
+export type ContactSuspendInput = z.infer<typeof contactSuspendInput>;
 
 export const contactOptionsInput = z.object({
 	q: z.string().default(""),
@@ -39,6 +70,10 @@ const contactUpdateInput = z.object({
 	linkedinUrl: z.string().optional(),
 	twitterUrl: z.string().optional(),
 	githubUrl: z.string().optional(),
+	identityDocumentType: identityDocumentTypeEnum.nullable().optional(),
+	identityDocumentNumber: z.string().nullable().optional(),
+	licenseNumber: z.string().nullable().optional(),
+	licenseExpiresAt: calendarDay.nullable().optional(),
 	fields: recordFieldValues.optional(),
 });
 

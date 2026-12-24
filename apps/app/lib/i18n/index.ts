@@ -1,6 +1,7 @@
 import { agentCost } from "./fr/agent-cost";
 import { auth } from "./fr/auth";
 import { availability } from "./fr/availability";
+import { clients } from "./fr/clients";
 import { common } from "./fr/common";
 import { connections } from "./fr/connections";
 import { contactSheet } from "./fr/contact-sheet";
@@ -25,6 +26,7 @@ export const fr = {
 	agentCost,
 	auth,
 	availability,
+	clients,
 	common,
 	connections,
 	contactSheet,

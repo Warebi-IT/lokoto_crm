@@ -10,7 +10,7 @@ export const contacts = {
 	creeLe: "Créé le",
 	dateDeCreation: "Date de création",
 	derniereActivite: "Dernière activité",
-	rechercherUnClientParNomOu: "Rechercher un client par nom ou e-mail…",
+	rechercherUnClientParNomOu: "Nom, e-mail, téléphone ou permis…",
 	aucunClientNeCorrespondACette: "Aucun client ne correspond à cette vue.",
 	nouveauClient: "Nouveau client",
 	added: (name: string) => `${name} ajouté.`,

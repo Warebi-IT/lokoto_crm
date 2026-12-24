@@ -1,4 +1,5 @@
 import {
+	CancellationCode,
 	DepositMethod,
 	DepositStatus,
 	DriverRole,
@@ -124,10 +125,15 @@ export const rentalContractUpdateArgs = z.object({
 
 export const rentalContractIdInput = z.object({ id: z.string() });
 
+const cancellationCodeEnum = z.enum(
+	Object.values(CancellationCode) as [CancellationCode, ...CancellationCode[]],
+);
+
 export const setRentalContractStatusInput = z.object({
 	id: z.string(),
 	status: statusEnum,
 	cancelledReason: z.string().trim().optional(),
+	cancellationCode: cancellationCodeEnum.optional(),
 });
 
 export type SetRentalContractStatusInput = z.infer<

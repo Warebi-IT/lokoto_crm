@@ -52,6 +52,7 @@ import { savingField } from "@/lib/pending-field";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { ClientIdentity, ClientNotices } from "./client-identity";
 import { ContactDocuments } from "./contact-documents";
 import { RecordActions } from "./record-actions";
 import { MoneyAmount, RecordSheetFrame } from "./record-parts";
@@ -240,6 +241,8 @@ function ContactOverview({ contact }: { contact: Contact }) {
 
 	return (
 		<DetailSheetBody>
+			<ClientNotices contact={contact} />
+
 			<DetailSheetSection
 				title={t.contactSheet.details}
 				action={<FieldsCog kind="contact" />}
@@ -285,6 +288,8 @@ function ContactOverview({ contact }: { contact: Contact }) {
 					/>
 				</DetailSheetProperties>
 			</DetailSheetSection>
+
+			<ClientIdentity contact={contact} />
 
 			{contact.brief ? <Background brief={contact.brief} /> : null}
 
