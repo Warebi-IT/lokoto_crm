@@ -15,12 +15,16 @@ const SIGN_IN_PATH = "/sign-in";
 
 const UNGATED = ["/grant-access", "/eve"];
 
+const PUBLIC_AGENCY_PAGES = "/a";
+
 const SECTIONS = ["/contacts", "/vehicles", "/rental-contracts", "/settings"];
 
 export async function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl;
 
-	if (pathname === SIGN_IN_PATH) return NextResponse.next();
+	if (pathname === SIGN_IN_PATH || isUnder(pathname, PUBLIC_AGENCY_PAGES)) {
+		return NextResponse.next();
+	}
 
 	if (
 		getSessionCookie(request, { cookiePrefix: AUTH_COOKIE_PREFIX }) === null

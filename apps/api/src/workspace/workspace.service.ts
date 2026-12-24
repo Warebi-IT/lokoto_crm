@@ -56,6 +56,8 @@ export interface Workspace {
 	address: string | null;
 	phone: string | null;
 	marketplaceVisible: boolean;
+	publicPageEnabled: boolean;
+	openingHours: string | null;
 	airportDeliveryFeeCents: number;
 	addressDeliveryFeeCents: number;
 	vatRate: number;
@@ -155,6 +157,8 @@ export class WorkspaceService {
 			address: row.address,
 			phone: row.phone,
 			marketplaceVisible: row.marketplaceVisible,
+			publicPageEnabled: row.publicPageEnabled,
+			openingHours: row.openingHours,
 			airportDeliveryFeeCents: toCents(row.airportDeliveryFee) ?? 0,
 			addressDeliveryFeeCents: toCents(row.addressDeliveryFee) ?? 0,
 			vatRate: row.vatRate.toNumber(),
@@ -303,6 +307,8 @@ export class WorkspaceService {
 				address: optionalText(input.address),
 				phone: optionalText(input.phone),
 				marketplaceVisible: input.marketplaceVisible,
+				publicPageEnabled: input.publicPageEnabled,
+				openingHours: optionalText(input.openingHours),
 				airportDeliveryFee:
 					decimalFromCents(input.airportDeliveryFeeCents) ?? undefined,
 				addressDeliveryFee:
@@ -576,6 +582,8 @@ export class WorkspaceService {
 				address: true,
 				phone: true,
 				marketplaceVisible: true,
+				publicPageEnabled: true,
+				openingHours: true,
 				airportDeliveryFee: true,
 				addressDeliveryFee: true,
 				vatRate: true,

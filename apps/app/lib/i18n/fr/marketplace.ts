@@ -9,6 +9,10 @@ export const marketplace = {
 	agenceVisible: "Agence visible sur la marketplace",
 	agenceVisibleAide:
 		"La marketplace n’est pas encore ouverte. Ce réglage sera pris en compte à son lancement.",
+	horaires: "Horaires d’ouverture",
+	pagePublique: "Page de réservation publique",
+	pagePubliqueAide: (adresse: string) =>
+		`Quand elle est activée, toute personne peut voir vos véhicules et envoyer une demande à l’adresse ${adresse}.`,
 	enregistrer: "Enregistrer",
 	enregistre: "Coordonnées enregistrées.",
 	categorieMarche: "Catégorie marché",

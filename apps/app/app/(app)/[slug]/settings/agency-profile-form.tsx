@@ -18,6 +18,7 @@ import {
 import { Input } from "@crm/ui/components/input";
 import { Spinner } from "@crm/ui/components/spinner";
 import { Switch } from "@crm/ui/components/switch";
+import { Textarea } from "@crm/ui/components/textarea";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { useId, useState } from "react";
@@ -120,6 +121,8 @@ type Draft = {
 	address: string;
 	phone: string;
 	marketplaceVisible: boolean;
+	publicPageEnabled: boolean;
+	openingHours: string;
 };
 
 export function AgencyProfileForm() {
@@ -149,6 +152,8 @@ export function AgencyProfileForm() {
 		address: workspace.data.address ?? "",
 		phone: workspace.data.phone ?? "",
 		marketplaceVisible: workspace.data.marketplaceVisible,
+		publicPageEnabled: workspace.data.publicPageEnabled,
+		openingHours: workspace.data.openingHours ?? "",
 		airportDeliveryFee: String(workspace.data.airportDeliveryFeeCents / 100),
 		addressDeliveryFee: String(workspace.data.addressDeliveryFeeCents / 100),
 		vatRate: String(workspace.data.vatRate),
@@ -243,6 +248,36 @@ export function AgencyProfileForm() {
 							available={workspace.data.fileStorage}
 							logo={workspace.data.logo}
 						/>
+						<Field>
+							<FieldLabel htmlFor={`${id}-hours`}>
+								{t.marketplace.horaires}
+							</FieldLabel>
+							<Textarea
+								id={`${id}-hours`}
+								maxLength={300}
+								value={values.openingHours}
+								disabled={disabled}
+								onChange={(event) =>
+									setDraft({ ...values, openingHours: event.target.value })
+								}
+							/>
+						</Field>
+						<Field orientation="horizontal">
+							<Switch
+								id={`${id}-public`}
+								checked={values.publicPageEnabled}
+								disabled={disabled}
+								onCheckedChange={(checked) =>
+									setDraft({ ...values, publicPageEnabled: checked })
+								}
+							/>
+							<FieldLabel htmlFor={`${id}-public`}>
+								{t.marketplace.pagePublique}
+							</FieldLabel>
+						</Field>
+						<FieldDescription>
+							{t.marketplace.pagePubliqueAide(`/a/${workspace.data.slug}`)}
+						</FieldDescription>
 						<Field orientation="horizontal">
 							<Switch
 								id={`${id}-visible`}

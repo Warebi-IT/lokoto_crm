@@ -18,6 +18,7 @@ import { indicators } from "./fr/indicators";
 import { marketplace } from "./fr/marketplace";
 import { navigation } from "./fr/navigation";
 import { planning } from "./fr/planning";
+import { publicPage } from "./fr/public-page";
 import { rentalContracts } from "./fr/rental-contracts";
 import { settings } from "./fr/settings";
 import { sso } from "./fr/sso";
@@ -46,6 +47,7 @@ export const fr = {
 	marketplace,
 	navigation,
 	planning,
+	publicPage,
 	rentalContracts,
 	settings,
 	sso,

@@ -29,6 +29,7 @@ import { maintenanceByVehicleInput, maintenanceCreateInput, maintenanceUpdateArg
 import { setOutlookAutoCreateInput } from "../microsoft/microsoft.contracts";
 import { paymentsByContractInput, paymentCreateInput, paymentUpdateArgs, paymentIdInput } from "../payments/payments.contracts";
 import { profitabilitySummaryInput, profitabilityByVehicleInput, profitabilityTopVehiclesInput, profitabilityTopClientsInput, profitabilityBySegmentInput } from "../profitability/profitability.contracts";
+import { publicCatalogueInput, publicVehicleInput, publicRequestInput } from "../public-booking/public-booking.contracts";
 import { rentalContractIdInput, signContractInput, decideLateFeeInput, rentalContractListInput, rentalContractPlanningInput, rentalContractCreateInput, closeDisputeInput, waiveDepositInput, rentalContractUpdateArgs, setRentalContractStatusInput, recordPickupInput, recordReturnInput, setDepositStatusInput, rentalContractDriversInput, attachDriverInput, detachDriverInput, setDriverRoleInput, rentalContractBulkOwnerInput, rentalContractBulkInput } from "../rental-contracts/rental-contracts.contracts";
 import { setResearchKeyInput } from "../settings/settings.contracts";
 import { ssoProviderListInput, registerSsoProviderInput, deleteSsoProviderInput } from "../sso/sso.contracts";
@@ -51,6 +52,7 @@ import type { MaintenanceRouter } from "../maintenance/maintenance.router";
 import type { MicrosoftRouter } from "../microsoft/microsoft.router";
 import type { PaymentsRouter } from "../payments/payments.router";
 import type { ProfitabilityRouter } from "../profitability/profitability.router";
+import type { PublicBookingRouter } from "../public-booking/public-booking.router";
 import type { RentalContractsRouter } from "../rental-contracts/rental-contracts.router";
 import type { SearchRouter } from "../search/search.router";
 import type { SettingsRouter } from "../settings/settings.router";
@@ -412,6 +414,17 @@ const appRouter = t.router({
     bySegment: publicProcedure
       .input(profitabilityBySegmentInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ProfitabilityRouter["bySegment"]>>)
+    }),
+  publicBooking: t.router({
+    agency: publicProcedure
+      .input(publicCatalogueInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<PublicBookingRouter["agency"]>>),
+    vehicle: publicProcedure
+      .input(publicVehicleInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<PublicBookingRouter["vehicle"]>>),
+    request: publicProcedure
+      .input(publicRequestInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<PublicBookingRouter["request"]>>)
     }),
   rentalContracts: t.router({
     pdf: publicProcedure

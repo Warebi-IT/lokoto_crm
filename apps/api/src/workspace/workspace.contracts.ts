@@ -18,6 +18,7 @@ export const updateWorkspaceInput = z.object({
 		.min(1)
 		.max(MAX_SLUG)
 		.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+		.refine((value) => value !== "a", "Cet identifiant est réservé.")
 		.optional(),
 });
 
@@ -42,6 +43,8 @@ export const updateAgencyProfileInput = z.object({
 		.nullable()
 		.optional(),
 	marketplaceVisible: z.boolean().optional(),
+	publicPageEnabled: z.boolean().optional(),
+	openingHours: profileText(300),
 	airportDeliveryFeeCents: deliveryFee.optional(),
 	addressDeliveryFeeCents: deliveryFee.optional(),
 	vatRate: z

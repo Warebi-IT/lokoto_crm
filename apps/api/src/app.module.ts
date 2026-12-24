@@ -27,6 +27,7 @@ import { MaintenanceModule } from "./maintenance/maintenance.module";
 import { MicrosoftModule } from "./microsoft/microsoft.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { ProfitabilityModule } from "./profitability/profitability.module";
+import { PublicBookingModule } from "./public-booking/public-booking.module";
 import { RentalContractsModule } from "./rental-contracts/rental-contracts.module";
 import { SearchModule } from "./search/search.module";
 import { SettingsModule } from "./settings/settings.module";
@@ -69,6 +70,7 @@ import { WorkspaceModule } from "./workspace/workspace.module";
 		InspectionsModule,
 		InvoicesModule,
 		ProfitabilityModule,
+		PublicBookingModule,
 		FieldsModule,
 		ActivitiesModule,
 		AgentModule,

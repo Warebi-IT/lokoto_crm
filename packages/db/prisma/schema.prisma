@@ -1371,6 +1371,7 @@ model RentalContract {
   pickupPlace           HandoverPlace @default(AGENCY)
   returnPlace           HandoverPlace @default(AGENCY)
   flightNumber          String?
+  trackingCode          String?
   deliveryAddress       String?
   deliveryFee           Decimal       @default(0) @db.Decimal(14, 2)
   withDriver            Boolean       @default(false)
@@ -1415,6 +1416,7 @@ model RentalContract {
   @@index([currency])
   @@index([channel])
   @@index([organizationId])
+  @@unique([organizationId, trackingCode])
   @@map("rentalContract")
 }
 
@@ -2051,6 +2053,8 @@ model Organization {
   address            String?
   phone              String?
   marketplaceVisible Boolean             @default(false)
+  publicPageEnabled  Boolean             @default(false)
+  openingHours       String?
   airportDeliveryFee Decimal             @default(0) @db.Decimal(14, 2)
   addressDeliveryFee Decimal             @default(0) @db.Decimal(14, 2)
   vatRate            Decimal             @default(18) @db.Decimal(5, 2)

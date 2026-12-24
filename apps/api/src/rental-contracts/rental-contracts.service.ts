@@ -18,7 +18,6 @@ import {
 } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
 import {
-	BOOKING_RENTAL_STATUSES,
 	canTransition,
 	LATE_TOLERANCE_MS,
 	lateDays,
@@ -72,6 +71,7 @@ import {
 } from "../trpc/list-input";
 import { assertInsured } from "../vehicles/insurance";
 import { effectiveRate } from "../vehicles/pricing";
+import { assertAvailable, lockVehicle } from "./availability";
 import type {
 	AttachDriverInput,
 	CloseDisputeInput,
@@ -577,8 +577,8 @@ export class RentalContractsService {
 
 		try {
 			const contract = await this.db.$transaction(async (tx) => {
-				await this.lockVehicle(tx, input.vehicleId);
-				await this.assertAvailable(tx, input.vehicleId, startDate, endDate);
+				await lockVehicle(tx, input.vehicleId);
+				await assertAvailable(tx, input.vehicleId, startDate, endDate);
 
 				const created = await tx.rentalContract.create({
 					data: {
@@ -846,14 +846,8 @@ export class RentalContractsService {
 		try {
 			return await this.db.$transaction(async (tx) => {
 				if (moved) {
-					await this.lockVehicle(tx, current.vehicleId);
-					await this.assertAvailable(
-						tx,
-						current.vehicleId,
-						startDate,
-						endDate,
-						id,
-					);
+					await lockVehicle(tx, current.vehicleId);
+					await assertAvailable(tx, current.vehicleId, startDate, endDate, id);
 				}
 
 				if (input.fields) {
@@ -992,8 +986,8 @@ export class RentalContractsService {
 
 		await this.db.$transaction(async (tx) => {
 			if (input.status === RentalContractStatus.RESERVED) {
-				await this.lockVehicle(tx, contract.vehicleId);
-				await this.assertAvailable(
+				await lockVehicle(tx, contract.vehicleId);
+				await assertAvailable(
 					tx,
 					contract.vehicleId,
 					contract.startDate,
@@ -1897,7 +1891,7 @@ export class RentalContractsService {
 		});
 
 		await this.db.$transaction(async (tx) => {
-			await this.lockVehicle(tx, contract.vehicleId);
+			await lockVehicle(tx, contract.vehicleId);
 			await this.move(tx, contract, RentalContractStatus.ACTIVE, actorId, {
 				data: {
 					actualPickupAt,
@@ -2026,66 +2020,6 @@ export class RentalContractsService {
 		if (overridden) assertAllowed("tariff.write");
 
 		return { pricePerDay: price.dailyRate, currency: price.currency };
-	}
-
-	private async lockVehicle(
-		tx: Prisma.TransactionClient,
-		vehicleId: string,
-	): Promise<void> {
-		await tx.$queryRaw`SELECT id FROM "vehicle" WHERE id = ${vehicleId} FOR UPDATE`;
-	}
-
-	private async assertAvailable(
-		tx: Prisma.TransactionClient,
-		vehicleId: string,
-		startDate: Date,
-		endDate: Date,
-		excludeContractId?: string,
-	): Promise<void> {
-		const today = new Date(new Date().toISOString().slice(0, 10));
-		const vehicle = await tx.vehicle.findUnique({
-			where: { id: vehicleId },
-			select: { status: true },
-		});
-
-		if (!vehicle) {
-			throw new NotFoundException("Véhicule introuvable.");
-		}
-
-		if (
-			vehicle.status === VehicleStatus.MAINTENANCE ||
-			vehicle.status === VehicleStatus.OUT_OF_SERVICE ||
-			vehicle.status === VehicleStatus.STOLEN
-		) {
-			throw new BusinessRuleError(
-				"VEHICULE_INDISPONIBLE",
-				"Ce véhicule n’est pas disponible à la location.",
-			);
-		}
-
-		const conflict = await tx.rentalContract.findFirst({
-			where: {
-				vehicleId,
-				id: excludeContractId ? { not: excludeContractId } : undefined,
-				startDate: { lt: endDate },
-				OR: [
-					{
-						status: { in: [...BOOKING_RENTAL_STATUSES] },
-						endDate: { gt: startDate },
-					},
-					{ status: RentalContractStatus.LATE },
-					{ status: RentalContractStatus.ACTIVE, endDate: { lt: today } },
-				],
-			},
-			select: { startDate: true, endDate: true },
-		});
-
-		if (conflict) {
-			throw new BusinessRuleError(
-				"VEHICULE_INDISPONIBLE",
-				`Ce véhicule est déjà réservé du ${conflict.startDate.toISOString().slice(0, 10)} au ${conflict.endDate.toISOString().slice(0, 10)}.`,
-			);
-		}
 	}
 
 	private async refreshVehicleStatus(

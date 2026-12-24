@@ -41,6 +41,7 @@ import {
 } from "./fleet-dashboard";
 import { KpiSection } from "./kpi-section";
 import { overviewParsers } from "./overview-search-params";
+import { PendingRequests } from "./rental-contracts/pending-requests";
 
 const CELL = "px-3 py-2.5 align-middle";
 
@@ -111,6 +112,7 @@ export function DashboardSummary() {
 
 	return (
 		<div className="flex flex-col gap-6">
+			<PendingRequests />
 			<ExpiryBanner />
 			<FleetDashboardOverview summary={summary} />
 			<KpiSection />

@@ -146,6 +146,14 @@ export class EnvironmentVariables {
 	@IsOptional()
 	@IsString()
 	OVH_S3_PUBLIC_URL?: string;
+
+	@IsOptional()
+	@IsString()
+	RESEND_API_KEY?: string;
+
+	@IsOptional()
+	@IsString()
+	NOTIFICATION_FROM_EMAIL?: string;
 }
 
 export function validateEnv(

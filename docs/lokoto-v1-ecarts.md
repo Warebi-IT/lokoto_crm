@@ -150,11 +150,11 @@ Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HT
 | FAC-01 à FAC-03 | Fait (lot 5) | Facture créée à la clôture, liste filtrable par période, statut et client, PDF, avoir, export CSV (numéro, date, client, HT, TTC, statut) |
 | KPI-01 Tableau de bord | Fait (lot 6) | Période au choix, chiffres encaissé et facturé, occupation, locations, durée, retards, top véhicules, impayés, départs et retours du jour. Réservé au gérant |
 | KPI-02 Export CSV | Partiel | Factures (lot 5) et rentabilité par véhicule (lot 6). Pas d'export des réservations ni des paiements |
-| CLI-01 à CLI-05 Fenêtre client | Absent | Aucune page `/a/{slug}`, aucun envoi d'e-mail |
+| CLI-01 à CLI-05 Fenêtre client | Partiel (lot 7) | Pages /a/{slug}, /a/{slug}/vehicule/{id} et /a/{slug}/demande, activées par le gérant. Catalogue, disponibilités, demande avec code de suivi, e-mail au gérant si Resend est configuré. Pas de page de suivi ni d'annulation par le client, pas d'e-mail au client |
 
 ## 6. Recette (section 10)
 
-État après le lot 6. Les tests automatisés portent sur les services, pas sur l'interface.
+État après le lot 7. Les tests automatisés portent sur les services, pas sur l'interface.
 
 | Test | État |
 | --- | --- |
@@ -169,7 +169,9 @@ Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HT
 | T11 | Couvert (lot 5) ; l'annulation par le gérant passe par un avoir |
 | T13 | Partiel : les indicateurs sont refusés à l'employé (lot 6) |
 | T15 | Partiel : calculs vérifiés par test sur trois contrats connus, pas sur les données de démonstration |
-| T2, T4, T12, T14 | Non revus dans ce lot |
+| T2 | Partiel (lot 7) : demande en attente, véhicule bloqué, code de suivi, visible dans « Demandes à traiter ». Le client ne peut pas encore suivre sa demande |
+| T14 | Couvert pour la demande en ligne (lot 7) |
+| T4, T12 | Non revus dans ce lot |
 
 ## 7. Choix de l'agence active
 
