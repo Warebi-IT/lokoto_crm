@@ -19,6 +19,7 @@ import { Input } from "@crm/ui/components/input";
 import { Spinner } from "@crm/ui/components/spinner";
 import { Switch } from "@crm/ui/components/switch";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import Image from "next/image";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { t } from "@/lib/i18n";
@@ -38,9 +39,82 @@ const FEE_FIELDS = [
 	{ key: "addressDeliveryFee", label: t.bookings.fraisAdresse },
 ] as const;
 
+const BILLING_FIELDS = [
+	{ key: "vatRate", label: t.billing.tauxTva },
+	{ key: "ninea", label: t.billing.ninea },
+	{ key: "rccm", label: t.billing.rccm },
+] as const;
+
+function LogoField({
+	disabled,
+	available,
+	logo,
+}: {
+	disabled: boolean;
+	available: boolean;
+	logo: string | null;
+}) {
+	const cache = useCrmCache();
+	const id = useId();
+	const [pending, setPending] = useState(false);
+
+	const upload = async (file: File) => {
+		setPending(true);
+		const body = new FormData();
+		body.append("file", file);
+
+		try {
+			const response = await fetch("/api/workspace/logo", {
+				method: "POST",
+				body,
+				credentials: "include",
+			});
+			if (!response.ok) throw new Error();
+			await cache.workspace();
+			toast.success(t.billing.logoEnregistre);
+		} catch {
+			toast.error(t.billing.echecEnvoi);
+		} finally {
+			setPending(false);
+		}
+	};
+
+	return (
+		<Field>
+			<FieldLabel htmlFor={id}>{t.billing.logo}</FieldLabel>
+			{logo ? (
+				<Image
+					src={logo}
+					alt=""
+					width={120}
+					height={48}
+					className="h-12 w-auto object-contain"
+					unoptimized
+				/>
+			) : null}
+			<Input
+				id={id}
+				type="file"
+				accept="image/png,image/jpeg"
+				disabled={disabled || !available || pending}
+				onChange={(event) => {
+					const file = event.target.files?.[0];
+					if (file) void upload(file);
+				}}
+			/>
+			{available ? null : (
+				<FieldDescription>{t.billing.stockageAbsent}</FieldDescription>
+			)}
+		</Field>
+	);
+}
+
 type Draft = {
 	airportDeliveryFee: string;
 	addressDeliveryFee: string;
+	vatRate: string;
+	ninea: string;
+	rccm: string;
 	city: string;
 	district: string;
 	address: string;
@@ -77,6 +151,9 @@ export function AgencyProfileForm() {
 		marketplaceVisible: workspace.data.marketplaceVisible,
 		airportDeliveryFee: String(workspace.data.airportDeliveryFeeCents / 100),
 		addressDeliveryFee: String(workspace.data.addressDeliveryFeeCents / 100),
+		vatRate: String(workspace.data.vatRate),
+		ninea: workspace.data.ninea ?? "",
+		rccm: workspace.data.rccm ?? "",
 	};
 	const disabled = !mayManage || save.isPending;
 
@@ -98,9 +175,11 @@ export function AgencyProfileForm() {
 					id={id}
 					onSubmit={(event) => {
 						event.preventDefault();
-						const { airportDeliveryFee, addressDeliveryFee, ...rest } = values;
+						const { airportDeliveryFee, addressDeliveryFee, vatRate, ...rest } =
+							values;
 						save.mutate({
 							...rest,
+							vatRate: Number(vatRate || 0),
 							airportDeliveryFeeCents: Number(airportDeliveryFee || 0) * 100,
 							addressDeliveryFeeCents: Number(addressDeliveryFee || 0) * 100,
 						});
@@ -142,6 +221,28 @@ export function AgencyProfileForm() {
 								/>
 							</Field>
 						))}
+						<FieldDescription>{t.billing.identiteAide}</FieldDescription>
+						{BILLING_FIELDS.map((field) => (
+							<Field key={field.key}>
+								<FieldLabel htmlFor={`${id}-${field.key}`}>
+									{field.label}
+								</FieldLabel>
+								<Input
+									id={`${id}-${field.key}`}
+									type={field.key === "vatRate" ? "number" : "text"}
+									value={values[field.key]}
+									disabled={disabled}
+									onChange={(event) =>
+										setDraft({ ...values, [field.key]: event.target.value })
+									}
+								/>
+							</Field>
+						))}
+						<LogoField
+							disabled={!mayManage}
+							available={workspace.data.fileStorage}
+							logo={workspace.data.logo}
+						/>
 						<Field orientation="horizontal">
 							<Switch
 								id={`${id}-visible`}

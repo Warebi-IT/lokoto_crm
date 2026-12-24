@@ -24,6 +24,27 @@ run needs `db:migrate` only for the seed that follows it. When the database and
 they do not match — reconcile with `db:migrate`, or `db:reset` when the divergence
 is an edited migration that has already been applied.
 
+## Agencies
+
+One `Organization` row is one rental agency. All agencies share the database and each
+sees only its own records; `docs/api.md` has the rules.
+
+- **First agency.** `db:seed` creates it (id `workspace`, company code `LOKOTO-DEMO`,
+  demo data). Without a seed, the first account to sign in on an empty database creates
+  and owns it, with a random code.
+- **Joining.** Every later account lands on `/join` and enters the company code. Owners
+  and admins find and regenerate it in Settings.
+- **The seeded agency has no member.** After `db:seed`, the first account joins with
+  `LOKOTO-DEMO` as a `member`; promote it by setting `member.role` to `owner`.
+- **A second agency** has no screen or procedure. Insert it by hand (`db:studio`):
+  `organization` needs `id`, `name`, a unique `slug`, a unique `joinCode` in capitals
+  without spaces, and `createdAt`. Its first member joins by code as `member`; set that
+  row's `role` to `owner`.
+- **One agency per account.** There is no agency switcher, and joining a second one
+  breaks navigation (`docs/api.md`).
+- **In production** `ALLOWED_SIGN_IN="*"` lets agencies you do not know sign up.
+  `LOKOTO-DEMO` is public, so do not seed a production database.
+
 ## Google Cloud
 
 - **Enable the Gmail API and the Google Calendar API** on the project.

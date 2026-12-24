@@ -10,9 +10,11 @@ import {
 import type { z } from "zod";
 import type { AuthedTrpcContext } from "../trpc/context.types";
 import { AuthMiddleware } from "../trpc/middlewares/auth.middleware";
+import { ContractDocumentService } from "./contract-document.service";
 import {
 	attachDriverInput,
 	closeDisputeInput,
+	decideLateFeeInput,
 	detachDriverInput,
 	recordPickupInput,
 	recordReturnInput,
@@ -27,6 +29,7 @@ import {
 	setDepositStatusInput,
 	setDriverRoleInput,
 	setRentalContractStatusInput,
+	signContractInput,
 	waiveDepositInput,
 } from "./rental-contracts.contracts";
 import { RentalContractsService } from "./rental-contracts.service";
@@ -37,7 +40,30 @@ export class RentalContractsRouter {
 	constructor(
 		@Inject(RentalContractsService)
 		private readonly rentalContracts: RentalContractsService,
+		@Inject(ContractDocumentService)
+		private readonly documents: ContractDocumentService,
 	) {}
+
+	@Mutation({ input: rentalContractIdInput })
+	async pdf(@Input("id") id: string) {
+		return this.documents.pdf(id);
+	}
+
+	@Mutation({ input: signContractInput })
+	async sign(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof signContractInput>,
+	) {
+		return this.documents.sign(input, ctx.user.id);
+	}
+
+	@Mutation({ input: decideLateFeeInput })
+	async decideLateFee(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof decideLateFeeInput>,
+	) {
+		return this.rentalContracts.decideLateFee(input, ctx.user.id);
+	}
 
 	@Query({ input: rentalContractListInput })
 	async list(@Input() input: z.infer<typeof rentalContractListInput>) {

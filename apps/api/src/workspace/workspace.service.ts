@@ -8,6 +8,7 @@ import {
 } from "@crm/auth";
 import type { Db, Prisma } from "@crm/db";
 import { readAgentPricing } from "@crm/db/agent-usage";
+import { blobEnabled } from "@crm/db/blob";
 import { requireTenant } from "@crm/db/tenant";
 import {
 	isOnboarded,
@@ -57,6 +58,11 @@ export interface Workspace {
 	marketplaceVisible: boolean;
 	airportDeliveryFeeCents: number;
 	addressDeliveryFeeCents: number;
+	vatRate: number;
+	ninea: string | null;
+	rccm: string | null;
+	logo: string | null;
+	fileStorage: boolean;
 	onboarded: boolean;
 	viewerRole: WorkspaceRole | null;
 	joinCode: string | null;
@@ -151,6 +157,11 @@ export class WorkspaceService {
 			marketplaceVisible: row.marketplaceVisible,
 			airportDeliveryFeeCents: toCents(row.airportDeliveryFee) ?? 0,
 			addressDeliveryFeeCents: toCents(row.addressDeliveryFee) ?? 0,
+			vatRate: row.vatRate.toNumber(),
+			ninea: row.ninea,
+			rccm: row.rccm,
+			logo: row.logo,
+			fileStorage: blobEnabled(),
 			onboarded: isOnboarded(row.metadata),
 			viewerRole: role,
 			joinCode: canRenameWorkspace(role) ? row.joinCode : null,
@@ -296,12 +307,39 @@ export class WorkspaceService {
 					decimalFromCents(input.airportDeliveryFeeCents) ?? undefined,
 				addressDeliveryFee:
 					decimalFromCents(input.addressDeliveryFeeCents) ?? undefined,
+				vatRate: input.vatRate,
+				ninea: optionalText(input.ninea),
+				rccm: optionalText(input.rccm),
 			},
 		});
 
 		this.logger.log({ message: "Agency profile updated", userId });
 
 		return this.get(userId);
+	}
+
+	async uploadLogo(userId: string, file: { buffer: Buffer; mimetype: string }) {
+		if (!canRenameWorkspace(await this.roleOf(userId))) {
+			throw new ForbiddenException("Seul un gérant peut modifier l’agence.");
+		}
+		if (!blobEnabled()) {
+			return { stored: false as const, reason: "storage_unavailable" };
+		}
+
+		const extension = file.mimetype === "image/png" ? "png" : "jpg";
+		const { put } = await import("@vercel/blob");
+		const blob = await put(
+			`agencies/${requireTenant()}/logo.${extension}`,
+			file.buffer,
+			{ access: "public", contentType: file.mimetype, addRandomSuffix: true },
+		);
+
+		await this.db.organization.update({
+			where: { id: requireTenant() },
+			data: { logo: blob.url },
+		});
+
+		return { stored: true as const, url: blob.url };
 	}
 
 	async members(
@@ -540,6 +578,10 @@ export class WorkspaceService {
 				marketplaceVisible: true,
 				airportDeliveryFee: true,
 				addressDeliveryFee: true,
+				vatRate: true,
+				ninea: true,
+				rccm: true,
+				logo: true,
 				metadata: true,
 				joinCode: true,
 			},

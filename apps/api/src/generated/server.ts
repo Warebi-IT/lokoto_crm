@@ -23,11 +23,12 @@ import { fieldListInput, fieldByKeyInput, fieldIdInput, fieldCreateInput, fieldU
 import { setAutoCreateInput, suppressDomainInput, threadInput, calendarEventInput } from "../google/google.contracts";
 import { incidentsByVehicleInput, incidentsByContractInput, incidentCreateInput, incidentUpdateArgs, incidentIdInput, damageAnnotationCreateInput, damageAnnotationUpdateArgs } from "../incidents/incidents.contracts";
 import { inspectionsByContractInput, inspectionCreateInput, inspectionIdInput } from "../inspections/inspections.contracts";
+import { invoiceListInput, invoiceIdInput, invoiceContractInput, creditNoteInput } from "../invoices/invoices.contracts";
 import { maintenanceByVehicleInput, maintenanceCreateInput, maintenanceUpdateArgs, maintenanceIdInput } from "../maintenance/maintenance.contracts";
 import { setOutlookAutoCreateInput } from "../microsoft/microsoft.contracts";
 import { paymentsByContractInput, paymentCreateInput, paymentUpdateArgs, paymentIdInput } from "../payments/payments.contracts";
 import { profitabilitySummaryInput, profitabilityByVehicleInput, profitabilityTopVehiclesInput, profitabilityTopClientsInput, profitabilityBySegmentInput } from "../profitability/profitability.contracts";
-import { rentalContractListInput, rentalContractIdInput, rentalContractPlanningInput, rentalContractCreateInput, closeDisputeInput, waiveDepositInput, rentalContractUpdateArgs, setRentalContractStatusInput, recordPickupInput, recordReturnInput, setDepositStatusInput, rentalContractDriversInput, attachDriverInput, detachDriverInput, setDriverRoleInput, rentalContractBulkOwnerInput, rentalContractBulkInput } from "../rental-contracts/rental-contracts.contracts";
+import { rentalContractIdInput, signContractInput, decideLateFeeInput, rentalContractListInput, rentalContractPlanningInput, rentalContractCreateInput, closeDisputeInput, waiveDepositInput, rentalContractUpdateArgs, setRentalContractStatusInput, recordPickupInput, recordReturnInput, setDepositStatusInput, rentalContractDriversInput, attachDriverInput, detachDriverInput, setDriverRoleInput, rentalContractBulkOwnerInput, rentalContractBulkInput } from "../rental-contracts/rental-contracts.contracts";
 import { setResearchKeyInput } from "../settings/settings.contracts";
 import { ssoProviderListInput, registerSsoProviderInput, deleteSsoProviderInput } from "../sso/sso.contracts";
 import { vehicleCategoryCreateInput, vehicleCategoryUpdateArgs } from "../vehicle-categories/vehicle-categories.contracts";
@@ -44,6 +45,7 @@ import type { FieldsRouter } from "../fields/fields.router";
 import type { GoogleRouter } from "../google/google.router";
 import type { IncidentsRouter } from "../incidents/incidents.router";
 import type { InspectionsRouter } from "../inspections/inspections.router";
+import type { InvoicesRouter } from "../invoices/invoices.router";
 import type { MaintenanceRouter } from "../maintenance/maintenance.router";
 import type { MicrosoftRouter } from "../microsoft/microsoft.router";
 import type { PaymentsRouter } from "../payments/payments.router";
@@ -317,6 +319,32 @@ const appRouter = t.router({
       .input(inspectionIdInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InspectionsRouter["delete"]>>)
     }),
+  invoices: t.router({
+    list: publicProcedure
+      .input(invoiceListInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["list"]>>),
+    byId: publicProcedure
+      .input(invoiceIdInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["byId"]>>),
+    forContract: publicProcedure
+      .input(invoiceContractInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["forContract"]>>),
+    prepare: publicProcedure
+      .input(invoiceContractInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["prepare"]>>),
+    issue: publicProcedure
+      .input(invoiceIdInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["issue"]>>),
+    creditNote: publicProcedure
+      .input(creditNoteInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["creditNote"]>>),
+    pdf: publicProcedure
+      .input(invoiceIdInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["pdf"]>>),
+    exportCsv: publicProcedure
+      .input(invoiceListInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["exportCsv"]>>)
+    }),
   maintenanceRecords: t.router({
     listByVehicle: publicProcedure
       .input(maintenanceByVehicleInput)
@@ -376,6 +404,15 @@ const appRouter = t.router({
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ProfitabilityRouter["bySegment"]>>)
     }),
   rentalContracts: t.router({
+    pdf: publicProcedure
+      .input(rentalContractIdInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<RentalContractsRouter["pdf"]>>),
+    sign: publicProcedure
+      .input(signContractInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<RentalContractsRouter["sign"]>>),
+    decideLateFee: publicProcedure
+      .input(decideLateFeeInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<RentalContractsRouter["decideLateFee"]>>),
     list: publicProcedure
       .input(rentalContractListInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<RentalContractsRouter["list"]>>),

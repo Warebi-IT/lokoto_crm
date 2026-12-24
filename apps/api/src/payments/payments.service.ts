@@ -1,6 +1,12 @@
-import { type Db, PaymentStatus, Prisma as PrismaNamespace } from "@crm/db";
+import {
+	type Db,
+	PaymentMethod,
+	PaymentStatus,
+	Prisma as PrismaNamespace,
+} from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BusinessRuleError } from "../crm/business-rule";
 import { requireOwned } from "../crm/owned";
 import {
 	assertWholeAmounts,
@@ -11,6 +17,8 @@ import {
 } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
+import { assertNotInvoiced, syncPaidStatus } from "../invoices/ledger";
+import { assertAllowed } from "../permissions/actor";
 import type {
 	PaymentCreateInput,
 	PaymentUpdateInput,
@@ -22,6 +30,23 @@ const RECORDED_BY_SELECT = {
 	email: true,
 	image: true,
 } as const;
+
+const REFERENCED_METHODS: readonly PaymentMethod[] = [
+	PaymentMethod.WAVE,
+	PaymentMethod.ORANGE_MONEY,
+];
+
+function assertReferenced(
+	method: PaymentMethod,
+	reference: string | null | undefined,
+): void {
+	if (REFERENCED_METHODS.includes(method) && !reference?.trim()) {
+		throw new BusinessRuleError(
+			"REFERENCE_MANQUANTE",
+			"Indiquez la référence de la transaction pour Wave ou Orange Money.",
+		);
+	}
+}
 
 @Injectable()
 export class PaymentsService {
@@ -66,6 +91,7 @@ export class PaymentsService {
 			input.currency ?? (await this.conversion.reportingCurrency()),
 		);
 		assertWholeAmounts(currency, input.amountCents);
+		assertReferenced(input.method, input.reference);
 		await requireOwned(this.db, {
 			rentalContractId: input.rentalContractId,
 		});
@@ -92,6 +118,8 @@ export class PaymentsService {
 				select: { id: true, rentalContractId: true, type: true },
 			});
 
+			await syncPaidStatus(this.db, payment.rentalContractId);
+
 			this.logger.log({
 				message: "Payment recorded",
 				paymentId: payment.id,
@@ -106,8 +134,22 @@ export class PaymentsService {
 	}
 
 	async update(id: string, input: PaymentUpdateInput) {
+		const current = await this.find(id);
+
+		if (input.status !== undefined && input.status !== current.status) {
+			if (current.status !== PaymentStatus.PENDING) {
+				assertAllowed("payment.amend");
+			}
+			if (current.status === PaymentStatus.COMPLETED) {
+				await assertNotInvoiced(this.db, current.rentalContractId);
+			}
+		}
+		if (input.reference !== undefined) {
+			assertReferenced(current.method, input.reference);
+		}
+
 		try {
-			return await this.db.payment.update({
+			await this.db.payment.update({
 				where: { id },
 				data: {
 					status: input.status,
@@ -121,9 +163,18 @@ export class PaymentsService {
 		} catch (error) {
 			throw this.translate(error, id);
 		}
+
+		await syncPaidStatus(this.db, current.rentalContractId);
+
+		return { id };
 	}
 
 	async delete(id: string): Promise<{ id: string }> {
+		assertAllowed("payment.amend");
+
+		const current = await this.find(id);
+		await assertNotInvoiced(this.db, current.rentalContractId);
+
 		try {
 			await this.db.payment.delete({ where: { id } });
 		} catch (error) {
@@ -131,6 +182,19 @@ export class PaymentsService {
 		}
 
 		return { id };
+	}
+
+	private async find(id: string) {
+		const payment = await this.db.payment.findUnique({
+			where: { id },
+			select: { status: true, method: true, rentalContractId: true },
+		});
+
+		if (!payment) {
+			throw new NotFoundException(`Aucun paiement avec l’identifiant ${id}.`);
+		}
+
+		return payment;
 	}
 
 	private translate(error: unknown, id: string): unknown {

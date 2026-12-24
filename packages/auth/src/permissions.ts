@@ -24,6 +24,8 @@ export const PERMISSIONS = {
 	"contract.closeDispute": MANAGER,
 	"contract.waiveDeposit": MANAGER,
 	"payment.record": EVERYONE,
+	"payment.amend": MANAGER,
+	"invoice.approvePenalty": MANAGER,
 	"invoice.charge": EVERYONE,
 	"invoice.cancelOrDiscount": MANAGER,
 	"vehicle.view": EVERYONE,

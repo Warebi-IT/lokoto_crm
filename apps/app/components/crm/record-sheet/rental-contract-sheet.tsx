@@ -104,6 +104,7 @@ import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { usePermission } from "@/lib/use-permission";
+import { ContractBilling } from "./contract-billing";
 import {
 	type Damage,
 	DamageFields,
@@ -272,6 +273,11 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 					value: "payments",
 					label: t.contractSheet.paiements,
 					content: <ContractPayments contract={contract} />,
+				},
+				{
+					value: "billing",
+					label: t.billing.facture,
+					content: <ContractBilling contract={contract} />,
 				},
 				{
 					value: "incidents",
@@ -1252,6 +1258,8 @@ function PaymentForm({
 	const cache = useCrmCache();
 	const [type, setType] = useState("RENTAL_FEE");
 	const [method, setMethod] = useState("CASH");
+	const [reference, setReference] = useState("");
+	const referenceId = useId();
 	const [amount, setAmount] = useState(
 		String(
 			((type === "DEPOSIT"
@@ -1291,6 +1299,7 @@ function PaymentForm({
 					currency:
 						type === "DEPOSIT" ? contract.depositCurrency : contract.currency,
 					amountCents: Math.round(parsed * 100),
+					reference: reference.trim() || undefined,
 				});
 			}}
 		>
@@ -1347,6 +1356,17 @@ function PaymentForm({
 					</SelectContent>
 				</Select>
 			</Field>
+			{method === "WAVE" || method === "ORANGE_MONEY" ? (
+				<Field>
+					<FieldLabel htmlFor={referenceId}>{t.billing.reference}</FieldLabel>
+					<Input
+						id={referenceId}
+						value={reference}
+						onChange={(event) => setReference(event.target.value)}
+						autoComplete="off"
+					/>
+				</Field>
+			) : null}
 		</QuickAddForm>
 	);
 }
@@ -1364,6 +1384,7 @@ function PaymentRowActions({
 	const cache = useCrmCache();
 	const [editing, setEditing] = useState(false);
 	const [confirming, setConfirming] = useState(false);
+	const mayAmend = usePermission("payment.amend");
 
 	const remove = useMutation(
 		trpc.payments.delete.mutationOptions({
@@ -1398,13 +1419,15 @@ function PaymentRowActions({
 						<Icon icon={Edit} />
 						{t.contractSheet.modifier}
 					</DropdownMenuItem>
-					<DropdownMenuItem
-						variant="destructive"
-						onSelect={() => setConfirming(true)}
-					>
-						<Icon icon={TrashCan} />
-						{t.contractSheet.supprimer}
-					</DropdownMenuItem>
+					{mayAmend ? (
+						<DropdownMenuItem
+							variant="destructive"
+							onSelect={() => setConfirming(true)}
+						>
+							<Icon icon={TrashCan} />
+							{t.contractSheet.supprimer}
+						</DropdownMenuItem>
+					) : null}
 				</DropdownMenuContent>
 			</DropdownMenu>
 

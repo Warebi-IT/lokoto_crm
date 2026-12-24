@@ -30,6 +30,7 @@ import {
 import { ConversionService } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
+import { assertNeverInvoiced } from "../invoices/ledger";
 import { allowed, assertAllowed } from "../permissions/actor";
 import {
 	countsByKey,
@@ -622,6 +623,7 @@ export class VehiclesService {
 
 	async delete(id: string): Promise<{ id: string; plateNumber: string }> {
 		assertAllowed("vehicle.write");
+		await assertNeverInvoiced(this.db, { vehicleId: id });
 
 		let deleted: { targets: StampTargets; plateNumber: string };
 

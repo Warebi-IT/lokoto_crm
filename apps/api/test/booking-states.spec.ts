@@ -154,6 +154,7 @@ const history = async (rentalContractId: string) => {
 const clear = async () => {
 	const where = { organizationId: { in: [orgA, orgB] } };
 	await runUnscoped(async () => {
+		await db.invoice.deleteMany({ where });
 		await db.rentalContract.deleteMany({ where });
 		await db.activity.deleteMany({ where });
 		await db.vehicle.deleteMany({ where });
@@ -446,7 +447,17 @@ describe("return and dispute", () => {
 		const vehicleId = await car();
 		const { id } = await book({ vehicleId, depositAmountCents: 10_000_000 });
 		await asManagerA(() =>
-			contracts.waiveDeposit({ id, reason: "Test" }, managerA),
+			db.payment.create({
+				data: {
+					rentalContractId: id,
+					type: "DEPOSIT",
+					status: "COMPLETED",
+					method: "CASH",
+					amount: 100000,
+					currency: "XOF",
+					recordedById: managerA,
+				},
+			}),
 		);
 		await depart(id);
 

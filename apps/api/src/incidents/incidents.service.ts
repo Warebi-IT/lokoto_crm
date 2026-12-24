@@ -1,6 +1,5 @@
 import {
 	type Db,
-	DepositStatus,
 	InsuranceClaimStatus,
 	type Prisma,
 	Prisma as PrismaNamespace,
@@ -16,6 +15,11 @@ import {
 import { requireOwned, requireOwnedAnnotation } from "../crm/owned";
 import { decimalFromCents, parseDate, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
+import {
+	assertNotInvoiced,
+	remainingDeposit,
+	settleFromIncidents,
+} from "../invoices/ledger";
 import type {
 	DamageAnnotationInput,
 	IncidentCreateInput,
@@ -88,7 +92,6 @@ export class IncidentsService {
 	async create(input: IncidentCreateInput, reportedById: string) {
 		let contractForIncident: {
 			vehicleId: string;
-			depositAmount: Prisma.Decimal;
 			depositCurrency: string;
 		} | null = null;
 		let effectiveDeductedAmountCents: number | null | undefined =
@@ -99,7 +102,6 @@ export class IncidentsService {
 				where: { id: input.rentalContractId },
 				select: {
 					vehicleId: true,
-					depositAmount: true,
 					depositCurrency: true,
 				},
 			});
@@ -111,11 +113,14 @@ export class IncidentsService {
 					"Le véhicule de l’incident doit être celui du contrat.",
 				);
 			}
+			const remaining = await remainingDeposit(
+				this.db,
+				input.rentalContractId,
+				contract.depositCurrency,
+			);
 			const deductedAmountCents =
 				input.depositDeductedAmountCents ??
-				(input.depositOutcome === "FULL"
-					? toCents(contract.depositAmount)
-					: null);
+				(input.depositOutcome === "FULL" ? toCents(remaining) : null);
 			if (input.depositOutcome !== "NONE" && deductedAmountCents === null) {
 				throw new BadRequestException(
 					"Indiquez le montant retenu sur la caution.",
@@ -124,11 +129,14 @@ export class IncidentsService {
 			if (
 				deductedAmountCents !== null &&
 				deductedAmountCents !== undefined &&
-				deductedAmountCents > (toCents(contract.depositAmount) ?? 0)
+				deductedAmountCents > (toCents(remaining) ?? 0)
 			) {
 				throw new BadRequestException(
-					"La retenue ne peut pas dépasser la caution détenue.",
+					"La retenue ne peut pas dépasser la caution encaissée.",
 				);
+			}
+			if (deductedAmountCents) {
+				await assertNotInvoiced(this.db, input.rentalContractId);
 			}
 			if (
 				input.depositCurrency &&
@@ -188,19 +196,7 @@ export class IncidentsService {
 				});
 
 				if (contractForIncident && effectiveDeductedAmountCents) {
-					const depositCents = toCents(contractForIncident.depositAmount) ?? 0;
-					await tx.rentalContract.update({
-						where: { id: input.rentalContractId as string },
-						data: {
-							depositStatus:
-								input.depositOutcome === "FULL"
-									? DepositStatus.FORFEITED
-									: DepositStatus.PARTIALLY_RETURNED,
-							depositReturnedAmount: decimalFromCents(
-								depositCents - effectiveDeductedAmountCents,
-							),
-						},
-					});
+					await settleFromIncidents(tx, input.rentalContractId as string);
 				}
 
 				return created;
@@ -220,8 +216,41 @@ export class IncidentsService {
 	}
 
 	async update(id: string, input: IncidentUpdateInput) {
+		const current = await this.db.incident.findUnique({
+			where: { id },
+			select: { rentalContractId: true, depositDeductedAmount: true },
+		});
+
+		if (!current) {
+			throw new NotFoundException(`Aucun incident avec l’identifiant ${id}.`);
+		}
+
+		const settles =
+			current.rentalContractId !== null &&
+			input.depositDeductedAmountCents !== undefined;
+
+		if (settles && current.rentalContractId) {
+			const contract = await this.db.rentalContract.findUniqueOrThrow({
+				where: { id: current.rentalContractId },
+				select: { depositCurrency: true },
+			});
+			const remaining = await remainingDeposit(
+				this.db,
+				current.rentalContractId,
+				contract.depositCurrency,
+				id,
+			);
+
+			if ((input.depositDeductedAmountCents ?? 0) > (toCents(remaining) ?? 0)) {
+				throw new BadRequestException(
+					"La retenue ne peut pas dépasser la caution encaissée.",
+				);
+			}
+			await assertNotInvoiced(this.db, current.rentalContractId);
+		}
+
 		try {
-			return await this.db.incident.update({
+			const updated = await this.db.incident.update({
 				where: { id },
 				data: {
 					description: input.description,
@@ -252,17 +281,35 @@ export class IncidentsService {
 				},
 				select: { id: true },
 			});
+
+			if (settles && current.rentalContractId) {
+				await settleFromIncidents(this.db, current.rentalContractId);
+			}
+
+			return updated;
 		} catch (error) {
 			throw this.translate(error, id);
 		}
 	}
 
 	async delete(id: string): Promise<{ id: string }> {
+		const current = await this.db.incident.findUnique({
+			where: { id },
+			select: { rentalContractId: true, depositDeductedAmount: true },
+		});
+		const contractId = current?.depositDeductedAmount
+			? current.rentalContractId
+			: null;
+
+		if (contractId) await assertNotInvoiced(this.db, contractId);
+
 		try {
 			await this.db.incident.delete({ where: { id } });
 		} catch (error) {
 			throw this.translate(error, id);
 		}
+
+		if (contractId) await settleFromIncidents(this.db, contractId);
 
 		return { id };
 	}

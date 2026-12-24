@@ -19,6 +19,7 @@ import { GoogleModule } from "./google/google.module";
 import { HealthModule } from "./health/health.module";
 import { IncidentsModule } from "./incidents/incidents.module";
 import { InspectionsModule } from "./inspections/inspections.module";
+import { InvoicesModule } from "./invoices/invoices.module";
 import { LoggingModule } from "./logging/logging.module";
 import { logAuthRoute } from "./logging/request-logger.middleware";
 import { MailboxModule } from "./mailbox/mailbox.module";
@@ -66,6 +67,7 @@ import { WorkspaceModule } from "./workspace/workspace.module";
 		IncidentsModule,
 		MaintenanceModule,
 		InspectionsModule,
+		InvoicesModule,
 		ProfitabilityModule,
 		FieldsModule,
 		ActivitiesModule,

@@ -189,6 +189,8 @@ export function useCrmCache(): CrmCache {
 					trpc.contacts.byId.queryKey(),
 					trpc.rentalContracts.driverOptions.queryKey(),
 					trpc.payments.listByContract.queryKey(),
+					trpc.invoices.forContract.queryKey(),
+					trpc.invoices.list.queryKey(),
 					trpc.incidents.listByVehicle.queryKey(),
 					trpc.incidents.listByContract.queryKey(),
 					trpc.vehicleInspections.listByContract.queryKey(),

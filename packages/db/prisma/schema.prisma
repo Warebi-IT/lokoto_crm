@@ -193,6 +193,107 @@ enum DriverRole {
   ADDITIONAL
 }
 
+enum InvoiceKind {
+  INVOICE
+  CREDIT_NOTE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  CANCELLED
+}
+
+enum InvoiceLineKind {
+  RENTAL
+  DRIVER
+  DELIVERY
+  MILEAGE
+  PENALTY
+  DAMAGE
+}
+
+enum PenaltyStatus {
+  PENDING
+  APPROVED
+  WAIVED
+}
+
+model Invoice {
+  id             String       @id @default(cuid())
+  organizationId String       @default("")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  kind             InvoiceKind    @default(INVOICE)
+  status           InvoiceStatus  @default(DRAFT)
+  rentalContractId String
+  rentalContract   RentalContract @relation(fields: [rentalContractId], references: [id], onDelete: Cascade)
+
+  year     Int?
+  sequence Int?
+  number   String?
+  issuedAt DateTime?
+
+  currency  String  @default("XOF")
+  vatRate   Decimal @default(0) @db.Decimal(5, 2)
+  subtotal  Decimal @default(0) @db.Decimal(14, 2)
+  vatAmount Decimal @default(0) @db.Decimal(14, 2)
+  total     Decimal @default(0) @db.Decimal(14, 2)
+  parties   Json?
+
+  creditedId      String?   @unique
+  credited        Invoice?  @relation("CreditNote", fields: [creditedId], references: [id], onDelete: Cascade)
+  creditNote      Invoice?  @relation("CreditNote")
+  cancelledAt     DateTime?
+  cancelledReason String?
+  pdfUrl          String?
+
+  lines InvoiceLine[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, number])
+  @@index([rentalContractId])
+  @@index([status])
+  @@index([issuedAt])
+  @@index([organizationId])
+  @@map("invoice")
+}
+
+model InvoiceLine {
+  id             String       @id @default(cuid())
+  organizationId String       @default("")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoiceId      String
+  invoice        Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  kind      InvoiceLineKind
+  label     String
+  quantity  Int
+  unitPrice Decimal         @db.Decimal(14, 2)
+  total     Decimal         @db.Decimal(14, 2)
+  position  Int
+
+  @@index([invoiceId])
+  @@index([organizationId])
+  @@map("invoiceLine")
+}
+
+model InvoiceSequence {
+  id             String       @id @default(cuid())
+  organizationId String       @default("")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  kind InvoiceKind
+  year Int
+  last Int         @default(0)
+
+  @@unique([organizationId, kind, year])
+  @@map("invoiceSequence")
+}
+
 enum PaymentType {
   RENTAL_FEE
   DEPOSIT
@@ -1268,10 +1369,15 @@ model RentalContract {
   withDriver            Boolean       @default(false)
   driverDailySupplement Decimal       @default(0) @db.Decimal(14, 2)
 
-  lateDays              Int       @default(0)
-  lateFee               Decimal   @default(0) @db.Decimal(14, 2)
-  damageAmount          Decimal?  @db.Decimal(14, 2)
-  depositRetainedAmount Decimal?  @db.Decimal(14, 2)
+  lateDays              Int            @default(0)
+  lateFee               Decimal        @default(0) @db.Decimal(14, 2)
+  damageAmount          Decimal?       @db.Decimal(14, 2)
+  depositRetainedAmount Decimal?       @db.Decimal(14, 2)
+  invoices              Invoice[]
+  lateFeeStatus         PenaltyStatus?
+  lateFeeWaivedReason   String?
+  signatureData         String?
+  signedTerms           Json?
   depositWaivedReason   String?
   contractDocumentUrl   String?
   signedAt              DateTime?
@@ -1940,6 +2046,12 @@ model Organization {
   marketplaceVisible Boolean             @default(false)
   airportDeliveryFee Decimal             @default(0) @db.Decimal(14, 2)
   addressDeliveryFee Decimal             @default(0) @db.Decimal(14, 2)
+  vatRate            Decimal             @default(18) @db.Decimal(5, 2)
+  ninea              String?
+  rccm               String?
+  invoices           Invoice[]
+  invoiceLines       InvoiceLine[]
+  invoiceSequences   InvoiceSequence[]
   members            Member[]
   invitations        Invitation[]
   joinCode           String?

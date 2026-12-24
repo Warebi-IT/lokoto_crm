@@ -96,6 +96,29 @@ export const waiveDepositInput = z.object({
 
 export type WaiveDepositInput = z.infer<typeof waiveDepositInput>;
 
+export const decideLateFeeInput = z.object({
+	id: z.string(),
+	decision: z.enum(["APPROVE", "WAIVE"]),
+	reason: z.string().trim().max(255).optional(),
+});
+
+export type DecideLateFeeInput = z.infer<typeof decideLateFeeInput>;
+
+export const signContractInput = z.object({
+	id: z.string(),
+	signerName: z
+		.string()
+		.trim()
+		.min(1, "Indiquez le nom du signataire.")
+		.max(120),
+	signature: z
+		.string()
+		.max(90_000, "La signature est trop lourde.")
+		.regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/, "Signature invalide."),
+});
+
+export type SignContractInput = z.infer<typeof signContractInput>;
+
 export const rentalContractCreateInput = z.object({
 	vehicleId: z.string().min(1, "A rental contract needs a vehicle."),
 	contactId: z.string().min(1, "A rental contract needs a renter."),

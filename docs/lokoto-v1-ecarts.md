@@ -104,13 +104,13 @@ Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HT
 | R2 Alerte sur une demande non confirmée (adaptée, D1) | Partiel (lot 4) | Liste « demandes à traiter » avec alerte après 2 h. Ni fenêtre client, ni e-mail, ni horaires d'ouverture |
 | R3 Client vérifié avant départ | Fait (lot 3) | Codes `CLIENT_NON_VERIFIE`, `PERMIS_EXPIRE`, `CLIENT_SUSPENDU`. Les photos ne sont exigées que si le stockage de fichiers est configuré |
 | R4 Montant estimé | Partiel | Jours fois tarif, plus chauffeur et livraison (lot 4). Pas de remise |
-| R5 Caution avant départ | Fait (lot 4) | Paiement de caution exigé (`CAUTION_MANQUANTE`), sauf dérogation motivée du gérant |
+| R5 Caution avant départ | Fait (lots 4 et 5) | Paiement de caution exigé (`CAUTION_MANQUANTE`), sauf dérogation motivée du gérant. La restitution et les retenues portent sur la caution réellement encaissée |
 | R6 Conditions du départ | Partiel (lot 4) | Caution, dates, client et véhicule contrôlés. Signature et 4 photos non exigées |
 | R7 Retour | Partiel (lot 4) | Seul un véhicule parti peut être rendu, kilométrage contrôlé, passage par `CONTROLE_RETOUR`. L'état des lieux n'est pas exigé |
-| R8 Retard (adaptée, D2) | Fait (lot 4) | Tâche planifiée (toutes les 5 min sur serveur, une fois par jour sur Vercel), pénalité d'une journée par jour entamé |
+| R8 Retard (adaptée, D2) | Fait (lots 4 et 5) | Tâche planifiée (toutes les 5 min sur serveur, une fois par jour sur Vercel), pénalité d'une journée par jour entamé, à valider ou annuler par le gérant avant facturation (`PENALITE_A_VALIDER`) |
 | R9 Annulation | Partiel | Motif obligatoire, motif codé et compteur d'absences. Reste le délai client |
-| R10 Litige | Partiel (lot 4) | État `LITIGE`, caution retenue, entretien `SINISTRE`, clôture par le gérant. Pas de facture |
-| R11 Facturation | Absent | |
+| R10 Litige | Fait (lot 5) | État `LITIGE`, caution retenue et déduite de la facture, entretien `SINISTRE`, clôture par le gérant. Les dégâts sont comptés une seule fois |
+| R11 Facturation | Fait (lot 5) | Numérotation continue par agence et par année, attribuée à l'émission (`FA-2027-0001`, avoirs `AV-`). Facture émise non modifiable (`FACTURE_VERROUILLEE`), annulation par avoir. TVA au taux de l'agence, prix TTC |
 | R12 Livraison à l'aéroport | Fait (lot 4) | Numéro de vol exigé, frais fixes par agence comptés une seule fois |
 | R13 Véhicule | Absent | Dates d'assurance stockées et affichées ; ni alerte ni blocage. Le kilométrage peut baisser par modification de la fiche |
 | R14 Liste noire | Fait (lot 3) | Un seul mécanisme : la suspension, posée et levée par le Gérant |
@@ -123,7 +123,7 @@ Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HT
 | SEC-01 Authentification | Partiel | Google, Microsoft, SSO. Mot de passe désactivé, pas de téléphone ; session de 7 jours |
 | SEC-02 Mot de passe oublié | Absent | |
 | SEC-03 Employés | Partiel | Changement de rôle, dernier `owner` protégé. Arrivée par code d'entreprise, pas d'invitation par e-mail ni de désactivation |
-| SEC-04 Agence | Partiel | Nom et site seulement |
+| SEC-04 Agence | Partiel | Nom, site, coordonnées, taux de TVA, NINEA, RCCM et logo (stockage de fichiers requis) |
 | CRM-01 Fiche client | Fait (lot 3) | Recherche par nom, e-mail, téléphone et permis ; la fiche existante est proposée |
 | CRM-02 Vérification des pièces | Fait (lot 3) | Non vérifié, vérifié, refusé avec motif ; toute modification repasse à non vérifié |
 | CRM-03 Historique client | Partiel | Activités ; pas d'onglet des paiements, litiges, absences, total dépensé |
@@ -142,19 +142,19 @@ Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HT
 | CON-01 Départ | Partiel | Kilométrage et carburant ; pas d'assistant, de photos, de PDF ni de signature |
 | CON-02 Retour | Partiel | Kilométrage, carburant, kilomètres supplémentaires ; pas de comparaison, de retard ni de litige |
 | CON-03 Prolonger | Partiel | Changement de date de fin avec contrôle de disponibilité ; aucune trace de l'ancienne date |
-| CON-04 Contrat PDF | Absent | |
+| CON-04 Contrat PDF | Fait (lot 5) | PDF en français avec signature tactile. Sans stockage de fichiers, le PDF est produit à la demande à partir de la signature et des conditions figées en base ; avec stockage, il est conservé à une adresse publique difficile à deviner |
 | CON-05 Litige | Partiel (lot 4) | Voir R10 |
-| PAI-01 Enregistrer | Partiel | Type, mode, montant ; référence non obligatoire, pas de solde restant |
-| PAI-02 Caution | Partiel | Restitution partielle ou totale avec plafond ; aucun paiement `REMBOURSEMENT` créé |
-| PAI-03 Annuler un paiement | Absent | Un paiement peut être modifié et supprimé par tout membre |
-| FAC-01 à FAC-03 | Absent | |
+| PAI-01 Enregistrer | Partiel (lot 5) | Référence obligatoire pour Wave et Orange Money, solde restant affiché. Aucun prestataire de paiement branché (interface `PaymentProvider` seule) |
+| PAI-02 Caution | Partiel (lot 5) | Restitution égale à la caution encaissée moins les retenues, jamais négative ; aucun paiement `REMBOURSEMENT` créé |
+| PAI-03 Annuler un paiement | Partiel (lot 5) | Modification d'un paiement encaissé et suppression réservées au gérant, impossibles après émission de la facture. Pas d'annulation motivée conservant la trace |
+| FAC-01 à FAC-03 | Fait (lot 5) | Facture créée à la clôture, liste filtrable par période, statut et client, PDF, avoir, export CSV (numéro, date, client, HT, TTC, statut) |
 | KPI-01 Tableau de bord | Partiel | Tableau de bord existant ; les indicateurs de la spec (taux d'occupation, impayés, facturé) ne sont pas calculés |
 | KPI-02 Export CSV | Absent | |
 | CLI-01 à CLI-05 Fenêtre client | Absent | Aucune page `/a/{slug}`, aucun envoi d'e-mail |
 
 ## 6. Recette (section 10)
 
-État après le lot 4. Les tests automatisés portent sur les services, pas sur l'interface.
+État après le lot 5. Les tests automatisés portent sur les services, pas sur l'interface.
 
 | Test | État |
 | --- | --- |
@@ -162,11 +162,12 @@ Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HT
 | T3 (adapté, D1) | Partiel : alerte à l'écran, sans notification |
 | T5 | Couvert |
 | T6 | Couvert |
-| T7 | Partiel : ni photos, ni signature, ni PDF |
+| T7 | Partiel : signature et PDF faits (lot 5), pas de photos |
 | T8 (adapté, D2) | Couvert |
-| T9 | Partiel : pas de facture |
-| T10 | Partiel : pas de facture |
-| T2, T4, T11 à T15 | Non revus dans ce lot |
+| T9 | Couvert (lot 5) |
+| T10 | Couvert (lot 5) |
+| T11 | Couvert (lot 5) ; l'annulation par le gérant passe par un avoir |
+| T2, T4, T12 à T15 | Non revus dans ce lot |
 
 ## 7. Choix de l'agence active
 

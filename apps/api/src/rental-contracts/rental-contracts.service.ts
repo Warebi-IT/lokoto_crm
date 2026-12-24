@@ -9,8 +9,7 @@ import {
 	type FuelLevel,
 	HandoverPlace,
 	MaintenanceType,
-	PaymentStatus,
-	PaymentType,
+	PenaltyStatus,
 	type Prisma,
 	Prisma as PrismaNamespace,
 	type RentalChannel,
@@ -54,6 +53,14 @@ import {
 } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
+import {
+	assertNeverInvoiced,
+	assertNotInvoiced,
+	daysBetween,
+	depositHeld,
+	ensureDraft,
+	syncPaidStatus,
+} from "../invoices/ledger";
 import { allowed, assertAllowed } from "../permissions/actor";
 import {
 	countsByKey,
@@ -68,6 +75,7 @@ import { effectiveRate } from "../vehicles/pricing";
 import type {
 	AttachDriverInput,
 	CloseDisputeInput,
+	DecideLateFeeInput,
 	DetachDriverInput,
 	RecordPickupInput,
 	RecordReturnInput,
@@ -206,11 +214,6 @@ const SORTABLE: Record<
 	owner: (dir) => [{ owner: { name: dir } }, { startDate: "asc" }],
 	lastActivity: (dir) => [{ lastActivityAt: { sort: dir, nulls: "last" } }],
 };
-
-function daysBetween(start: Date, end: Date): number {
-	const diff = end.getTime() - start.getTime();
-	return Math.max(1, Math.ceil(diff / (24 * 60 * 60 * 1000)));
-}
 
 function requireDate(value: string): Date {
 	const parsed = parseDate(value);
@@ -410,6 +413,9 @@ export class RentalContractsService {
 				damageAmount: true,
 				depositRetainedAmount: true,
 				depositWaivedReason: true,
+				lateFeeStatus: true,
+				lateFeeWaivedReason: true,
+				signedTerms: true,
 				contractDocumentUrl: true,
 				signedAt: true,
 				notes: true,
@@ -455,11 +461,18 @@ export class RentalContractsService {
 			lateFee,
 			damageAmount,
 			depositRetainedAmount,
+			signedTerms,
 			...rest
 		} = contract;
+		const signerName =
+			(signedTerms as { signerName?: string } | null)?.signerName ?? null;
+
+		const held = await depositHeld(this.db, id, contract.depositCurrency);
 
 		return {
 			...rest,
+			depositHeldCents: toCents(held) ?? 0,
+			signerName,
 			deliveryFeeCents: toCents(deliveryFee) ?? 0,
 			driverDailySupplementCents: toCents(driverDailySupplement) ?? 0,
 			lateFeeCents: toCents(lateFee) ?? 0,
@@ -676,6 +689,7 @@ export class RentalContractsService {
 				extraMileageAmount: true,
 				lateFee: true,
 				damageAmount: true,
+				signedAt: true,
 			},
 		});
 
@@ -684,6 +698,13 @@ export class RentalContractsService {
 		}
 
 		this.assertEditable(current.status, input);
+
+		if (current.signedAt && input.contractDocumentUrl !== undefined) {
+			throw new BusinessRuleError(
+				"FACTURE_VERROUILLEE",
+				"Le contrat signé ne peut pas être remplacé.",
+			);
+		}
 
 		const data: Prisma.RentalContractUpdateInput = {};
 		let startDate = current.startDate;
@@ -792,6 +813,15 @@ export class RentalContractsService {
 			...(input.mileagePricingRules?.map((rule) => rule.pricePerKmCents) ?? []),
 		);
 
+		if (
+			recompute ||
+			input.mileageIncludedPerDay !== undefined ||
+			input.extraMileageFeePerKmCents !== undefined ||
+			input.mileagePricingRules !== undefined
+		) {
+			await assertNotInvoiced(this.db, id);
+		}
+
 		if (recompute) {
 			const zero = new PrismaNamespace.Decimal(0);
 			const totalAmount = pricePerDay
@@ -861,6 +891,7 @@ export class RentalContractsService {
 
 	async delete(id: string): Promise<{ id: string }> {
 		assertAllowed("contract.delete");
+		await assertNeverInvoiced(this.db, { id });
 
 		let deleted: { targets: StampTargets };
 
@@ -1100,6 +1131,11 @@ export class RentalContractsService {
 		const outcome = damage
 			? RentalContractStatus.DISPUTE
 			: RentalContractStatus.COMPLETED;
+		const held = await depositHeld(
+			this.db,
+			contract.id,
+			contract.depositCurrency,
+		);
 
 		await this.db.$transaction(async (tx) => {
 			await this.move(
@@ -1115,6 +1151,7 @@ export class RentalContractsService {
 						extraMileageAmount: extraAmount,
 						lateDays: overdueDays,
 						lateFee,
+						lateFeeStatus: lateFee.isZero() ? null : PenaltyStatus.PENDING,
 						totalAmount,
 						...fx,
 					},
@@ -1165,13 +1202,17 @@ export class RentalContractsService {
 						? {
 								depositRetainedAmount: PrismaNamespace.Decimal.min(
 									estimate,
-									contract.depositAmount,
+									held,
 								),
 							}
 						: {},
 					body: damage?.description,
 				},
 			);
+
+			if (outcome === RentalContractStatus.COMPLETED) {
+				await ensureDraft(tx, contract);
+			}
 		});
 
 		await this.stamp.touch({ rentalContractId: contract.id }, actualReturnAt);
@@ -1201,21 +1242,29 @@ export class RentalContractsService {
 		const damageAmount =
 			decimalFromCents(input.finalAmountCents) ??
 			new PrismaNamespace.Decimal(0);
-		const retained = PrismaNamespace.Decimal.min(
-			damageAmount,
-			contract.depositAmount,
+		const held = await depositHeld(
+			this.db,
+			contract.id,
+			contract.depositCurrency,
 		);
-		const returned = contract.depositAmount.minus(retained);
+		const retained = PrismaNamespace.Decimal.min(damageAmount, held);
+		const returned = held.minus(retained);
 		const totalAmount = contract.totalAmount.plus(damageAmount);
 		const fx = await this.conversion.convertFields(
 			totalAmount,
 			contract.currency,
 		);
-		const depositStatus = retained.isZero()
-			? DepositStatus.RETURNED
-			: returned.isZero()
-				? DepositStatus.FORFEITED
-				: DepositStatus.PARTIALLY_RETURNED;
+		const settlement = held.isZero()
+			? {}
+			: {
+					depositReturnedAmount: returned,
+					depositReturnedAt: new Date(),
+					depositStatus: retained.isZero()
+						? DepositStatus.RETURNED
+						: returned.isZero()
+							? DepositStatus.FORFEITED
+							: DepositStatus.PARTIALLY_RETURNED,
+				};
 
 		await this.db.$transaction(async (tx) => {
 			await this.move(
@@ -1227,14 +1276,13 @@ export class RentalContractsService {
 					data: {
 						damageAmount,
 						depositRetainedAmount: retained,
-						depositReturnedAmount: returned,
-						depositReturnedAt: new Date(),
-						depositStatus,
+						...settlement,
 						totalAmount,
 						...fx,
 					},
 				},
 			);
+			await ensureDraft(tx, contract);
 		});
 
 		return { id: contract.id, status: RentalContractStatus.COMPLETED };
@@ -1273,7 +1321,7 @@ export class RentalContractsService {
 			select: {
 				status: true,
 				depositStatus: true,
-				depositAmount: true,
+				depositCurrency: true,
 				totalAmount: true,
 				currency: true,
 			},
@@ -1312,23 +1360,34 @@ export class RentalContractsService {
 			);
 		}
 
-		if (returnedAmount?.greaterThan(contract.depositAmount)) {
+		const held = await depositHeld(this.db, input.id, contract.depositCurrency);
+
+		if (held.isZero()) {
+			throw new BadRequestException(
+				"Aucune caution n’a été encaissée sur ce contrat.",
+			);
+		}
+
+		if (returnedAmount?.greaterThan(held)) {
 			throw new BadRequestException("Ce montant dépasse la caution détenue.");
 		}
 
 		// The retained portion of the deposit (forfeited, or the unreturned
 		// remainder of a partial return) is a real charge, not held security
 		// anymore, so it joins the contract's total.
-		const retainedAmount = contract.depositAmount.minus(
+		const retainedAmount = held.minus(
 			returnedAmount ?? new PrismaNamespace.Decimal(0),
 		);
+		if (!retainedAmount.isZero()) {
+			await assertNotInvoiced(this.db, input.id);
+		}
 		const totalAmount = contract.totalAmount.plus(retainedAmount);
 		const fx = await this.conversion.convertFields(
 			totalAmount,
 			contract.currency,
 		);
 
-		return await this.db.rentalContract.update({
+		const updated = await this.db.rentalContract.update({
 			where: { id: input.id },
 			data: {
 				depositStatus: input.depositStatus,
@@ -1339,6 +1398,83 @@ export class RentalContractsService {
 			},
 			select: { id: true, depositStatus: true },
 		});
+
+		await syncPaidStatus(this.db, input.id);
+
+		return updated;
+	}
+
+	async decideLateFee(input: DecideLateFeeInput, actingUserId: string) {
+		assertAllowed("invoice.approvePenalty");
+
+		const contract = await this.db.rentalContract.findUnique({
+			where: { id: input.id },
+			select: {
+				id: true,
+				contactId: true,
+				currency: true,
+				totalAmount: true,
+				lateFee: true,
+				lateFeeStatus: true,
+			},
+		});
+
+		if (!contract) {
+			throw new NotFoundException(
+				`Aucun contrat avec l’identifiant ${input.id}.`,
+			);
+		}
+
+		const waive = input.decision === "WAIVE";
+		const reason = input.reason?.trim() || null;
+
+		if (waive && !reason) {
+			throw new BadRequestException(
+				"Indiquez le motif de l’annulation de la pénalité.",
+			);
+		}
+
+		const totalAmount = waive
+			? contract.totalAmount.minus(contract.lateFee)
+			: contract.totalAmount;
+		const fx = waive
+			? await this.conversion.convertFields(totalAmount, contract.currency)
+			: {};
+		const status = waive ? PenaltyStatus.WAIVED : PenaltyStatus.APPROVED;
+
+		await this.db.$transaction(async (tx) => {
+			const { count } = await tx.rentalContract.updateMany({
+				where: { id: contract.id, lateFeeStatus: PenaltyStatus.PENDING },
+				data: { lateFeeStatus: status },
+			});
+
+			if (count !== 1) {
+				throw new BusinessRuleError(
+					"TRANSITION_INTERDITE",
+					"Aucune pénalité n’attend de validation sur ce contrat.",
+				);
+			}
+
+			await tx.rentalContract.update({
+				where: { id: contract.id },
+				data: waive
+					? { lateFee: 0, lateFeeWaivedReason: reason, totalAmount, ...fx }
+					: {},
+			});
+
+			await this.record(tx, {
+				rentalContractId: contract.id,
+				contactId: contract.contactId,
+				createdById: actingUserId,
+				subject: waive
+					? "Pénalité de retard annulée"
+					: "Pénalité de retard validée",
+				body: reason,
+				meta: {},
+			});
+		});
+
+		return { id: contract.id, status };
 	}
 
 	async driverOptions(contractId: string) {
@@ -1727,19 +1863,13 @@ export class RentalContractsService {
 
 		if (required.isZero() || contract.depositWaivedReason) return;
 
-		const paid = await this.db.payment.aggregate({
-			where: {
-				rentalContractId: contract.id,
-				type: PaymentType.DEPOSIT,
-				status: PaymentStatus.COMPLETED,
-				currency: contract.depositCurrency,
-			},
-			_sum: { amount: true },
-		});
+		const held = await depositHeld(
+			this.db,
+			contract.id,
+			contract.depositCurrency,
+		);
 
-		if (
-			(paid._sum.amount ?? new PrismaNamespace.Decimal(0)).lessThan(required)
-		) {
+		if (held.lessThan(required)) {
 			throw new BusinessRuleError(
 				"CAUTION_MANQUANTE",
 				"Enregistrez le paiement de la caution avant le départ.",

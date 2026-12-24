@@ -178,6 +178,7 @@ describe("an agency that works in CFA francs", () => {
 					type: "RENTAL_FEE",
 					amountCents: 90_000_00,
 					method: "WAVE",
+					reference: "WV-1",
 				},
 				userId,
 			),

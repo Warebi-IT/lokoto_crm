@@ -181,9 +181,9 @@ Written up where the work happens, not in a style guide:
   matcher once drifted until one matched every employer on earth.
 - **`packages/ui` is the only source of UI** ([docs/design.md](./docs/design.md)). No
   overriding styles at the call site.
-- **There are no organizations.** Single tenant, deliberately. An `organizationId`
-  that is always the same value is a column, an index and a permissions check that
-  buys nothing and reads like a real one at review time.
+- **An organization is an agency, and agencies never see each other's records**
+  ([docs/api.md](./docs/api.md)). Several share one database; business tables carry an
+  `organizationId` that a Prisma extension applies for you.
 
 ## Quick start
 
@@ -285,15 +285,21 @@ failing to sync.
 
 </details>
 
-`ALLOWED_SIGN_IN` is the entire authorisation model — an unset value means nobody can
-sign in, which is the safe direction to fail. It takes whole domains, individual
-addresses, or a mix:
+`ALLOWED_SIGN_IN` decides who gets an account — an unset value means nobody can sign
+in, which is the safe direction to fail. It takes whole domains, individual addresses,
+a mix, or `*`:
 
 ```sh
 ALLOWED_SIGN_IN="acme.com"                       # everyone at your company
 ALLOWED_SIGN_IN="acme.com,contractor@gmail.com"  # …plus one outsider
 ALLOWED_SIGN_IN="you@gmail.com"                  # a one-person install
+ALLOWED_SIGN_IN="*"                              # several agencies: anyone may create an account
 ```
+
+An account alone shows no data. The first one to sign in creates and owns the first
+agency; everyone after enters that agency's company code (**Settings**) to join it.
+With `*`, that code is what stands between a stranger and an agency's records. There is
+no screen for creating a second agency yet — see [docs/setup.md](./docs/setup.md).
 
 ## Configuration
 

@@ -12,7 +12,10 @@ export type RuleCode =
 	| "RETOUR_INVALIDE"
 	| "ANNULATION_REFUSEE"
 	| "LITIGE_OUVERT"
-	| "VOL_MANQUANT";
+	| "VOL_MANQUANT"
+	| "FACTURE_VERROUILLEE"
+	| "PENALITE_A_VALIDER"
+	| "REFERENCE_MANQUANTE";
 
 export class BusinessRuleError extends UnprocessableEntityException {
 	constructor(

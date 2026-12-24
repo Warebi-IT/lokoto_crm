@@ -32,6 +32,7 @@ import { requireOwned } from "../crm/owned";
 import { blankToNull, normalizeEmail, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
+import { assertNeverInvoiced } from "../invoices/ledger";
 import { assertAllowed } from "../permissions/actor";
 import {
 	countsByKey,
@@ -526,6 +527,7 @@ export class ContactsService {
 
 	async delete(id: string): Promise<{ id: string; name: string }> {
 		assertAllowed("client.delete");
+		await assertNeverInvoiced(this.db, { contactId: id });
 
 		let deleted: {
 			targets: StampTargets;

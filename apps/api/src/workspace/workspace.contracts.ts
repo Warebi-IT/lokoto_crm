@@ -44,6 +44,13 @@ export const updateAgencyProfileInput = z.object({
 	marketplaceVisible: z.boolean().optional(),
 	airportDeliveryFeeCents: deliveryFee.optional(),
 	addressDeliveryFeeCents: deliveryFee.optional(),
+	vatRate: z
+		.number()
+		.min(0, "Le taux de TVA ne peut pas être négatif.")
+		.max(100, "Le taux de TVA ne dépasse pas 100 %.")
+		.optional(),
+	ninea: profileText(40),
+	rccm: profileText(60),
 });
 
 export type UpdateAgencyProfileInput = z.infer<typeof updateAgencyProfileInput>;

@@ -8,6 +8,7 @@ import Close from "@carbon/icons-react/es/Close";
 import Currency from "@carbon/icons-react/es/Currency";
 import Dashboard from "@carbon/icons-react/es/Dashboard";
 import DocumentSigned from "@carbon/icons-react/es/DocumentSigned";
+import Receipt from "@carbon/icons-react/es/Receipt";
 import Settings from "@carbon/icons-react/es/Settings";
 import UserMultiple from "@carbon/icons-react/es/UserMultiple";
 import type { Permission } from "@crm/auth/permissions";
@@ -86,6 +87,12 @@ const ITEMS: RailItem[] = [
 		title: t.navigation.contratsDeLocation,
 		href: "/rental-contracts",
 		icon: DocumentSigned,
+		match: "prefix",
+	},
+	{
+		title: t.billing.factures,
+		href: "/invoices",
+		icon: Receipt,
 		match: "prefix",
 	},
 	{
