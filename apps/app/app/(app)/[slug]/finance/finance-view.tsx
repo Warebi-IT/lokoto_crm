@@ -22,6 +22,7 @@ import { AreaTrend, DonutStat } from "@/components/dashboard-charts";
 import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { VehicleResults } from "./vehicle-results";
 
 type TopVehicle = RouterOutputs["profitability"]["topVehicles"][number];
 type TopClient = RouterOutputs["profitability"]["topClients"][number];
@@ -401,6 +402,8 @@ export function FinanceView() {
 					</ChartCard>
 				</DashboardRow>
 			</DashboardSection>
+
+			<VehicleResults />
 
 			<DashboardRow split="even">
 				<DashboardSection

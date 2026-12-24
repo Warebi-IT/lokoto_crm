@@ -45,7 +45,6 @@ const TREND_CONFIG: ChartConfig = {
 
 const CASHFLOW_CONFIG: ChartConfig = {
 	revenueCents: { label: t.dashboard.revenus, color: "var(--success)" },
-	expenseCents: { label: t.dashboard.depenses, color: "var(--destructive)" },
 };
 
 type CashflowScale = "day" | "month";
@@ -483,14 +482,12 @@ function CashflowChart({
 }) {
 	const [scale, setScale] = useState<CashflowScale>("day");
 	const data = scale === "day" ? daily : monthly;
-	const hasData = data.some(
-		(point) => point.revenueCents > 0 || point.expenseCents > 0,
-	);
+	const hasData = data.some((point) => point.revenueCents > 0);
 
 	return (
 		<ChartCard
 			className="min-w-0"
-			title={t.dashboard.revenusEtDepenses}
+			title={t.indicators.encaissements}
 			description={
 				scale === "day"
 					? t.dashboard.lastDays(daily.length)

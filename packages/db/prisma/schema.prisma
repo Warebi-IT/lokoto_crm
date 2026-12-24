@@ -1249,6 +1249,12 @@ enum FinancingType {
   PURCHASE
 }
 
+enum ChargeCategory {
+  INSURANCE
+  TAX
+  OTHER
+}
+
 enum ChargeFrequency {
   ONE_TIME
   MONTHLY
@@ -1290,8 +1296,9 @@ model VehicleCharge {
   vehicleId      String
   vehicle        Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
-  label  String
-  amount Decimal @db.Decimal(14, 2)
+  label    String
+  category ChargeCategory @default(OTHER)
+  amount   Decimal        @db.Decimal(14, 2)
 
   currency String @default("XOF")
 

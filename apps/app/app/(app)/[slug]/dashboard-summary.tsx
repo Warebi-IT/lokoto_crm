@@ -39,6 +39,7 @@ import {
 	FleetDashboardOverview,
 	FleetDashboardTrends,
 } from "./fleet-dashboard";
+import { KpiSection } from "./kpi-section";
 import { overviewParsers } from "./overview-search-params";
 
 const CELL = "px-3 py-2.5 align-middle";
@@ -112,6 +113,7 @@ export function DashboardSummary() {
 		<div className="flex flex-col gap-6">
 			<ExpiryBanner />
 			<FleetDashboardOverview summary={summary} />
+			<KpiSection />
 
 			<div className="grid gap-6 @3xl/page-content:grid-cols-2">
 				<Card className="min-w-0">

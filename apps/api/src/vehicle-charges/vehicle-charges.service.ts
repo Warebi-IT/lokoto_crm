@@ -30,6 +30,7 @@ export class VehicleChargesService {
 			select: {
 				id: true,
 				label: true,
+				category: true,
 				amount: true,
 				currency: true,
 				baseAmount: true,
@@ -74,6 +75,7 @@ export class VehicleChargesService {
 				currency,
 				...fx,
 				frequency: input.frequency,
+				category: input.category,
 				startDate: parseDate(input.startDate) ?? new Date(),
 				endDate: parseDate(input.endDate),
 			},

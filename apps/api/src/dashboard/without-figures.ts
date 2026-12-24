@@ -9,15 +9,14 @@ interface Figures {
 	completedPrevMonth: { valueCents: number };
 	performance: { avgContractCents: number | null };
 	trend: { completed: number; created: number }[];
-	cashflowDaily: { revenueCents: number; expenseCents: number }[];
-	cashflowMonthly: { revenueCents: number; expenseCents: number }[];
+	cashflowDaily: { revenueCents: number }[];
+	cashflowMonthly: { revenueCents: number }[];
 	dueBackThisMonth: { valueCents: number };
 }
 
 export function withoutFigures<T extends Figures>(summary: T): T {
-	const flat = <R extends { revenueCents: number; expenseCents: number }>(
-		rows: R[],
-	) => rows.map((row) => ({ ...row, revenueCents: 0, expenseCents: 0 }));
+	const flat = <R extends { revenueCents: number }>(rows: R[]) =>
+		rows.map((row) => ({ ...row, revenueCents: 0 }));
 
 	return {
 		...summary,

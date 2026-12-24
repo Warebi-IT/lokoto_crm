@@ -9,7 +9,7 @@ import Meter from "@carbon/icons-react/es/Meter";
 import ToolKit from "@carbon/icons-react/es/ToolKit";
 import TrashCan from "@carbon/icons-react/es/TrashCan";
 import Warning from "@carbon/icons-react/es/Warning";
-import { ChargeFrequency, FinancingType } from "@crm/db/enums";
+import { ChargeCategory, ChargeFrequency, FinancingType } from "@crm/db/enums";
 import type { FieldValueJson } from "@crm/db/fields";
 import {
 	AlertDialog,
@@ -228,6 +228,12 @@ const FINANCING_TYPE_OPTIONS = [
 const CHARGE_FREQUENCY_OPTIONS = [
 	{ value: ChargeFrequency.ONE_TIME, label: t.vehicleSheet.ponctuelle },
 	{ value: ChargeFrequency.MONTHLY, label: t.vehicleSheet.mensuelle },
+];
+
+const CHARGE_CATEGORY_OPTIONS = [
+	ChargeCategory.INSURANCE,
+	ChargeCategory.TAX,
+	ChargeCategory.OTHER,
 ];
 
 const PROFITABILITY_TREND_CONFIG: ChartConfig = {
@@ -1357,6 +1363,10 @@ function ChargeRow({
 		<SimpleTableRow>
 			<TableCell className="truncate py-2.5 pr-3 font-medium">
 				{charge.label}
+				<span className="text-muted-foreground">
+					{" "}
+					· {t.indicators.categories[charge.category]}
+				</span>
 			</TableCell>
 			<TableCell className="px-3 py-2.5 text-muted-foreground">
 				{
@@ -1412,7 +1422,11 @@ function ChargeForm({
 		ChargeFrequency.MONTHLY,
 	);
 	const [startDate, setStartDate] = useState("");
+	const [category, setCategory] = useState<ChargeCategory>(
+		ChargeCategory.OTHER,
+	);
 
+	const categoryId = useId();
 	const labelId = useId();
 	const amountId = useId();
 	const frequencyId = useId();
@@ -1445,6 +1459,7 @@ function ChargeForm({
 					label,
 					amountCents,
 					frequency,
+					category,
 					startDate,
 				});
 			}}
@@ -1469,6 +1484,26 @@ function ChargeForm({
 					onChange={(event) => setAmount(event.target.value)}
 					placeholder="40"
 				/>
+			</Field>
+			<Field>
+				<FieldLabel htmlFor={categoryId}>
+					{t.indicators.categorieCharge}
+				</FieldLabel>
+				<Select
+					value={category}
+					onValueChange={(next) => setCategory(next as ChargeCategory)}
+				>
+					<SelectTrigger id={categoryId} className="w-full">
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						{CHARGE_CATEGORY_OPTIONS.map((option) => (
+							<SelectItem key={option} value={option}>
+								{t.indicators.categories[option]}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
 			</Field>
 			<Field>
 				<FieldLabel htmlFor={frequencyId}>

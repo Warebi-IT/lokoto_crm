@@ -148,13 +148,13 @@ Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HT
 | PAI-02 Caution | Partiel (lot 5) | Restitution égale à la caution encaissée moins les retenues, jamais négative ; aucun paiement `REMBOURSEMENT` créé |
 | PAI-03 Annuler un paiement | Partiel (lot 5) | Modification d'un paiement encaissé et suppression réservées au gérant, impossibles après émission de la facture. Pas d'annulation motivée conservant la trace |
 | FAC-01 à FAC-03 | Fait (lot 5) | Facture créée à la clôture, liste filtrable par période, statut et client, PDF, avoir, export CSV (numéro, date, client, HT, TTC, statut) |
-| KPI-01 Tableau de bord | Partiel | Tableau de bord existant ; les indicateurs de la spec (taux d'occupation, impayés, facturé) ne sont pas calculés |
-| KPI-02 Export CSV | Absent | |
+| KPI-01 Tableau de bord | Fait (lot 6) | Période au choix, chiffres encaissé et facturé, occupation, locations, durée, retards, top véhicules, impayés, départs et retours du jour. Réservé au gérant |
+| KPI-02 Export CSV | Partiel | Factures (lot 5) et rentabilité par véhicule (lot 6). Pas d'export des réservations ni des paiements |
 | CLI-01 à CLI-05 Fenêtre client | Absent | Aucune page `/a/{slug}`, aucun envoi d'e-mail |
 
 ## 6. Recette (section 10)
 
-État après le lot 5. Les tests automatisés portent sur les services, pas sur l'interface.
+État après le lot 6. Les tests automatisés portent sur les services, pas sur l'interface.
 
 | Test | État |
 | --- | --- |
@@ -167,7 +167,9 @@ Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HT
 | T9 | Couvert (lot 5) |
 | T10 | Couvert (lot 5) |
 | T11 | Couvert (lot 5) ; l'annulation par le gérant passe par un avoir |
-| T2, T4, T12 à T15 | Non revus dans ce lot |
+| T13 | Partiel : les indicateurs sont refusés à l'employé (lot 6) |
+| T15 | Partiel : calculs vérifiés par test sur trois contrats connus, pas sur les données de démonstration |
+| T2, T4, T12, T14 | Non revus dans ce lot |
 
 ## 7. Choix de l'agence active
 

@@ -1,5 +1,7 @@
 import { Inject } from "@nestjs/common";
 import { Input, Query, Router, UseMiddlewares } from "nestjs-trpc";
+import type { z } from "zod";
+import { periodInput } from "../dashboard/period";
 import { AuthMiddleware } from "../trpc/middlewares/auth.middleware";
 import {
 	profitabilityBySegmentInput,
@@ -9,6 +11,7 @@ import {
 	profitabilityTopVehiclesInput,
 } from "./profitability.contracts";
 import { ProfitabilityService } from "./profitability.service";
+import { VehicleResultsService } from "./vehicle-results.service";
 
 @Router({ alias: "profitability" })
 @UseMiddlewares(AuthMiddleware)
@@ -16,7 +19,19 @@ export class ProfitabilityRouter {
 	constructor(
 		@Inject(ProfitabilityService)
 		private readonly profitability: ProfitabilityService,
+		@Inject(VehicleResultsService)
+		private readonly results: VehicleResultsService,
 	) {}
+
+	@Query({ input: periodInput })
+	async byPeriod(@Input() input: z.infer<typeof periodInput>) {
+		return this.results.byPeriod(input);
+	}
+
+	@Query({ input: periodInput })
+	async exportCsv(@Input() input: z.infer<typeof periodInput>) {
+		return this.results.exportCsv(input);
+	}
 
 	@Query({ input: profitabilitySummaryInput })
 	async summary() {

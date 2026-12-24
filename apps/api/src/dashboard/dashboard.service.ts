@@ -36,6 +36,8 @@ const OWNER_SELECT = {
 
 const OPEN_STATUSES = OPEN_RENTAL_STATUSES;
 
+const NON_REVENUE_TYPES = [PaymentType.DEPOSIT, PaymentType.DEPOSIT_REFUND];
+
 const CURRENT_STATUSES = [
 	RentalContractStatus.RESERVED,
 	...ON_ROAD_RENTAL_STATUSES,
@@ -124,6 +126,8 @@ export class DashboardService {
 					baseCurrency: true,
 					status: true,
 					createdAt: true,
+					startDate: true,
+					actualPickupAt: true,
 					actualReturnAt: true,
 					cancelledAt: true,
 				},
@@ -176,6 +180,7 @@ export class DashboardService {
 						{
 							status: PaymentStatus.COMPLETED,
 							paidAt: { gte: startOfToday, lt: startOfTomorrow },
+							type: { notIn: NON_REVENUE_TYPES },
 							...(mine ? { rentalContract: { ownerId: actingUserId } } : {}),
 						},
 						counted,
@@ -281,10 +286,10 @@ export class DashboardService {
 				where: {
 					status: PaymentStatus.COMPLETED,
 					paidAt: { gte: trendStart },
+					type: { notIn: NON_REVENUE_TYPES },
 					...(mine ? { rentalContract: { ownerId: actingUserId } } : {}),
 				},
 				select: {
-					type: true,
 					paidAt: true,
 					baseAmount: true,
 					baseCurrency: true,
@@ -351,7 +356,9 @@ export class DashboardService {
 					completedCents += cents;
 				}
 				durationDays +=
-					(closedAt.getTime() - contract.createdAt.getTime()) / DAY_MS;
+					(closedAt.getTime() -
+						(contract.actualPickupAt ?? contract.startDate).getTime()) /
+					DAY_MS;
 			} else if (contract.status === RentalContractStatus.CANCELLED) {
 				cancelledCount += 1;
 			}
@@ -363,7 +370,6 @@ export class DashboardService {
 		const cashflowDaily = Array.from({ length: CASHFLOW_DAYS }, (_, index) => ({
 			period: dayIso(dayStart(cashflowDailyStart, index)),
 			revenueCents: 0,
-			expenseCents: 0,
 		}));
 
 		const cashflowMonthly = Array.from(
@@ -371,7 +377,6 @@ export class DashboardService {
 			(_, index) => ({
 				period: monthIso(monthStart(trendStart, index)),
 				revenueCents: 0,
-				expenseCents: 0,
 			}),
 		);
 
@@ -381,22 +386,14 @@ export class DashboardService {
 				payment.baseCurrency === base ? toCents(payment.baseAmount) : null;
 			if (valued === null) continue;
 
-			const outgoing = payment.type === PaymentType.DEPOSIT_REFUND;
-
 			const monthBucket =
 				cashflowMonthly[monthKey(payment.paidAt) - firstBucket];
-			if (monthBucket) {
-				if (outgoing) monthBucket.expenseCents += valued;
-				else monthBucket.revenueCents += valued;
-			}
+			if (monthBucket) monthBucket.revenueCents += valued;
 
 			if (payment.paidAt >= cashflowDailyStart) {
 				const dayBucket =
 					cashflowDaily[dayKey(payment.paidAt) - cashflowDailyFirstKey];
-				if (dayBucket) {
-					if (outgoing) dayBucket.expenseCents += valued;
-					else dayBucket.revenueCents += valued;
-				}
+				if (dayBucket) dayBucket.revenueCents += valued;
 			}
 		}
 

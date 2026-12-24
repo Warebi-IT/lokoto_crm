@@ -18,6 +18,7 @@ import { agentIdInput, agentHistoryInput, agentUpdateInput, agentDeployInput, ag
 import { contactListInput, contactIdInput, contactOptionsInput, contactPhoneInput, contactVerifyInput, contactSuspendInput, contactCreateInput, contactUpdateArgs, contactBulkInput, factDecisionInput } from "../contacts/contacts.contracts";
 import { conversationListInput, builderResourceSearchInput, conversationIdInput, conversationEventsInput, conversationSaveInput, builderConversationCreateInput, builderConversationSubmitInput, builderQuestionResponseInput, builderResponseRatingInput, sharedConversationInput } from "../conversations/conversations.contracts";
 import { setReportingCurrencyInput, setManualRateInput, removeManualRateInput } from "../currency/currency.contracts";
+import { periodInput } from "../profitability/../dashboard/period";
 import { dashboardSummaryInput } from "../dashboard/dashboard.contracts";
 import { fieldListInput, fieldByKeyInput, fieldIdInput, fieldCreateInput, fieldUpdateArgs, fieldReorderInput } from "../fields/fields.contracts";
 import { setAutoCreateInput, suppressDomainInput, threadInput, calendarEventInput } from "../google/google.contracts";
@@ -224,6 +225,9 @@ const appRouter = t.router({
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<CurrencyRouter["refreshRates"]>>)
     }),
   dashboard: t.router({
+    kpis: publicProcedure
+      .input(periodInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<DashboardRouter["kpis"]>>),
     summary: publicProcedure
       .input(dashboardSummaryInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<DashboardRouter["summary"]>>)
@@ -387,6 +391,12 @@ const appRouter = t.router({
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<PaymentsRouter["delete"]>>)
     }),
   profitability: t.router({
+    byPeriod: publicProcedure
+      .input(periodInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ProfitabilityRouter["byPeriod"]>>),
+    exportCsv: publicProcedure
+      .input(periodInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ProfitabilityRouter["exportCsv"]>>),
     summary: publicProcedure
       .input(profitabilitySummaryInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ProfitabilityRouter["summary"]>>),
