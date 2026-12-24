@@ -1,7 +1,8 @@
 "use client";
 
+import { DatePicker } from "@crm/ui/components/date-picker";
 import { Field, FieldLabel } from "@crm/ui/components/field";
-import { Input } from "@crm/ui/components/input";
+import { toDay } from "@crm/ui/lib/format";
 import { useQueryStates } from "nuqs";
 import { type ReactNode, useId } from "react";
 import { t } from "@/lib/i18n";
@@ -28,28 +29,36 @@ export function StayPicker() {
 	const { from, to, setStay } = useStay();
 	const fromId = useId();
 	const toId = useId();
-	const today = new Date().toISOString().slice(0, 10);
+	const today = toDay(new Date());
+	const dayAfter = (value: string) => {
+		const [year = 0, month = 1, day = 1] = value.split("-").map(Number);
+		return toDay(new Date(year, month - 1, day + 1));
+	};
 
 	return (
 		<div className="flex flex-col gap-3 sm:flex-row">
 			<Field>
 				<FieldLabel htmlFor={fromId}>{t.publicPage.depart}</FieldLabel>
-				<Input
+				<DatePicker
 					id={fromId}
-					type="date"
 					min={today}
 					value={from}
-					onChange={(event) => void setStay({ from: event.target.value })}
+					onChange={(next) =>
+						void setStay(
+							to !== "" && next !== "" && to <= next
+								? { from: next, to: "" }
+								: { from: next },
+						)
+					}
 				/>
 			</Field>
 			<Field>
 				<FieldLabel htmlFor={toId}>{t.publicPage.retour}</FieldLabel>
-				<Input
+				<DatePicker
 					id={toId}
-					type="date"
-					min={from || today}
+					min={from ? dayAfter(from) : dayAfter(today)}
 					value={to}
-					onChange={(event) => void setStay({ to: event.target.value })}
+					onChange={(next) => void setStay({ to: next })}
 				/>
 			</Field>
 		</div>

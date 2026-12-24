@@ -30,6 +30,14 @@ export function AgencyCatalogue() {
 
 	const data = query.data;
 
+	if (!data && query.error) {
+		return (
+			<PublicShell>
+				<p className="text-muted-foreground">{t.publicPage.introuvable}</p>
+			</PublicShell>
+		);
+	}
+
 	return (
 		<PublicShell agency={data?.agency}>
 			<StayPicker />

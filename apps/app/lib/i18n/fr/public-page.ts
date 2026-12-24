@@ -1,6 +1,7 @@
 export const publicPage = {
 	titre: "Réserver un véhicule",
-	introuvable: "Cette page n’est pas disponible.",
+	introuvable:
+		"Cette page n’est pas disponible. Vérifiez l’adresse ou contactez l’agence.",
 	horaires: "Horaires",
 	telephone: "Téléphone",
 	depart: "Date de départ",

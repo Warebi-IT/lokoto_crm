@@ -23,16 +23,19 @@ export function DatePicker({
 	placeholder = labels.selectDate,
 	variant,
 	size = "default",
+	min,
 }: {
 	id?: string;
 	value: string | null | undefined;
 	onChange: (next: string) => void;
 	placeholder?: string;
+	min?: string;
 } & VariantProps<typeof selectTriggerVariants> & {
 	size?: "sm" | "default" | "lg";
 }) {
 	const [open, setOpen] = useState(false);
 	const selected = fromDay(value);
+	const earliest = fromDay(min);
 	const thisYear = new Date().getFullYear();
 
 	const choose = (next: string) => {
@@ -64,9 +67,10 @@ export function DatePicker({
 				<Calendar
 					mode="single"
 					selected={selected}
-					startMonth={new Date(thisYear - 10, 0)}
+					startMonth={earliest ?? new Date(thisYear - 10, 0)}
 					endMonth={new Date(thisYear + 10, 11)}
-					defaultMonth={selected}
+					defaultMonth={selected ?? earliest}
+					disabled={earliest ? { before: earliest } : undefined}
 					onSelect={(next) => choose(next ? toDay(next) : "")}
 					captionLayout="dropdown"
 					autoFocus

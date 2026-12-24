@@ -104,6 +104,18 @@ export function BookingForm() {
 	}
 
 	const data = query.data;
+
+	if (!data && query.error) {
+		return (
+			<PublicShell>
+				<p className="text-muted-foreground">{query.error.message}</p>
+				<Button asChild variant="link" className="self-start">
+					<Link href={`/a/${slug}`}>{t.publicPage.retourCatalogue}</Link>
+				</Button>
+			</PublicShell>
+		);
+	}
+
 	const airport = pickupPlace === "AIRPORT" || returnPlace === "AIRPORT";
 	const money = (cents: number) =>
 		formatMoney(cents, data?.vehicle.currency ?? "XOF");

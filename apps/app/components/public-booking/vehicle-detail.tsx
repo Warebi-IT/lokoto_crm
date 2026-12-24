@@ -35,6 +35,17 @@ export function VehicleDetail() {
 
 	const data = query.data;
 
+	if (!data && query.error) {
+		return (
+			<PublicShell>
+				<p className="text-muted-foreground">{query.error.message}</p>
+				<Button asChild variant="link" className="self-start">
+					<Link href={`/a/${slug}`}>{t.publicPage.retourCatalogue}</Link>
+				</Button>
+			</PublicShell>
+		);
+	}
+
 	return (
 		<PublicShell agency={data?.agency}>
 			<Button asChild variant="link" className="self-start">
