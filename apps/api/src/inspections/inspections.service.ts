@@ -1,13 +1,7 @@
-import {
-	type Db,
-	InspectionType,
-	Prisma as PrismaNamespace,
-	RentalContractStatus,
-} from "@crm/db";
+import { type Db, InspectionType, Prisma as PrismaNamespace } from "@crm/db";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { requireOwned } from "../crm/owned";
 import { InjectDatabase } from "../database/database.constants";
-import { allowed, assertAllowed } from "../permissions/actor";
 import { RentalContractsService } from "../rental-contracts/rental-contracts.service";
 import type { InspectionCreateInput } from "./inspections.contracts";
 
@@ -60,15 +54,13 @@ export class InspectionsService {
 			rentalContractId: input.rentalContractId,
 		});
 
-		if (!allowed("contract.reopenClosed")) {
-			const contract = await this.db.rentalContract.findUnique({
-				where: { id: input.rentalContractId },
-				select: { status: true },
-			});
-
-			if (contract?.status === RentalContractStatus.COMPLETED) {
-				assertAllowed("contract.reopenClosed");
-			}
+		if (input.type === InspectionType.CHECK_OUT) {
+			await this.rentalContracts.assertMayDepart(input.rentalContractId);
+		} else {
+			await this.rentalContracts.assertMayReturn(
+				input.rentalContractId,
+				input.odometer,
+			);
 		}
 
 		let inspection: { id: string; rentalContractId: string };
@@ -103,6 +95,13 @@ export class InspectionsService {
 				mileageAtReturn: input.odometer,
 				fuelLevelAtReturn: input.fuelLevel,
 				actualReturnAt: input.inspectedAt ?? null,
+				damage:
+					input.damageEstimateCents != null
+						? {
+								description: input.damageNotes || "Dommage constaté au retour",
+								estimateCents: input.damageEstimateCents,
+							}
+						: undefined,
 			});
 		}
 

@@ -6,6 +6,11 @@ import {
 	DepositMethod,
 	DepositStatus,
 	DriverRole,
+	type FuelLevel,
+	HandoverPlace,
+	MaintenanceType,
+	PaymentStatus,
+	PaymentType,
 	type Prisma,
 	Prisma as PrismaNamespace,
 	type RentalChannel,
@@ -14,8 +19,16 @@ import {
 } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
 import {
+	BOOKING_RENTAL_STATUSES,
+	canTransition,
+	LATE_TOLERANCE_MS,
+	lateDays,
+	PENDING_ALERT_MS,
+	rentalInstant,
+} from "@crm/db/rental-status";
+import { requireTenant } from "@crm/db/tenant";
+import {
 	BadRequestException,
-	ConflictException,
 	ForbiddenException,
 	Injectable,
 	Logger,
@@ -27,6 +40,7 @@ import {
 	type StampTargets,
 } from "../crm/activity-stamp.service";
 import { type BulkResult, requireOwner, runBulk } from "../crm/bulk";
+import { BusinessRuleError } from "../crm/business-rule";
 import { requireOwned } from "../crm/owned";
 import {
 	assertWholeAmounts,
@@ -53,6 +67,7 @@ import { assertInsured } from "../vehicles/insurance";
 import { effectiveRate } from "../vehicles/pricing";
 import type {
 	AttachDriverInput,
+	CloseDisputeInput,
 	DetachDriverInput,
 	RecordPickupInput,
 	RecordReturnInput,
@@ -64,6 +79,7 @@ import type {
 	SetDepositStatusInput,
 	SetDriverRoleInput,
 	SetRentalContractStatusInput,
+	WaiveDepositInput,
 } from "./rental-contracts.contracts";
 
 function extraMileageAmount(
@@ -121,27 +137,51 @@ const VEHICLE_SELECT = {
 	type: true,
 } as const;
 
-const ACTIVE_OR_PENDING: RentalContractStatus[] = [
-	RentalContractStatus.DRAFT,
-	RentalContractStatus.RESERVED,
-	RentalContractStatus.ACTIVE,
-];
-
-const NOT_YET_DEPARTED: RentalContractStatus[] = [
-	RentalContractStatus.DRAFT,
-	RentalContractStatus.RESERVED,
-	RentalContractStatus.CANCELLED,
-];
-
-const DEPARTED: RentalContractStatus[] = [
-	RentalContractStatus.ACTIVE,
-	RentalContractStatus.COMPLETED,
-];
-
 const NO_SHOW_GRACE_MS = 2 * 60 * 60 * 1000;
 const NO_SHOWS_BEFORE_SUSPENSION = 3;
 const NO_SHOW_SUSPENSION = "3 absences au départ";
 const DAY_MS = 24 * 60 * 60 * 1000;
+const DEPARTURE_EARLY_MS = DAY_MS;
+
+const STATUS_LABEL: Record<RentalContractStatus, string> = {
+	DRAFT: "En attente",
+	RESERVED: "Confirmée",
+	ACTIVE: "En cours",
+	LATE: "En retard",
+	RETURN_CHECK: "Contrôle retour",
+	DISPUTE: "Litige",
+	COMPLETED: "Clôturée",
+	CANCELLED: "Annulée",
+};
+
+const TRANSITION_SELECT = {
+	id: true,
+	status: true,
+	vehicleId: true,
+	contactId: true,
+	ownerId: true,
+	startDate: true,
+	endDate: true,
+	pickupTime: true,
+	returnTime: true,
+	cancellationCode: true,
+	depositAmount: true,
+	depositCurrency: true,
+	depositStatus: true,
+	depositWaivedReason: true,
+	drivers: { select: { contactId: true } },
+} as const;
+
+type TransitionRow = Prisma.RentalContractGetPayload<{
+	select: typeof TRANSITION_SELECT;
+}>;
+
+function refused(from: RentalContractStatus, to: RentalContractStatus): never {
+	throw new BusinessRuleError(
+		"TRANSITION_INTERDITE",
+		`Un contrat « ${STATUS_LABEL[from]} » ne peut pas passer à « ${STATUS_LABEL[to]} ».`,
+	);
+}
 
 function noShowFrom(startDate: Date, pickupTime: string | null): Date {
 	const day = startDate.toISOString().slice(0, 10);
@@ -170,12 +210,6 @@ const SORTABLE: Record<
 function daysBetween(start: Date, end: Date): number {
 	const diff = end.getTime() - start.getTime();
 	return Math.max(1, Math.ceil(diff / (24 * 60 * 60 * 1000)));
-}
-
-function assertMayChangeClosed(status: RentalContractStatus): void {
-	if (status === RentalContractStatus.COMPLETED) {
-		assertAllowed("contract.reopenClosed");
-	}
 }
 
 function requireDate(value: string): Date {
@@ -221,6 +255,8 @@ export class RentalContractsService {
 					baseAmount: true,
 					baseCurrency: true,
 					depositStatus: true,
+					pickupPlace: true,
+					returnPlace: true,
 					vehicle: { select: VEHICLE_SELECT },
 					contact: { select: CONTACT_SELECT },
 					owner: { select: OWNER_SELECT },
@@ -258,7 +294,10 @@ export class RentalContractsService {
 					endDate: endDate.toISOString(),
 					pickupTime,
 					returnTime,
-					isLate: status === RentalContractStatus.ACTIVE && endDate < now,
+					isLate: this.isLate(status, endDate, returnTime, now),
+					awaitingTooLong:
+						status === RentalContractStatus.DRAFT &&
+						now.getTime() - createdAt.getTime() > PENDING_ALERT_MS,
 					totalAmountCents: toCents(totalAmount),
 					baseAmountCents: toCents(baseAmount),
 					lastActivityAt: lastActivityAt?.toISOString() ?? null,
@@ -359,6 +398,18 @@ export class RentalContractsService {
 				depositReturnedAt: true,
 				cancelledAt: true,
 				cancelledReason: true,
+				pickupPlace: true,
+				returnPlace: true,
+				flightNumber: true,
+				deliveryAddress: true,
+				deliveryFee: true,
+				withDriver: true,
+				driverDailySupplement: true,
+				lateDays: true,
+				lateFee: true,
+				damageAmount: true,
+				depositRetainedAmount: true,
+				depositWaivedReason: true,
 				contractDocumentUrl: true,
 				signedAt: true,
 				notes: true,
@@ -399,11 +450,21 @@ export class RentalContractsService {
 			cancelledAt,
 			signedAt,
 			createdAt,
+			deliveryFee,
+			driverDailySupplement,
+			lateFee,
+			damageAmount,
+			depositRetainedAmount,
 			...rest
 		} = contract;
 
 		return {
 			...rest,
+			deliveryFeeCents: toCents(deliveryFee) ?? 0,
+			driverDailySupplementCents: toCents(driverDailySupplement) ?? 0,
+			lateFeeCents: toCents(lateFee) ?? 0,
+			damageAmountCents: toCents(damageAmount),
+			depositRetainedAmountCents: toCents(depositRetainedAmount),
 			fields: await this.fields.valuesFor("RENTAL_CONTRACT", id),
 			pricePerDayCents: toCents(pricePerDay),
 			totalAmountCents: toCents(totalAmount),
@@ -429,26 +490,34 @@ export class RentalContractsService {
 			cancelledAt: cancelledAt?.toISOString() ?? null,
 			signedAt: signedAt?.toISOString() ?? null,
 			createdAt: createdAt.toISOString(),
-			isLate:
-				contract.status === RentalContractStatus.ACTIVE && endDate < new Date(),
+			isLate: this.isLate(contract.status, endDate, returnTime, new Date()),
 			drivers: drivers.map(({ role, contact }) => ({ ...contact, role })),
 		};
 	}
 
-	async create(input: RentalContractCreateInput) {
+	async pending() {
+		const where = { status: RentalContractStatus.DRAFT };
+		const [count, overdue] = await Promise.all([
+			this.db.rentalContract.count({ where }),
+			this.db.rentalContract.count({
+				where: {
+					...where,
+					createdAt: { lt: new Date(Date.now() - PENDING_ALERT_MS) },
+				},
+			}),
+		]);
+
+		return { count, overdue };
+	}
+
+	async create(input: RentalContractCreateInput, actingUserId?: string) {
 		const startDate = requireDate(input.startDate);
 		const endDate = requireDate(input.endDate);
-
-		if (endDate <= startDate) {
-			throw new BadRequestException(
-				"La date de retour doit suivre la date de départ.",
-			);
-		}
+		this.assertDuration(startDate, endDate);
 
 		await requireOwned(this.db, { contactId: input.contactId });
 		await requireOwner(this.db, input.ownerId);
 		await assertCanBook(this.db, [input.contactId], endDate);
-		await this.assertAvailable(input.vehicleId, startDate, endDate);
 		const terms = await this.vehicleTerms(input.vehicleId, startDate);
 
 		const imposed = allowed("tariff.write")
@@ -463,7 +532,15 @@ export class RentalContractsService {
 			imposed?.pricePerDay ??
 			decimalFromCents(input.pricePerDayCents) ??
 			new PrismaNamespace.Decimal(0);
-		const totalAmount = pricePerDay.times(daysBetween(startDate, endDate));
+		const handover = await this.handover(input, currency);
+		const driverDailySupplement =
+			input.withDriver && terms?.category?.currency === currency
+				? terms.category.driverDailySupplement
+				: new PrismaNamespace.Decimal(0);
+		const totalAmount = pricePerDay
+			.plus(driverDailySupplement)
+			.times(daysBetween(startDate, endDate))
+			.plus(handover.deliveryFee);
 		const fx = await this.conversion.convertFields(totalAmount, currency);
 
 		const depositCurrency = normalizeCurrency(
@@ -481,18 +558,29 @@ export class RentalContractsService {
 		);
 		assertWholeAmounts(depositCurrency, input.depositAmountCents);
 
+		const status = input.confirmed
+			? RentalContractStatus.RESERVED
+			: RentalContractStatus.DRAFT;
+
 		try {
 			const contract = await this.db.$transaction(async (tx) => {
+				await this.lockVehicle(tx, input.vehicleId);
+				await this.assertAvailable(tx, input.vehicleId, startDate, endDate);
+
 				const created = await tx.rentalContract.create({
 					data: {
 						vehicleId: input.vehicleId,
 						contactId: input.contactId,
 						ownerId: input.ownerId,
 						channel: input.channel,
+						status,
 						startDate,
 						endDate,
 						pickupTime: input.pickupTime ?? null,
 						returnTime: input.returnTime ?? null,
+						...handover,
+						withDriver: input.withDriver ?? false,
+						driverDailySupplement,
 						pricePerDay,
 						currency,
 						totalAmount,
@@ -533,6 +621,15 @@ export class RentalContractsService {
 					},
 				});
 
+				await this.record(tx, {
+					rentalContractId: created.id,
+					contactId: input.contactId,
+					createdById: actingUserId ?? input.ownerId,
+					subject: "Réservation créée",
+					meta: { to: status },
+				});
+				await this.refreshVehicleStatus(tx, input.vehicleId, status);
+
 				return created;
 			});
 
@@ -548,7 +645,11 @@ export class RentalContractsService {
 		}
 	}
 
-	async update(id: string, input: RentalContractUpdateInput) {
+	async update(
+		id: string,
+		input: RentalContractUpdateInput,
+		actingUserId?: string,
+	) {
 		if (
 			input.pricePerDayCents !== undefined ||
 			input.currency !== undefined ||
@@ -562,13 +663,19 @@ export class RentalContractsService {
 		const current = await this.db.rentalContract.findUnique({
 			where: { id },
 			select: {
-				vehicleId: true,
-				startDate: true,
-				endDate: true,
+				...TRANSITION_SELECT,
 				pricePerDay: true,
 				currency: true,
-				contactId: true,
-				drivers: { select: { contactId: true } },
+				pickupPlace: true,
+				returnPlace: true,
+				flightNumber: true,
+				deliveryAddress: true,
+				deliveryFee: true,
+				withDriver: true,
+				driverDailySupplement: true,
+				extraMileageAmount: true,
+				lateFee: true,
+				damageAmount: true,
 			},
 		});
 
@@ -576,10 +683,14 @@ export class RentalContractsService {
 			throw new NotFoundException(`Aucun contrat avec l’identifiant ${id}.`);
 		}
 
+		this.assertEditable(current.status, input);
+
 		const data: Prisma.RentalContractUpdateInput = {};
 		let startDate = current.startDate;
 		let endDate = current.endDate;
 		let pricePerDay = current.pricePerDay;
+		let driverDailySupplement = current.driverDailySupplement;
+		let deliveryFee = current.deliveryFee;
 		let currency = normalizeCurrency(current.currency);
 		let recompute = false;
 
@@ -591,21 +702,14 @@ export class RentalContractsService {
 			endDate = requireDate(input.endDate);
 			recompute = true;
 		}
-		if (input.pickupTime !== undefined) {
-			data.pickupTime = input.pickupTime;
-		}
-		if (input.returnTime !== undefined) {
-			data.returnTime = input.returnTime;
-		}
-		if (endDate <= startDate) {
-			throw new BadRequestException(
-				"La date de retour doit suivre la date de départ.",
-			);
-		}
+		if (input.pickupTime !== undefined) data.pickupTime = input.pickupTime;
+		if (input.returnTime !== undefined) data.returnTime = input.returnTime;
+		this.assertDuration(startDate, endDate);
 
-		if (input.startDate !== undefined || input.endDate !== undefined) {
+		const moved = input.startDate !== undefined || input.endDate !== undefined;
+
+		if (moved) {
 			await assertCanBook(this.db, this.renters(current), endDate);
-			await this.assertAvailable(current.vehicleId, startDate, endDate, id);
 			await this.vehicleTerms(current.vehicleId, startDate);
 			data.startDate = startDate;
 			data.endDate = endDate;
@@ -619,6 +723,41 @@ export class RentalContractsService {
 		if (input.currency !== undefined) {
 			currency = normalizeCurrency(input.currency);
 			data.currency = currency;
+			recompute = true;
+		}
+		if (
+			input.pickupPlace !== undefined ||
+			input.returnPlace !== undefined ||
+			input.flightNumber !== undefined ||
+			input.deliveryAddress !== undefined
+		) {
+			const handover = await this.handover(
+				{
+					pickupPlace: input.pickupPlace ?? current.pickupPlace,
+					returnPlace: input.returnPlace ?? current.returnPlace,
+					flightNumber:
+						input.flightNumber === undefined
+							? current.flightNumber
+							: input.flightNumber,
+					deliveryAddress:
+						input.deliveryAddress === undefined
+							? current.deliveryAddress
+							: input.deliveryAddress,
+				},
+				currency,
+			);
+			Object.assign(data, handover);
+			deliveryFee = handover.deliveryFee;
+			recompute = true;
+		}
+		if (input.withDriver !== undefined) {
+			const terms = await this.vehicleTerms(current.vehicleId, startDate);
+			driverDailySupplement =
+				input.withDriver && terms?.category?.currency === currency
+					? terms.category.driverDailySupplement
+					: new PrismaNamespace.Decimal(0);
+			data.withDriver = input.withDriver;
+			data.driverDailySupplement = driverDailySupplement;
 			recompute = true;
 		}
 		if (input.mileageIncludedPerDay !== undefined) {
@@ -654,7 +793,14 @@ export class RentalContractsService {
 		);
 
 		if (recompute) {
-			const totalAmount = pricePerDay.times(daysBetween(startDate, endDate));
+			const zero = new PrismaNamespace.Decimal(0);
+			const totalAmount = pricePerDay
+				.plus(driverDailySupplement)
+				.times(daysBetween(startDate, endDate))
+				.plus(deliveryFee)
+				.plus(current.extraMileageAmount ?? zero)
+				.plus(current.lateFee)
+				.plus(current.damageAmount ?? zero);
 			data.totalAmount = totalAmount;
 			Object.assign(
 				data,
@@ -662,8 +808,24 @@ export class RentalContractsService {
 			);
 		}
 
+		const extended =
+			current.status !== RentalContractStatus.DRAFT &&
+			current.status !== RentalContractStatus.RESERVED &&
+			endDate.getTime() !== current.endDate.getTime();
+
 		try {
 			return await this.db.$transaction(async (tx) => {
+				if (moved) {
+					await this.lockVehicle(tx, current.vehicleId);
+					await this.assertAvailable(
+						tx,
+						current.vehicleId,
+						startDate,
+						endDate,
+						id,
+					);
+				}
+
 				if (input.fields) {
 					await this.fields.applyValues(
 						tx,
@@ -671,6 +833,19 @@ export class RentalContractsService {
 						id,
 						input.fields,
 					);
+				}
+
+				if (extended) {
+					await this.record(tx, {
+						rentalContractId: id,
+						contactId: current.contactId,
+						createdById: actingUserId ?? current.ownerId,
+						subject: "Prolongation",
+						meta: {
+							previousEndDate: current.endDate.toISOString(),
+							endDate: endDate.toISOString(),
+						},
+					});
 				}
 
 				return await tx.rentalContract.update({
@@ -715,216 +890,160 @@ export class RentalContractsService {
 	}
 
 	async setStatus(input: SetRentalContractStatusInput, actingUserId: string) {
-		const contract = await this.db.rentalContract.findUnique({
-			where: { id: input.id },
-			select: {
-				id: true,
-				status: true,
-				vehicleId: true,
-				contactId: true,
-				startDate: true,
-				endDate: true,
-				pickupTime: true,
-				cancellationCode: true,
-				drivers: { select: { contactId: true } },
-			},
-		});
-
-		if (!contract) {
-			throw new NotFoundException(
-				`Aucun contrat avec l’identifiant ${input.id}.`,
-			);
-		}
+		const contract = await this.transitionRow(input.id);
 
 		if (contract.status === input.status) {
 			return { id: contract.id, status: contract.status, changed: false };
 		}
 
-		assertMayChangeClosed(contract.status);
+		if (!canTransition(contract.status, input.status)) {
+			refused(contract.status, input.status);
+		}
 
-		const cancelledReason = input.cancelledReason?.trim();
-		if (input.status === RentalContractStatus.CANCELLED && !cancelledReason) {
-			throw new BadRequestException(
-				"Indiquez le motif de l’annulation : il sert en cas de litige sur la caution.",
+		if (input.status === RentalContractStatus.ACTIVE) {
+			await this.depart(contract, {}, actingUserId);
+			return { id: contract.id, status: input.status, changed: true };
+		}
+
+		if (input.status === RentalContractStatus.LATE) {
+			throw new BusinessRuleError(
+				"TRANSITION_INTERDITE",
+				"Le passage en retard est fait automatiquement.",
+			);
+		}
+
+		if (
+			input.status === RentalContractStatus.RETURN_CHECK ||
+			input.status === RentalContractStatus.DISPUTE
+		) {
+			throw new BusinessRuleError(
+				"RETOUR_INVALIDE",
+				"Enregistrez le retour du véhicule.",
+			);
+		}
+
+		if (contract.status === RentalContractStatus.DISPUTE) {
+			throw new BusinessRuleError(
+				"LITIGE_OUVERT",
+				"Le gérant doit clôturer le litige avec le montant final.",
 			);
 		}
 
 		const cancelling = input.status === RentalContractStatus.CANCELLED;
+		const cancelledReason = input.cancelledReason?.trim();
 		const cancellationCode = cancelling
 			? (input.cancellationCode ?? CancellationCode.OTHER)
 			: null;
 
-		if (cancellationCode === CancellationCode.NO_SHOW) {
-			if (
-				contract.status !== RentalContractStatus.DRAFT &&
-				contract.status !== RentalContractStatus.RESERVED
-			) {
-				throw new BadRequestException(
-					"Une absence ne s’enregistre que sur une réservation qui n’est pas partie.",
+		if (cancelling) {
+			if (!cancelledReason) {
+				throw new BusinessRuleError(
+					"ANNULATION_REFUSEE",
+					"Indiquez le motif de l’annulation : il sert en cas de litige sur la caution.",
 				);
 			}
-			if (new Date() < noShowFrom(contract.startDate, contract.pickupTime)) {
-				throw new BadRequestException(
+			if (
+				cancellationCode === CancellationCode.NO_SHOW &&
+				new Date() < noShowFrom(contract.startDate, contract.pickupTime)
+			) {
+				throw new BusinessRuleError(
+					"ANNULATION_REFUSEE",
 					"Une absence s’enregistre à partir de 2 h après l’heure de départ prévue.",
 				);
 			}
 		}
 
-		if (
-			NOT_YET_DEPARTED.includes(contract.status) &&
-			DEPARTED.includes(input.status)
-		) {
-			await assertCanDepart(this.db, this.renters(contract), contract.endDate);
-		} else if (input.status === RentalContractStatus.RESERVED) {
+		if (input.status === RentalContractStatus.RESERVED) {
 			await assertCanBook(this.db, this.renters(contract), contract.endDate);
-		}
-
-		if (
-			(input.status === RentalContractStatus.RESERVED ||
-				input.status === RentalContractStatus.ACTIVE) &&
-			!ACTIVE_OR_PENDING.includes(contract.status)
-		) {
-			await this.assertAvailable(
-				contract.vehicleId,
-				contract.startDate,
-				contract.endDate,
-				contract.id,
-			);
 		}
 
 		const now = new Date();
 
-		const updated = await this.db.$transaction(async (tx) => {
-			const row = await tx.rentalContract.update({
-				where: { id: input.id },
+		await this.db.$transaction(async (tx) => {
+			if (input.status === RentalContractStatus.RESERVED) {
+				await this.lockVehicle(tx, contract.vehicleId);
+				await this.assertAvailable(
+					tx,
+					contract.vehicleId,
+					contract.startDate,
+					contract.endDate,
+					contract.id,
+				);
+			}
+
+			await this.move(tx, contract, input.status, actingUserId, {
 				data: {
-					status: input.status,
-					cancelledAt:
-						input.status === RentalContractStatus.CANCELLED ? now : null,
-					cancelledReason:
-						input.status === RentalContractStatus.CANCELLED
-							? (cancelledReason ?? null)
-							: null,
+					cancelledAt: cancelling ? now : null,
+					cancelledReason: cancelling ? cancelledReason : null,
 					cancellationCode,
 				},
-				select: { id: true, status: true },
+				body: cancelledReason,
 			});
 
-			await this.countNoShow(
-				tx,
-				contract.contactId,
-				contract.cancellationCode,
-				cancellationCode,
-			);
-
-			await tx.activity.create({
-				data: {
-					type: ActivityType.STAGE_CHANGE,
-					subject: "Status changed",
-					body: cancelledReason ?? null,
-					occurredAt: now,
-					rentalContractId: row.id,
-					contactId: contract.contactId,
-					createdById: actingUserId,
-					meta: { from: contract.status, to: input.status },
-				},
-			});
-
-			await this.syncVehicleStatus(tx, contract.vehicleId, input.status);
-
-			return row;
+			if (cancellationCode === CancellationCode.NO_SHOW) {
+				await this.countNoShow(tx, contract.contactId, null, cancellationCode);
+			}
 		});
 
 		await this.stamp.touch({ rentalContractId: contract.id }, now);
 
-		this.logger.log({
-			message: "Rental contract status changed",
-			rentalContractId: contract.id,
-			from: contract.status,
-			to: input.status,
-		});
-
-		return { ...updated, changed: true };
+		return { id: contract.id, status: input.status, changed: true };
 	}
 
-	async recordPickup(input: RecordPickupInput) {
-		const contract = await this.db.rentalContract.findUnique({
+	async recordPickup(input: RecordPickupInput, actingUserId?: string) {
+		const contract = await this.transitionRow(input.id);
+		const details = {
+			mileageAtPickup: input.mileageAtPickup,
+			fuelLevelAtPickup: input.fuelLevelAtPickup,
+			actualPickupAt: input.actualPickupAt,
+		};
+
+		if (contract.status !== RentalContractStatus.ACTIVE) {
+			await this.depart(contract, details, actingUserId ?? contract.ownerId);
+			return { id: contract.id, status: RentalContractStatus.ACTIVE };
+		}
+
+		await this.db.rentalContract.update({
 			where: { id: input.id },
-			select: {
-				id: true,
-				vehicleId: true,
-				status: true,
-				endDate: true,
-				contactId: true,
-				drivers: { select: { contactId: true } },
+			data: {
+				mileageAtPickup: input.mileageAtPickup,
+				fuelLevelAtPickup: input.fuelLevelAtPickup,
+				actualPickupAt: parseDate(input.actualPickupAt ?? null) ?? undefined,
 			},
 		});
 
-		if (!contract) {
-			throw new NotFoundException(
-				`Aucun contrat avec l’identifiant ${input.id}.`,
-			);
-		}
-
-		assertMayChangeClosed(contract.status);
-
-		if (contract.status === RentalContractStatus.CANCELLED) {
-			throw new BadRequestException(
-				"Ce contrat est annulé : le départ ne peut pas être enregistré.",
-			);
-		}
-
-		if (NOT_YET_DEPARTED.includes(contract.status)) {
-			await assertCanDepart(this.db, this.renters(contract), contract.endDate);
-		}
-
-		const actualPickupAt =
-			parseDate(input.actualPickupAt ?? null) ?? new Date();
-
-		const updated = await this.db.$transaction(async (tx) => {
-			const row = await tx.rentalContract.update({
-				where: { id: input.id },
-				data: {
-					mileageAtPickup: input.mileageAtPickup,
-					fuelLevelAtPickup: input.fuelLevelAtPickup,
-					actualPickupAt,
-					status: RentalContractStatus.ACTIVE,
-				},
-				select: { id: true, status: true },
-			});
-
-			await this.syncVehicleStatus(
-				tx,
-				contract.vehicleId,
-				RentalContractStatus.ACTIVE,
-			);
-
-			return row;
-		});
-
-		await this.stamp.touch({ rentalContractId: contract.id }, actualPickupAt);
-
-		this.logger.log({
-			message: "Rental contract pickup recorded",
-			rentalContractId: contract.id,
-		});
-
-		return updated;
+		return { id: contract.id, status: contract.status };
 	}
 
-	async recordReturn(input: RecordReturnInput) {
+	async assertMayDepart(id: string): Promise<void> {
+		const contract = await this.transitionRow(id);
+		if (contract.status === RentalContractStatus.ACTIVE) return;
+
+		await this.assertDeparture(contract, new Date());
+	}
+
+	async assertMayReturn(id: string, mileageAtReturn: number): Promise<void> {
+		const contract = await this.db.rentalContract.findUnique({
+			where: { id },
+			select: { status: true, mileageAtPickup: true },
+		});
+
+		if (!contract) {
+			throw new NotFoundException(`Aucun contrat avec l’identifiant ${id}.`);
+		}
+
+		this.assertReturn(contract, mileageAtReturn);
+	}
+
+	async recordReturn(input: RecordReturnInput, actingUserId?: string) {
 		const contract = await this.db.rentalContract.findUnique({
 			where: { id: input.id },
 			select: {
-				id: true,
-				status: true,
-				vehicleId: true,
-				startDate: true,
-				endDate: true,
-				contactId: true,
-				drivers: { select: { contactId: true } },
+				...TRANSITION_SELECT,
 				pricePerDay: true,
 				currency: true,
+				deliveryFee: true,
+				driverDailySupplement: true,
 				mileageIncludedPerDay: true,
 				extraMileageFeePerKm: true,
 				mileageAtPickup: true,
@@ -941,55 +1060,66 @@ export class RentalContractsService {
 			);
 		}
 
-		assertMayChangeClosed(contract.status);
+		this.assertReturn(contract, input.mileageAtReturn);
 
-		if (NOT_YET_DEPARTED.includes(contract.status)) {
-			await assertCanDepart(this.db, this.renters(contract), contract.endDate);
-		}
-
+		const actorId = actingUserId ?? contract.ownerId;
 		const actualReturnAt =
 			parseDate(input.actualReturnAt ?? null) ?? new Date();
-		if (
-			contract.mileageAtPickup !== null &&
-			input.mileageAtReturn < contract.mileageAtPickup
-		) {
-			throw new BadRequestException(
-				"Le kilométrage au retour ne peut pas être inférieur à celui du départ.",
-			);
-		}
-
+		const days = daysBetween(contract.startDate, contract.endDate);
 		const extraAmount = extraMileageAmount(
 			contract.mileageAtPickup === null
 				? 0
 				: input.mileageAtReturn - contract.mileageAtPickup,
 			contract.mileageIncludedPerDay,
-			daysBetween(contract.startDate, contract.endDate),
+			days,
 			contract.mileageRules,
 			contract.extraMileageFeePerKm,
 		);
-		const rentalAmount = contract.pricePerDay.times(
-			daysBetween(contract.startDate, contract.endDate),
+		const overdueDays = lateDays(
+			rentalInstant(contract.endDate, contract.returnTime, "end"),
+			actualReturnAt,
 		);
-		const totalAmount = rentalAmount.plus(extraAmount);
+		const lateFee = contract.pricePerDay.times(overdueDays);
+		const totalAmount = contract.pricePerDay
+			.plus(contract.driverDailySupplement)
+			.times(days)
+			.plus(contract.deliveryFee)
+			.plus(extraAmount)
+			.plus(lateFee);
 		const fx = await this.conversion.convertFields(
 			totalAmount,
 			contract.currency,
 		);
 
-		const updated = await this.db.$transaction(async (tx) => {
-			const row = await tx.rentalContract.update({
-				where: { id: input.id },
-				data: {
-					mileageAtReturn: input.mileageAtReturn,
-					fuelLevelAtReturn: input.fuelLevelAtReturn,
-					actualReturnAt,
-					status: RentalContractStatus.COMPLETED,
-					extraMileageAmount: extraAmount,
-					totalAmount,
-					...fx,
+		const damage = input.damage ?? null;
+		const estimate = damage
+			? (decimalFromCents(damage.estimateCents) ??
+				new PrismaNamespace.Decimal(0))
+			: null;
+		assertWholeAmounts(contract.currency, damage?.estimateCents);
+		const outcome = damage
+			? RentalContractStatus.DISPUTE
+			: RentalContractStatus.COMPLETED;
+
+		await this.db.$transaction(async (tx) => {
+			await this.move(
+				tx,
+				contract,
+				RentalContractStatus.RETURN_CHECK,
+				actorId,
+				{
+					data: {
+						mileageAtReturn: input.mileageAtReturn,
+						fuelLevelAtReturn: input.fuelLevelAtReturn,
+						actualReturnAt,
+						extraMileageAmount: extraAmount,
+						lateDays: overdueDays,
+						lateFee,
+						totalAmount,
+						...fx,
+					},
 				},
-				select: { id: true, status: true },
-			});
+			);
 
 			await tx.vehicle.update({
 				where: { id: contract.vehicleId },
@@ -1011,29 +1141,137 @@ export class RentalContractsService {
 				},
 			});
 
-			await this.syncVehicleStatus(
-				tx,
-				contract.vehicleId,
-				RentalContractStatus.COMPLETED,
-			);
+			if (damage && estimate) {
+				await tx.maintenanceRecord.create({
+					data: {
+						vehicleId: contract.vehicleId,
+						type: MaintenanceType.ACCIDENT,
+						description: damage.description,
+						cost: estimate,
+						currency: contract.currency,
+						blocksAvailability: true,
+						odometerAtService: input.mileageAtReturn,
+					},
+				});
+			}
 
-			return row;
+			await this.move(
+				tx,
+				{ ...contract, status: RentalContractStatus.RETURN_CHECK },
+				outcome,
+				actorId,
+				{
+					data: estimate
+						? {
+								depositRetainedAmount: PrismaNamespace.Decimal.min(
+									estimate,
+									contract.depositAmount,
+								),
+							}
+						: {},
+					body: damage?.description,
+				},
+			);
 		});
 
 		await this.stamp.touch({ rentalContractId: contract.id }, actualReturnAt);
 
-		this.logger.log({
-			message: "Rental contract return recorded",
-			rentalContractId: contract.id,
+		return { id: contract.id, status: outcome };
+	}
+
+	async closeDispute(input: CloseDisputeInput, actingUserId: string) {
+		assertAllowed("contract.closeDispute");
+
+		const contract = await this.db.rentalContract.findUnique({
+			where: { id: input.id },
+			select: { ...TRANSITION_SELECT, totalAmount: true, currency: true },
 		});
 
-		return updated;
+		if (!contract) {
+			throw new NotFoundException(
+				`Aucun contrat avec l’identifiant ${input.id}.`,
+			);
+		}
+
+		if (contract.status !== RentalContractStatus.DISPUTE) {
+			refused(contract.status, RentalContractStatus.COMPLETED);
+		}
+
+		assertWholeAmounts(contract.currency, input.finalAmountCents);
+		const damageAmount =
+			decimalFromCents(input.finalAmountCents) ??
+			new PrismaNamespace.Decimal(0);
+		const retained = PrismaNamespace.Decimal.min(
+			damageAmount,
+			contract.depositAmount,
+		);
+		const returned = contract.depositAmount.minus(retained);
+		const totalAmount = contract.totalAmount.plus(damageAmount);
+		const fx = await this.conversion.convertFields(
+			totalAmount,
+			contract.currency,
+		);
+		const depositStatus = retained.isZero()
+			? DepositStatus.RETURNED
+			: returned.isZero()
+				? DepositStatus.FORFEITED
+				: DepositStatus.PARTIALLY_RETURNED;
+
+		await this.db.$transaction(async (tx) => {
+			await this.move(
+				tx,
+				contract,
+				RentalContractStatus.COMPLETED,
+				actingUserId,
+				{
+					data: {
+						damageAmount,
+						depositRetainedAmount: retained,
+						depositReturnedAmount: returned,
+						depositReturnedAt: new Date(),
+						depositStatus,
+						totalAmount,
+						...fx,
+					},
+				},
+			);
+		});
+
+		return { id: contract.id, status: RentalContractStatus.COMPLETED };
+	}
+
+	async waiveDeposit(input: WaiveDepositInput, actingUserId: string) {
+		assertAllowed("contract.waiveDeposit");
+
+		const contract = await this.transitionRow(input.id);
+
+		if (!canTransition(contract.status, RentalContractStatus.CANCELLED)) {
+			refused(contract.status, RentalContractStatus.ACTIVE);
+		}
+
+		await this.db.$transaction(async (tx) => {
+			await tx.rentalContract.update({
+				where: { id: input.id },
+				data: { depositWaivedReason: input.reason },
+			});
+			await this.record(tx, {
+				rentalContractId: contract.id,
+				contactId: contract.contactId,
+				createdById: actingUserId,
+				subject: "Départ sans caution autorisé",
+				body: input.reason,
+				meta: {},
+			});
+		});
+
+		return { id: contract.id };
 	}
 
 	async setDepositStatus(input: SetDepositStatusInput) {
 		const contract = await this.db.rentalContract.findUnique({
 			where: { id: input.id },
 			select: {
+				status: true,
 				depositStatus: true,
 				depositAmount: true,
 				totalAmount: true,
@@ -1044,6 +1282,13 @@ export class RentalContractsService {
 		if (!contract) {
 			throw new NotFoundException(
 				`Aucun contrat avec l’identifiant ${input.id}.`,
+			);
+		}
+
+		if (contract.status === RentalContractStatus.DISPUTE) {
+			throw new BusinessRuleError(
+				"LITIGE_OUVERT",
+				"La caution se règle à la clôture du litige.",
 			);
 		}
 
@@ -1225,6 +1470,341 @@ export class RentalContractsService {
 		return runBulk(ids, (id) => this.delete(id));
 	}
 
+	private isLate(
+		status: RentalContractStatus,
+		endDate: Date,
+		returnTime: string | null,
+		now: Date,
+	): boolean {
+		if (status === RentalContractStatus.LATE) return true;
+		if (status !== RentalContractStatus.ACTIVE) return false;
+
+		const due = rentalInstant(endDate, returnTime, "end").getTime();
+
+		return now.getTime() - due > LATE_TOLERANCE_MS;
+	}
+
+	private assertDuration(startDate: Date, endDate: Date): void {
+		if (endDate <= startDate) {
+			throw new BusinessRuleError(
+				"DUREE_INVALIDE",
+				"La date de retour doit suivre la date de départ.",
+			);
+		}
+	}
+
+	private assertEditable(
+		status: RentalContractStatus,
+		input: RentalContractUpdateInput,
+	): void {
+		if (
+			status === RentalContractStatus.DRAFT ||
+			status === RentalContractStatus.RESERVED
+		) {
+			return;
+		}
+
+		const locked = [
+			input.startDate,
+			input.pickupTime,
+			input.pickupPlace,
+			input.returnPlace,
+			input.flightNumber,
+			input.deliveryAddress,
+			input.withDriver,
+		];
+		const onRoad =
+			status === RentalContractStatus.ACTIVE ||
+			status === RentalContractStatus.LATE;
+		const closed =
+			status === RentalContractStatus.COMPLETED ||
+			status === RentalContractStatus.CANCELLED;
+
+		if (!onRoad) locked.push(input.endDate, input.returnTime);
+		if (closed) {
+			locked.push(input.currency);
+			if (
+				input.pricePerDayCents !== undefined ||
+				input.mileagePricingRules !== undefined ||
+				input.mileageIncludedPerDay !== undefined ||
+				input.extraMileageFeePerKmCents !== undefined
+			) {
+				locked.push("tariff");
+			}
+		}
+
+		if (locked.some((value) => value !== undefined)) {
+			throw new BusinessRuleError(
+				"TRANSITION_INTERDITE",
+				`Un contrat « ${STATUS_LABEL[status]} » ne peut plus être modifié.`,
+			);
+		}
+	}
+
+	private async handover(
+		input: {
+			pickupPlace?: HandoverPlace;
+			returnPlace?: HandoverPlace;
+			flightNumber?: string | null;
+			deliveryAddress?: string | null;
+		},
+		currency: string,
+	) {
+		const pickupPlace = input.pickupPlace ?? HandoverPlace.AGENCY;
+		const returnPlace = input.returnPlace ?? HandoverPlace.AGENCY;
+		const places = [pickupPlace, returnPlace];
+		const airport = places.includes(HandoverPlace.AIRPORT);
+		const address = places.includes(HandoverPlace.ADDRESS);
+		const flightNumber = input.flightNumber?.trim() || null;
+		const deliveryAddress = input.deliveryAddress?.trim() || null;
+
+		if (airport && !flightNumber) {
+			throw new BusinessRuleError(
+				"VOL_MANQUANT",
+				"Indiquez le numéro de vol pour une remise à l’aéroport.",
+			);
+		}
+
+		if (address && !deliveryAddress) {
+			throw new BadRequestException("Indiquez l’adresse de livraison.");
+		}
+
+		let deliveryFee = new PrismaNamespace.Decimal(0);
+
+		if (airport || address) {
+			const agency = await this.db.organization.findUnique({
+				where: { id: requireTenant() },
+				select: { airportDeliveryFee: true, addressDeliveryFee: true },
+			});
+
+			if (agency && airport) {
+				deliveryFee = deliveryFee.plus(agency.airportDeliveryFee);
+			}
+			if (agency && address) {
+				deliveryFee = deliveryFee.plus(agency.addressDeliveryFee);
+			}
+		}
+
+		if (!deliveryFee.isZero() && currency !== "XOF") {
+			throw new BadRequestException(
+				"Les frais de livraison sont en francs CFA : le contrat doit l’être aussi.",
+			);
+		}
+
+		return {
+			pickupPlace,
+			returnPlace,
+			flightNumber,
+			deliveryAddress,
+			deliveryFee,
+		};
+	}
+
+	private async transitionRow(id: string): Promise<TransitionRow> {
+		const contract = await this.db.rentalContract.findUnique({
+			where: { id },
+			select: TRANSITION_SELECT,
+		});
+
+		if (!contract) {
+			throw new NotFoundException(`Aucun contrat avec l’identifiant ${id}.`);
+		}
+
+		return contract;
+	}
+
+	private async record(
+		tx: Prisma.TransactionClient,
+		entry: {
+			rentalContractId: string;
+			contactId: string;
+			createdById: string;
+			subject: string;
+			body?: string | null;
+			meta: Prisma.InputJsonObject;
+		},
+	): Promise<void> {
+		await tx.activity.create({
+			data: {
+				type: ActivityType.STAGE_CHANGE,
+				occurredAt: new Date(),
+				...entry,
+				body: entry.body ?? null,
+			},
+		});
+	}
+
+	private async move(
+		tx: Prisma.TransactionClient,
+		contract: Pick<TransitionRow, "id" | "status" | "vehicleId" | "contactId">,
+		to: RentalContractStatus,
+		actorId: string,
+		change: {
+			data?: Prisma.RentalContractUpdateInput;
+			body?: string | null;
+		} = {},
+	): Promise<void> {
+		if (!canTransition(contract.status, to)) refused(contract.status, to);
+
+		const { count } = await tx.rentalContract.updateMany({
+			where: { id: contract.id, status: contract.status },
+			data: { status: to },
+		});
+		if (count !== 1) refused(contract.status, to);
+
+		await tx.rentalContract.update({
+			where: { id: contract.id },
+			data: change.data ?? {},
+		});
+		await this.record(tx, {
+			rentalContractId: contract.id,
+			contactId: contract.contactId,
+			createdById: actorId,
+			subject: `Statut : ${STATUS_LABEL[to]}`,
+			body: change.body,
+			meta: { from: contract.status, to },
+		});
+		await this.refreshVehicleStatus(tx, contract.vehicleId, to);
+	}
+
+	private async assertDeparture(
+		contract: TransitionRow,
+		at: Date,
+	): Promise<void> {
+		if (!canTransition(contract.status, RentalContractStatus.ACTIVE)) {
+			refused(contract.status, RentalContractStatus.ACTIVE);
+		}
+
+		const opens = rentalInstant(
+			contract.startDate,
+			contract.pickupTime,
+			"start",
+		).getTime();
+		const closes = rentalInstant(
+			contract.endDate,
+			contract.returnTime,
+			"end",
+		).getTime();
+
+		if (at.getTime() < opens - DEPARTURE_EARLY_MS || at.getTime() > closes) {
+			throw new BusinessRuleError(
+				"DEPART_REFUSE",
+				"Le départ se fait au plus tôt 24 h avant le début et avant la fin de la réservation.",
+			);
+		}
+
+		const vehicle = await this.db.vehicle.findUnique({
+			where: { id: contract.vehicleId },
+			select: {
+				status: true,
+				category: { select: { depositAmount: true, currency: true } },
+			},
+		});
+
+		if (
+			!vehicle ||
+			vehicle.status === VehicleStatus.RENTED ||
+			vehicle.status === VehicleStatus.MAINTENANCE ||
+			vehicle.status === VehicleStatus.OUT_OF_SERVICE ||
+			vehicle.status === VehicleStatus.STOLEN
+		) {
+			throw new BusinessRuleError(
+				"DEPART_REFUSE",
+				"Ce véhicule n’est pas disponible pour le départ.",
+			);
+		}
+
+		await assertCanDepart(this.db, this.renters(contract), contract.endDate);
+
+		const category =
+			vehicle.category?.currency === contract.depositCurrency
+				? vehicle.category.depositAmount
+				: new PrismaNamespace.Decimal(0);
+		const required = PrismaNamespace.Decimal.max(
+			contract.depositAmount,
+			category,
+		);
+
+		if (required.isZero() || contract.depositWaivedReason) return;
+
+		const paid = await this.db.payment.aggregate({
+			where: {
+				rentalContractId: contract.id,
+				type: PaymentType.DEPOSIT,
+				status: PaymentStatus.COMPLETED,
+				currency: contract.depositCurrency,
+			},
+			_sum: { amount: true },
+		});
+
+		if (
+			(paid._sum.amount ?? new PrismaNamespace.Decimal(0)).lessThan(required)
+		) {
+			throw new BusinessRuleError(
+				"CAUTION_MANQUANTE",
+				"Enregistrez le paiement de la caution avant le départ.",
+			);
+		}
+	}
+
+	private async depart(
+		contract: TransitionRow,
+		details: {
+			mileageAtPickup?: number;
+			fuelLevelAtPickup?: FuelLevel;
+			actualPickupAt?: string | null;
+		},
+		actorId: string,
+	): Promise<void> {
+		const actualPickupAt =
+			parseDate(details.actualPickupAt ?? null) ?? new Date();
+
+		await this.assertDeparture(contract, actualPickupAt);
+
+		const vehicle = await this.db.vehicle.findUnique({
+			where: { id: contract.vehicleId },
+			select: { mileage: true },
+		});
+
+		await this.db.$transaction(async (tx) => {
+			await this.lockVehicle(tx, contract.vehicleId);
+			await this.move(tx, contract, RentalContractStatus.ACTIVE, actorId, {
+				data: {
+					actualPickupAt,
+					mileageAtPickup: details.mileageAtPickup ?? vehicle?.mileage ?? null,
+					fuelLevelAtPickup: details.fuelLevelAtPickup,
+				},
+			});
+		});
+
+		await this.stamp.touch({ rentalContractId: contract.id }, actualPickupAt);
+	}
+
+	private assertReturn(
+		contract: {
+			status: RentalContractStatus;
+			mileageAtPickup: number | null;
+		},
+		mileageAtReturn: number,
+	): void {
+		if (!canTransition(contract.status, RentalContractStatus.RETURN_CHECK)) {
+			throw new BusinessRuleError(
+				"RETOUR_INVALIDE",
+				"Seul un véhicule parti peut être rendu.",
+			);
+		}
+
+		if (
+			contract.mileageAtPickup !== null &&
+			mileageAtReturn < contract.mileageAtPickup
+		) {
+			throw new BusinessRuleError(
+				"RETOUR_INVALIDE",
+				"Le kilométrage au retour ne peut pas être inférieur à celui du départ.",
+			);
+		}
+	}
+
 	private renters(contract: {
 		contactId: string;
 		drivers: { contactId: string }[];
@@ -1280,6 +1860,7 @@ export class RentalContractsService {
 						dailyRate: true,
 						currency: true,
 						mileageIncludedPerDay: true,
+						driverDailySupplement: true,
 					},
 				},
 			},
@@ -1317,28 +1898,25 @@ export class RentalContractsService {
 		return { pricePerDay: price.dailyRate, currency: price.currency };
 	}
 
+	private async lockVehicle(
+		tx: Prisma.TransactionClient,
+		vehicleId: string,
+	): Promise<void> {
+		await tx.$queryRaw`SELECT id FROM "vehicle" WHERE id = ${vehicleId} FOR UPDATE`;
+	}
+
 	private async assertAvailable(
+		tx: Prisma.TransactionClient,
 		vehicleId: string,
 		startDate: Date,
 		endDate: Date,
 		excludeContractId?: string,
 	): Promise<void> {
-		const [vehicle, conflict] = await Promise.all([
-			this.db.vehicle.findUnique({
-				where: { id: vehicleId },
-				select: { status: true },
-			}),
-			this.db.rentalContract.findFirst({
-				where: {
-					vehicleId,
-					id: excludeContractId ? { not: excludeContractId } : undefined,
-					status: { in: ACTIVE_OR_PENDING },
-					startDate: { lt: endDate },
-					endDate: { gt: startDate },
-				},
-				select: { startDate: true, endDate: true },
-			}),
-		]);
+		const today = new Date(new Date().toISOString().slice(0, 10));
+		const vehicle = await tx.vehicle.findUnique({
+			where: { id: vehicleId },
+			select: { status: true },
+		});
 
 		if (!vehicle) {
 			throw new NotFoundException("Véhicule introuvable.");
@@ -1349,64 +1927,95 @@ export class RentalContractsService {
 			vehicle.status === VehicleStatus.OUT_OF_SERVICE ||
 			vehicle.status === VehicleStatus.STOLEN
 		) {
-			throw new ConflictException(
+			throw new BusinessRuleError(
+				"VEHICULE_INDISPONIBLE",
 				"Ce véhicule n’est pas disponible à la location.",
 			);
 		}
 
+		const conflict = await tx.rentalContract.findFirst({
+			where: {
+				vehicleId,
+				id: excludeContractId ? { not: excludeContractId } : undefined,
+				startDate: { lt: endDate },
+				OR: [
+					{
+						status: { in: [...BOOKING_RENTAL_STATUSES] },
+						endDate: { gt: startDate },
+					},
+					{ status: RentalContractStatus.LATE },
+					{ status: RentalContractStatus.ACTIVE, endDate: { lt: today } },
+				],
+			},
+			select: { startDate: true, endDate: true },
+		});
+
 		if (conflict) {
-			throw new ConflictException(
+			throw new BusinessRuleError(
+				"VEHICULE_INDISPONIBLE",
 				`Ce véhicule est déjà réservé du ${conflict.startDate.toISOString().slice(0, 10)} au ${conflict.endDate.toISOString().slice(0, 10)}.`,
 			);
 		}
 	}
 
-	private async syncVehicleStatus(
+	private async refreshVehicleStatus(
 		tx: Prisma.TransactionClient,
 		vehicleId: string,
-		status: RentalContractStatus,
+		reached: RentalContractStatus,
 	): Promise<void> {
-		if (status === RentalContractStatus.RESERVED) {
-			await tx.vehicle.update({
-				where: { id: vehicleId },
-				data: { status: VehicleStatus.RESERVED },
-			});
-			return;
-		}
-
-		if (status === RentalContractStatus.ACTIVE) {
-			await tx.vehicle.update({
-				where: { id: vehicleId },
-				data: { status: VehicleStatus.RENTED },
-			});
-			return;
-		}
+		const vehicle = await tx.vehicle.findUnique({
+			where: { id: vehicleId },
+			select: { status: true },
+		});
 
 		if (
-			status === RentalContractStatus.COMPLETED ||
-			status === RentalContractStatus.CANCELLED
+			!vehicle ||
+			vehicle.status === VehicleStatus.OUT_OF_SERVICE ||
+			vehicle.status === VehicleStatus.STOLEN
 		) {
-			const [openIncident, blockingMaintenance] = await Promise.all([
-				tx.incident.findFirst({
-					where: { vehicleId, resolvedAt: null },
-					select: { id: true },
-				}),
-				tx.maintenanceRecord.findFirst({
-					where: { vehicleId, blocksAvailability: true, completedAt: null },
-					select: { id: true },
-				}),
-			]);
-
-			await tx.vehicle.update({
-				where: { id: vehicleId },
-				data: {
-					status:
-						openIncident || blockingMaintenance
-							? VehicleStatus.MAINTENANCE
-							: VehicleStatus.AVAILABLE,
-				},
-			});
+			return;
 		}
+
+		const booking =
+			reached === RentalContractStatus.DRAFT ||
+			reached === RentalContractStatus.RESERVED;
+
+		if (booking && vehicle.status !== VehicleStatus.AVAILABLE) return;
+		if (reached === RentalContractStatus.DRAFT) return;
+
+		const [onRoad, incident, maintenance, reserved] = await Promise.all([
+			tx.rentalContract.findFirst({
+				where: {
+					vehicleId,
+					status: {
+						in: [RentalContractStatus.ACTIVE, RentalContractStatus.LATE],
+					},
+				},
+				select: { id: true },
+			}),
+			tx.incident.findFirst({
+				where: { vehicleId, resolvedAt: null },
+				select: { id: true },
+			}),
+			tx.maintenanceRecord.findFirst({
+				where: { vehicleId, blocksAvailability: true, completedAt: null },
+				select: { id: true },
+			}),
+			tx.rentalContract.findFirst({
+				where: { vehicleId, status: RentalContractStatus.RESERVED },
+				select: { id: true },
+			}),
+		]);
+
+		const status = onRoad
+			? VehicleStatus.RENTED
+			: incident || maintenance
+				? VehicleStatus.MAINTENANCE
+				: reserved
+					? VehicleStatus.RESERVED
+					: VehicleStatus.AVAILABLE;
+
+		await tx.vehicle.update({ where: { id: vehicleId }, data: { status } });
 	}
 
 	private searchFilter(q: string): Prisma.RentalContractWhereInput {

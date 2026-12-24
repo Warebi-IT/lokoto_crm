@@ -3,7 +3,16 @@ import { UnprocessableEntityException } from "@nestjs/common";
 export type RuleCode =
 	| "CLIENT_NON_VERIFIE"
 	| "PERMIS_EXPIRE"
-	| "CLIENT_SUSPENDU";
+	| "CLIENT_SUSPENDU"
+	| "TRANSITION_INTERDITE"
+	| "VEHICULE_INDISPONIBLE"
+	| "DUREE_INVALIDE"
+	| "CAUTION_MANQUANTE"
+	| "DEPART_REFUSE"
+	| "RETOUR_INVALIDE"
+	| "ANNULATION_REFUSEE"
+	| "LITIGE_OUVERT"
+	| "VOL_MANQUANT";
 
 export class BusinessRuleError extends UnprocessableEntityException {
 	constructor(

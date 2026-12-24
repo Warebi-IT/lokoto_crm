@@ -33,7 +33,14 @@ const TEXT_FIELDS = [
 	{ key: "phone", label: t.marketplace.telephone, max: 20 },
 ] as const;
 
+const FEE_FIELDS = [
+	{ key: "airportDeliveryFee", label: t.bookings.fraisAeroport },
+	{ key: "addressDeliveryFee", label: t.bookings.fraisAdresse },
+] as const;
+
 type Draft = {
+	airportDeliveryFee: string;
+	addressDeliveryFee: string;
 	city: string;
 	district: string;
 	address: string;
@@ -68,6 +75,8 @@ export function AgencyProfileForm() {
 		address: workspace.data.address ?? "",
 		phone: workspace.data.phone ?? "",
 		marketplaceVisible: workspace.data.marketplaceVisible,
+		airportDeliveryFee: String(workspace.data.airportDeliveryFeeCents / 100),
+		addressDeliveryFee: String(workspace.data.addressDeliveryFeeCents / 100),
 	};
 	const disabled = !mayManage || save.isPending;
 
@@ -89,7 +98,12 @@ export function AgencyProfileForm() {
 					id={id}
 					onSubmit={(event) => {
 						event.preventDefault();
-						save.mutate(values);
+						const { airportDeliveryFee, addressDeliveryFee, ...rest } = values;
+						save.mutate({
+							...rest,
+							airportDeliveryFeeCents: Number(airportDeliveryFee || 0) * 100,
+							addressDeliveryFeeCents: Number(addressDeliveryFee || 0) * 100,
+						});
 					}}
 				>
 					<FieldGroup>
@@ -102,6 +116,25 @@ export function AgencyProfileForm() {
 									id={`${id}-${field.key}`}
 									value={values[field.key]}
 									maxLength={field.max}
+									disabled={disabled}
+									onChange={(event) =>
+										setDraft({ ...values, [field.key]: event.target.value })
+									}
+								/>
+							</Field>
+						))}
+						{FEE_FIELDS.map((field) => (
+							<Field key={field.key}>
+								<FieldLabel htmlFor={`${id}-${field.key}`}>
+									{field.label}
+								</FieldLabel>
+								<Input
+									id={`${id}-${field.key}`}
+									type="number"
+									inputMode="numeric"
+									min={0}
+									step={1}
+									value={values[field.key]}
 									disabled={disabled}
 									onChange={(event) =>
 										setDraft({ ...values, [field.key]: event.target.value })

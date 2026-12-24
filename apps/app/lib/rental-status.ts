@@ -1,4 +1,9 @@
 import { RentalContractStatus } from "@crm/db/enums";
+import {
+	isClosedRentalStatus,
+	OPEN_RENTAL_STATUSES,
+	RENTAL_TRANSITIONS,
+} from "@crm/db/rental-status";
 import type { StatusTone } from "@crm/ui/components/status-indicator";
 import { t } from "@/lib/i18n";
 
@@ -6,6 +11,9 @@ const ORDER = [
 	RentalContractStatus.DRAFT,
 	RentalContractStatus.RESERVED,
 	RentalContractStatus.ACTIVE,
+	RentalContractStatus.LATE,
+	RentalContractStatus.RETURN_CHECK,
+	RentalContractStatus.DISPUTE,
 	RentalContractStatus.COMPLETED,
 	RentalContractStatus.CANCELLED,
 ] as const;
@@ -14,22 +22,24 @@ const PRESENTATION: Record<
 	RentalContractStatus,
 	{ label: string; tone: StatusTone }
 > = {
-	DRAFT: { label: t.common.brouillon, tone: "neutral" },
-	RESERVED: { label: t.common.reserve, tone: "info" },
-	ACTIVE: { label: t.common.actif, tone: "warning" },
-	COMPLETED: { label: t.common.termine, tone: "success" },
-	CANCELLED: { label: t.common.annule, tone: "error" },
+	DRAFT: { label: t.bookings.statuts.DRAFT, tone: "neutral" },
+	RESERVED: { label: t.bookings.statuts.RESERVED, tone: "info" },
+	ACTIVE: { label: t.bookings.statuts.ACTIVE, tone: "warning" },
+	LATE: { label: t.bookings.statuts.LATE, tone: "error" },
+	RETURN_CHECK: { label: t.bookings.statuts.RETURN_CHECK, tone: "info" },
+	DISPUTE: { label: t.bookings.statuts.DISPUTE, tone: "error" },
+	COMPLETED: { label: t.bookings.statuts.COMPLETED, tone: "success" },
+	CANCELLED: { label: t.bookings.statuts.CANCELLED, tone: "error" },
 };
 
-export const OPEN_STATUSES = ORDER.slice(
-	0,
-	3,
-) as readonly RentalContractStatus[];
-
-export const CLOSED_STATUSES: readonly RentalContractStatus[] = [
-	RentalContractStatus.COMPLETED,
+const MANUAL: readonly RentalContractStatus[] = [
+	RentalContractStatus.RESERVED,
+	RentalContractStatus.ACTIVE,
 	RentalContractStatus.CANCELLED,
 ];
+
+export const OPEN_STATUSES =
+	OPEN_RENTAL_STATUSES as readonly RentalContractStatus[];
 
 export const RENTAL_STATUS_OPTIONS = ORDER.map((value) => ({
 	value,
@@ -37,7 +47,19 @@ export const RENTAL_STATUS_OPTIONS = ORDER.map((value) => ({
 }));
 
 export function isClosedStatus(status: RentalContractStatus): boolean {
-	return !OPEN_STATUSES.includes(status);
+	return isClosedRentalStatus(status);
+}
+
+export function manualTargets(
+	status: RentalContractStatus,
+): RentalContractStatus[] {
+	return ORDER.filter(
+		(next) =>
+			RENTAL_TRANSITIONS[status].includes(next) &&
+			(MANUAL.includes(next) ||
+				(status === RentalContractStatus.RETURN_CHECK &&
+					next === RentalContractStatus.COMPLETED)),
+	);
 }
 
 export function rentalStatusLabel(status: RentalContractStatus): string {

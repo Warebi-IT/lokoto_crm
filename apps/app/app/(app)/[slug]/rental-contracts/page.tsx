@@ -15,6 +15,7 @@ import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
 import { CreateRentalContractSheet } from "./create-rental-contract-sheet";
+import { PendingRequests } from "./pending-requests";
 import { rentalContractsSearchParams } from "./rental-contracts-search-params";
 import { RentalContractsTable } from "./rental-contracts-table";
 
@@ -42,6 +43,7 @@ export default function RentalContractsPage({
 			</PageShellHeader>
 
 			<PageShellContent className="min-h-0">
+				<PendingRequests />
 				<Suspense fallback={<PageShellLoading />}>
 					<RentalContracts searchParams={searchParams} />
 				</Suspense>

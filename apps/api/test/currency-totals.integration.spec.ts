@@ -610,6 +610,10 @@ describe("the dashboard only values what it can convert", () => {
 			amountCents: 10_000,
 			currency: "USD",
 		});
+		await db.rentalContract.update({
+			where: { id: wonId },
+			data: { status: "ACTIVE" },
+		});
 		await rentalContracts.recordReturn({
 			id: wonId,
 			mileageAtReturn: 100,

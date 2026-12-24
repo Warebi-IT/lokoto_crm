@@ -24,12 +24,14 @@ import {
 	SheetTrigger,
 } from "@crm/ui/components/sheet";
 import { Spinner } from "@crm/ui/components/spinner";
+import { Switch } from "@crm/ui/components/switch";
 import { parseAmount } from "@crm/ui/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { type ComponentProps, Suspense, useId, useState } from "react";
 import { toast } from "sonner";
 import { contactName } from "@/components/crm/contact-name";
+import { PLACE_OPTIONS } from "@/components/crm/record-sheet/contract-lifecycle";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
@@ -57,6 +59,8 @@ export function CreateRentalContractSheet() {
 	);
 }
 
+type Place = (typeof PLACE_OPTIONS)[number]["value"];
+
 function CreateRentalContractForm() {
 	const openRecord = useOpenRecord();
 	const trpc = useTRPC();
@@ -77,6 +81,14 @@ function CreateRentalContractForm() {
 	const [depositAmount, setDepositAmount] = useState("");
 	const [mileageIncludedPerDay, setMileageIncludedPerDay] = useState("");
 	const [mileageRules, setMileageRules] = useState<MileageRuleForm[]>([]);
+	const [confirmed, setConfirmed] = useState(true);
+	const [pickupPlace, setPickupPlace] = useState<Place>("AGENCY");
+	const [returnPlace, setReturnPlace] = useState<Place>("AGENCY");
+	const [flightNumber, setFlightNumber] = useState("");
+	const [deliveryAddress, setDeliveryAddress] = useState("");
+	const [withDriver, setWithDriver] = useState(false);
+	const optionsId = useId();
+	const places = [pickupPlace, returnPlace];
 	const newMileageRule = () => ({
 		id: crypto.randomUUID(),
 		kilometers: "",
@@ -139,6 +151,12 @@ function CreateRentalContractForm() {
 				setDepositAmount("");
 				setMileageIncludedPerDay("");
 				setMileageRules([]);
+				setConfirmed(true);
+				setPickupPlace("AGENCY");
+				setReturnPlace("AGENCY");
+				setFlightNumber("");
+				setDeliveryAddress("");
+				setWithDriver(false);
 				openRecord({ kind: "rentalContract", id: contract.id });
 			},
 			onError: (error) => toast.error(error.message),
@@ -230,6 +248,12 @@ function CreateRentalContractForm() {
 							returnTime,
 							pricePerDayCents: Math.round(price * 100),
 							currency: chosen?.currency,
+							confirmed,
+							pickupPlace,
+							returnPlace,
+							flightNumber: flightNumber || undefined,
+							deliveryAddress: deliveryAddress || undefined,
+							withDriver,
 							depositAmountCents: Math.round(deposit * 100),
 							mileageIncludedPerDay: included,
 							mileagePricingRules: parsedRules.map((rule) => ({
@@ -306,6 +330,90 @@ function CreateRentalContractForm() {
 									{t.clients.aVerifierAvantDepart}
 								</p>
 							) : null}
+						</Field>
+
+						{[
+							{
+								key: "pickup",
+								label: t.bookings.lieuDepart,
+								value: pickupPlace,
+								set: setPickupPlace,
+							},
+							{
+								key: "return",
+								label: t.bookings.lieuRetour,
+								value: returnPlace,
+								set: setReturnPlace,
+							},
+						].map((field) => (
+							<Field key={field.key}>
+								<FieldLabel htmlFor={`${optionsId}-${field.key}`}>
+									{field.label}
+								</FieldLabel>
+								<Select
+									value={field.value}
+									onValueChange={(next) => field.set(next as Place)}
+								>
+									<SelectTrigger id={`${optionsId}-${field.key}`}>
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										{PLACE_OPTIONS.map((option) => (
+											<SelectItem key={option.value} value={option.value}>
+												{option.label}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							</Field>
+						))}
+
+						{places.includes("AIRPORT") ? (
+							<Field>
+								<FieldLabel htmlFor={`${optionsId}-flight`}>
+									{t.bookings.numeroVol}
+								</FieldLabel>
+								<Input
+									id={`${optionsId}-flight`}
+									value={flightNumber}
+									onChange={(event) => setFlightNumber(event.target.value)}
+								/>
+							</Field>
+						) : null}
+
+						{places.includes("ADDRESS") ? (
+							<Field>
+								<FieldLabel htmlFor={`${optionsId}-address`}>
+									{t.bookings.adresseLivraison}
+								</FieldLabel>
+								<Input
+									id={`${optionsId}-address`}
+									value={deliveryAddress}
+									onChange={(event) => setDeliveryAddress(event.target.value)}
+								/>
+							</Field>
+						) : null}
+
+						<Field orientation="horizontal">
+							<Switch
+								id={`${optionsId}-driver`}
+								checked={withDriver}
+								onCheckedChange={setWithDriver}
+							/>
+							<FieldLabel htmlFor={`${optionsId}-driver`}>
+								{t.bookings.avecChauffeur}
+							</FieldLabel>
+						</Field>
+
+						<Field orientation="horizontal">
+							<Switch
+								id={`${optionsId}-confirmed`}
+								checked={confirmed}
+								onCheckedChange={setConfirmed}
+							/>
+							<FieldLabel htmlFor={`${optionsId}-confirmed`}>
+								{t.bookings.statuts.RESERVED}
+							</FieldLabel>
 						</Field>
 
 						<Field>

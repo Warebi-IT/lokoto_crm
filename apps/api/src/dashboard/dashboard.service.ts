@@ -6,6 +6,10 @@ import {
 	RentalContractStatus,
 	VehicleStatus,
 } from "@crm/db";
+import {
+	ON_ROAD_RENTAL_STATUSES,
+	OPEN_RENTAL_STATUSES,
+} from "@crm/db/rental-status";
 import { Injectable } from "@nestjs/common";
 import { toCents } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
@@ -30,10 +34,11 @@ const OWNER_SELECT = {
 	image: true,
 } as const;
 
-const OPEN_STATUSES = [
-	RentalContractStatus.DRAFT,
+const OPEN_STATUSES = OPEN_RENTAL_STATUSES;
+
+const CURRENT_STATUSES = [
 	RentalContractStatus.RESERVED,
-	RentalContractStatus.ACTIVE,
+	...ON_ROAD_RENTAL_STATUSES,
 ] as const;
 
 const TREND_MONTHS = 6;
@@ -128,7 +133,7 @@ export class DashboardService {
 				where: {
 					...owned,
 					status: {
-						in: [RentalContractStatus.RESERVED, RentalContractStatus.ACTIVE],
+						in: [...CURRENT_STATUSES],
 					},
 					startDate: { lt: startOfTomorrow },
 					endDate: { gte: startOfToday },
@@ -137,14 +142,14 @@ export class DashboardService {
 			this.db.rentalContract.count({
 				where: {
 					...owned,
-					status: RentalContractStatus.ACTIVE,
+					status: { in: [...ON_ROAD_RENTAL_STATUSES] },
 				},
 			}),
 			this.db.rentalContract.count({
 				where: {
 					...owned,
 					status: {
-						in: [RentalContractStatus.RESERVED, RentalContractStatus.ACTIVE],
+						in: [...CURRENT_STATUSES],
 					},
 					endDate: { gte: startOfToday, lt: startOfTomorrow },
 				},
@@ -155,10 +160,7 @@ export class DashboardService {
 						{
 							...owned,
 							status: {
-								in: [
-									RentalContractStatus.RESERVED,
-									RentalContractStatus.ACTIVE,
-								],
+								in: [...CURRENT_STATUSES],
 							},
 							startDate: { lt: startOfTomorrow },
 							endDate: { gte: startOfToday },
@@ -190,10 +192,7 @@ export class DashboardService {
 						{
 							...owned,
 							status: {
-								in: [
-									RentalContractStatus.RESERVED,
-									RentalContractStatus.ACTIVE,
-								],
+								in: [...CURRENT_STATUSES],
 							},
 							endDate: { gte: startOfMonth, lt: startOfNextMonth },
 						},
@@ -207,7 +206,7 @@ export class DashboardService {
 				where: {
 					...owned,
 					status: {
-						in: [RentalContractStatus.RESERVED, RentalContractStatus.ACTIVE],
+						in: [...CURRENT_STATUSES],
 					},
 				},
 				orderBy: [
@@ -417,6 +416,9 @@ export class DashboardService {
 				vehiclesRented: vehiclesRentedToday.length,
 				rentalsInProgress,
 				returnsDue: returnsDueToday,
+				lateRentals: await this.db.rentalContract.count({
+					where: { ...owned, status: RentalContractStatus.LATE },
+				}),
 				valueInProgressCents:
 					toCents(valueInProgressToday._sum.baseAmount) ?? 0,
 				paymentsCents: toCents(paymentsToday._sum.baseAmount) ?? 0,

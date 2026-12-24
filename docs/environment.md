@@ -153,7 +153,7 @@ everywhere.
 imports nothing, Calendar reads from `now`, and Outlook records `now` as its cursor.
 
 **`CRON_SECRET`** (min 16 chars) guards `POST /internal/sync/mailboxes` and
-`/internal/sync/rates`; both **fail closed when unset**. `/internal/sync/google` is
+`/internal/sync/rates`, as well as `/internal/sync/rentals`; all **fail closed when unset**. `/internal/sync/google` is
 kept as an alias of the first, so an existing deployment's cron does not break on
 deploy. **Crons live in `apps/api/vercel.json`** — mailboxes `*/5 * * * *`, rates
 daily. Minute-level schedules need a Pro plan; on Hobby it silently becomes daily.

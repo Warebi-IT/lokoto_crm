@@ -87,43 +87,31 @@ tâche planifiée s'exécute, alors il passe à `EN_RETARD` et le tableau de bor
 
 ## 3. Machine d'états (section 4)
 
-Le code a un seul cycle (`DRAFT`, `RESERVED`, `ACTIVE`, `COMPLETED`, `CANCELLED`).
-`setStatus` accepte **n'importe quelle transition** : `TRANSITION_INTERDITE` n'existe pas et
-les états finaux ne le sont pas.
-
-| Transition | Statut | Constat |
-| --- | --- | --- |
-| Début → `EN_ATTENTE` | Partiel | `DRAFT` bloque le véhicule, sans alerte après 2 h (D1) ni notification |
-| Début → `CONFIRMEE` | Partiel | Création en `DRAFT`, puis passage à `RESERVED` |
-| `EN_ATTENTE` → `CONFIRMEE` | Partiel | Aucun e-mail |
-| `EN_ATTENTE` → `ANNULEE` | Partiel | Motif obligatoire ; pas d'e-mail. Aucune expiration attendue (D1) |
-| `CONFIRMEE` → `ANNULEE` | Partiel | Motif obligatoire |
-| `CONFIRMEE` → `EN_COURS` | Partiel | Départ sans conditions |
-| `EN_COURS` → `EN_RETARD` | Absent | Indicateur calculé `isLate` |
-| `EN_COURS` → `CONTROLE_RETOUR` | Absent | Le retour passe directement à `COMPLETED` |
-| `EN_RETARD` → `CONTROLE_RETOUR` | Absent | |
-| `CONTROLE_RETOUR` → `CLOTUREE` | Partiel | Véhicule libéré ; ni facture ni caution à restituer |
-| `CONTROLE_RETOUR` → `LITIGE` | Absent | Un incident ouvert met le véhicule en maintenance, sans état de litige |
-| `LITIGE` → `CLOTUREE` | Absent | |
+**Fait au lot 4.** `RentalContract` porte les huit états (D4). Les valeurs en base restent
+`DRAFT` (En attente), `RESERVED` (Confirmée), `ACTIVE` (En cours), `LATE`, `RETURN_CHECK`,
+`DISPUTE`, `COMPLETED` (Clôturée) et `CANCELLED`. La table des transitions est dans
+`packages/db/src/rental-status.ts` ; toute autre transition renvoie `TRANSITION_INTERDITE`,
+et chaque changement écrit une activité. `ANNULEE` et `CLOTUREE` sont définitifs, y compris
+pour le gérant : une absence saisie par erreur ne se corrige plus. Aucun e-mail n'est envoyé.
 
 ## 4. Règles de gestion (section 5)
 
-Aucune règle ne renvoie les codes d'erreur de la spécification.
+Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HTTP 422).
 
 | Règle | Statut | Constat |
 | --- | --- | --- |
-| R1 Pas de chevauchement | Partiel | Début inclus, fin exclue : correct. `MAINTENANCE`, `OUT_OF_SERVICE`, `STOLEN` refusés. Pas de battement. Le contrôle n'est pas atomique : **vérifié**, 4 créations simultanées, 4 acceptées |
-| R2 Alerte sur une demande non confirmée (adaptée, D1) | Absent | Pas de fenêtre client, de tâche planifiée ni d'alerte |
+| R1 Pas de chevauchement | Fait (lot 4) | Verrou sur le véhicule pendant le contrôle : `VEHICULE_INDISPONIBLE`. Un véhicule en retard reste indisponible. Pas de battement |
+| R2 Alerte sur une demande non confirmée (adaptée, D1) | Partiel (lot 4) | Liste « demandes à traiter » avec alerte après 2 h. Ni fenêtre client, ni e-mail, ni horaires d'ouverture |
 | R3 Client vérifié avant départ | Fait (lot 3) | Codes `CLIENT_NON_VERIFIE`, `PERMIS_EXPIRE`, `CLIENT_SUSPENDU`. Les photos ne sont exigées que si le stockage de fichiers est configuré |
-| R4 Montant estimé | Partiel | Jours arrondis au supérieur, minimum 1, fois le tarif : correct. Tarif saisi sur le contrat et non pris à la catégorie ; pas de chauffeur, livraison ni remise |
-| R5 Caution avant départ | Absent | Montant, moyen et statut stockés, jamais exigés |
-| R6 Conditions du départ | Absent | **Vérifié** : départ accepté sans signature ni état des lieux |
-| R7 Retour | Partiel | Kilométrage de retour contrôlé et reporté sur le véhicule. Le statut de départ n'est pas vérifié, l'état des lieux n'est pas exigé |
-| R8 Retard (adaptée, D2) | Absent | `isLate` sans tolérance ni pénalité. Un véhicule non rendu redevient réservable après la date de fin |
-| R9 Annulation | Partiel | Motif codé et compteur d'absences (lot 3). À la troisième, le client est suspendu pour toute réservation. Reste le délai client |
-| R10 Litige | Partiel | Un incident peut retenir la caution et bloquer le véhicule ; pas de ligne `SINISTRE`, pas de clôture par le gérant |
+| R4 Montant estimé | Partiel | Jours fois tarif, plus chauffeur et livraison (lot 4). Pas de remise |
+| R5 Caution avant départ | Fait (lot 4) | Paiement de caution exigé (`CAUTION_MANQUANTE`), sauf dérogation motivée du gérant |
+| R6 Conditions du départ | Partiel (lot 4) | Caution, dates, client et véhicule contrôlés. Signature et 4 photos non exigées |
+| R7 Retour | Partiel (lot 4) | Seul un véhicule parti peut être rendu, kilométrage contrôlé, passage par `CONTROLE_RETOUR`. L'état des lieux n'est pas exigé |
+| R8 Retard (adaptée, D2) | Fait (lot 4) | Tâche planifiée (toutes les 5 min sur serveur, une fois par jour sur Vercel), pénalité d'une journée par jour entamé |
+| R9 Annulation | Partiel | Motif obligatoire, motif codé et compteur d'absences. Reste le délai client |
+| R10 Litige | Partiel (lot 4) | État `LITIGE`, caution retenue, entretien `SINISTRE`, clôture par le gérant. Pas de facture |
 | R11 Facturation | Absent | |
-| R12 Livraison à l'aéroport | Absent | |
+| R12 Livraison à l'aéroport | Fait (lot 4) | Numéro de vol exigé, frais fixes par agence comptés une seule fois |
 | R13 Véhicule | Absent | Dates d'assurance stockées et affichées ; ni alerte ni blocage. Le kilométrage peut baisser par modification de la fiche |
 | R14 Liste noire | Fait (lot 3) | Un seul mécanisme : la suspension, posée et levée par le Gérant |
 | R15 Isolation et audit | Partiel | Filtrage par `tenantScope`, avec des trous (section 8). Pas de journal d'audit |
@@ -148,14 +136,14 @@ Aucune règle ne renvoie les codes d'erreur de la spécification.
 | FLO-05 Alertes d'échéances | Absent | |
 | RES-01 Disponibilité | Partiel | Recherche par dates ; sans montant estimé, caution ni exclusion d'assurance échue |
 | RES-02 Créer | Partiel | Client, véhicule, dates, conducteurs ; sans options ni montant issu de la catégorie |
-| RES-03 Demandes à traiter | Absent | |
+| RES-03 Demandes à traiter | Partiel (lot 4) | Bandeau et filtre sur la liste des contrats |
 | RES-04 Modifier | Partiel | Dates revérifiées et montant recalculé. Le recalcul efface les kilomètres supplémentaires et la caution retenue. Pas de changement de véhicule, pas de verrou après le départ |
 | RES-05 Annuler | Partiel | Côté agence seulement |
 | CON-01 Départ | Partiel | Kilométrage et carburant ; pas d'assistant, de photos, de PDF ni de signature |
 | CON-02 Retour | Partiel | Kilométrage, carburant, kilomètres supplémentaires ; pas de comparaison, de retard ni de litige |
 | CON-03 Prolonger | Partiel | Changement de date de fin avec contrôle de disponibilité ; aucune trace de l'ancienne date |
 | CON-04 Contrat PDF | Absent | |
-| CON-05 Litige | Absent | |
+| CON-05 Litige | Partiel (lot 4) | Voir R10 |
 | PAI-01 Enregistrer | Partiel | Type, mode, montant ; référence non obligatoire, pas de solde restant |
 | PAI-02 Caution | Partiel | Restitution partielle ou totale avec plafond ; aucun paiement `REMBOURSEMENT` créé |
 | PAI-03 Annuler un paiement | Absent | Un paiement peut être modifié et supprimé par tout membre |
@@ -166,18 +154,19 @@ Aucune règle ne renvoie les codes d'erreur de la spécification.
 
 ## 6. Recette (section 10)
 
-Ce lot ne couvre aucun test. État actuel du code :
+État après le lot 4. Les tests automatisés portent sur les services, pas sur l'interface.
 
-| Test | État | Test | État |
-| --- | --- | --- | --- |
-| T1 | Refus présent, sans le code attendu | T9 | Retour et kilométrage seulement |
-| T2 | Absent | T10 | Absent |
-| T3 (adapté, D1) | Absent | T11 | Absent |
-| T4 | Absent | T12 | Lectures filtrées, écritures trouées (section 8) |
-| T5 | Impossible (ni catégorie ni options) | T13 | Absent : aucun contrôle de rôle sur la flotte |
-| T6 | Absent | T14 | Absent |
-| T7 | Contrat actif et véhicule loué seulement | T15 | Absent |
-| T8 (adapté, D2) | Absent | | |
+| Test | État |
+| --- | --- |
+| T1 | Couvert |
+| T3 (adapté, D1) | Partiel : alerte à l'écran, sans notification |
+| T5 | Couvert |
+| T6 | Couvert |
+| T7 | Partiel : ni photos, ni signature, ni PDF |
+| T8 (adapté, D2) | Couvert |
+| T9 | Partiel : pas de facture |
+| T10 | Partiel : pas de facture |
+| T2, T4, T11 à T15 | Non revus dans ce lot |
 
 ## 7. Choix de l'agence active
 

@@ -27,7 +27,7 @@ import { maintenanceByVehicleInput, maintenanceCreateInput, maintenanceUpdateArg
 import { setOutlookAutoCreateInput } from "../microsoft/microsoft.contracts";
 import { paymentsByContractInput, paymentCreateInput, paymentUpdateArgs, paymentIdInput } from "../payments/payments.contracts";
 import { profitabilitySummaryInput, profitabilityByVehicleInput, profitabilityTopVehiclesInput, profitabilityTopClientsInput, profitabilityBySegmentInput } from "../profitability/profitability.contracts";
-import { rentalContractListInput, rentalContractIdInput, rentalContractPlanningInput, rentalContractCreateInput, rentalContractUpdateArgs, setRentalContractStatusInput, recordPickupInput, recordReturnInput, setDepositStatusInput, rentalContractDriversInput, attachDriverInput, detachDriverInput, setDriverRoleInput, rentalContractBulkOwnerInput, rentalContractBulkInput } from "../rental-contracts/rental-contracts.contracts";
+import { rentalContractListInput, rentalContractIdInput, rentalContractPlanningInput, rentalContractCreateInput, closeDisputeInput, waiveDepositInput, rentalContractUpdateArgs, setRentalContractStatusInput, recordPickupInput, recordReturnInput, setDepositStatusInput, rentalContractDriversInput, attachDriverInput, detachDriverInput, setDriverRoleInput, rentalContractBulkOwnerInput, rentalContractBulkInput } from "../rental-contracts/rental-contracts.contracts";
 import { setResearchKeyInput } from "../settings/settings.contracts";
 import { ssoProviderListInput, registerSsoProviderInput, deleteSsoProviderInput } from "../sso/sso.contracts";
 import { vehicleCategoryCreateInput, vehicleCategoryUpdateArgs } from "../vehicle-categories/vehicle-categories.contracts";
@@ -388,6 +388,14 @@ const appRouter = t.router({
     create: publicProcedure
       .input(rentalContractCreateInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<RentalContractsRouter["create"]>>),
+    pending: publicProcedure
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<RentalContractsRouter["pending"]>>),
+    closeDispute: publicProcedure
+      .input(closeDisputeInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<RentalContractsRouter["closeDispute"]>>),
+    waiveDeposit: publicProcedure
+      .input(waiveDepositInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<RentalContractsRouter["waiveDeposit"]>>),
     update: publicProcedure
       .input(rentalContractUpdateArgs)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<RentalContractsRouter["update"]>>),

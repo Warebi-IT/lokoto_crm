@@ -8,6 +8,10 @@
 			"schedule": "0 5 * * *"
 		},
 		{
+			"path": "/internal/sync/rentals",
+			"schedule": "0 8 * * *"
+		},
+		{
 			"path": "/internal/sync/rates",
 			"schedule": "0 6 * * *"
 		},

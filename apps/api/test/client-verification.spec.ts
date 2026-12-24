@@ -100,6 +100,7 @@ const booking = async (contactId: string, from: number, to: number) => {
 			startDate: day(from),
 			endDate: day(to),
 			pickupTime: "09:00",
+			confirmed: true,
 			pricePerDayCents: 1_000_000,
 			currency: "XOF",
 			depositAmountCents: 0,
@@ -259,9 +260,7 @@ describe("licence and verification before departure", () => {
 			),
 		);
 
-		expect((await rejectionOf(depart(contract.id))).message).toContain(
-			"annulé",
-		);
+		expect(await ruleOf(depart(contract.id))).toBe("TRANSITION_INTERDITE");
 	});
 
 	it("verifies only a complete record and forgets on change", async () => {
@@ -327,16 +326,6 @@ describe("suspension", () => {
 		const contract = await booking(id, 5, 6);
 
 		await rejectionOf(noShow(contract.id));
-		expect((await read(id)).noShowCount).toBe(0);
-	});
-
-	it("takes the no-show back when the contract is reinstated", async () => {
-		const id = await client(asManagerA, verified());
-		const contract = await booking(id, -5, -4);
-
-		await noShow(contract.id);
-		await reserve(contract.id);
-
 		expect((await read(id)).noShowCount).toBe(0);
 	});
 });

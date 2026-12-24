@@ -35,7 +35,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { RentalStatusIndicator } from "@/components/crm/rental-status";
 import { t } from "@/lib/i18n";
-import { RENTAL_STATUS_OPTIONS } from "@/lib/rental-status";
+import { manualTargets, RENTAL_STATUS_OPTIONS } from "@/lib/rental-status";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 
@@ -69,6 +69,10 @@ export function RentalStatusMenu({
 }) {
 	const [, setCancelParams] = useQueryStates(cancelReasonParams);
 	const setStatus = useStatusMutation();
+	const targets = manualTargets(status);
+	const options = RENTAL_STATUS_OPTIONS.filter(
+		(option) => option.value === status || targets.includes(option.value),
+	);
 
 	return (
 		<DropdownMenu>
@@ -114,7 +118,7 @@ export function RentalStatusMenu({
 						setStatus.mutate({ id: contractId, status: chosen });
 					}}
 				>
-					{RENTAL_STATUS_OPTIONS.map((option) => (
+					{options.map((option) => (
 						<DropdownMenuRadioItem key={option.value} value={option.value}>
 							{option.label}
 						</DropdownMenuRadioItem>

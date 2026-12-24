@@ -1,0 +1,56 @@
+export const bookings = {
+	statuts: {
+		DRAFT: "En attente",
+		RESERVED: "Confirmée",
+		ACTIVE: "En cours",
+		LATE: "En retard",
+		RETURN_CHECK: "Contrôle retour",
+		DISPUTE: "Litige",
+		COMPLETED: "Clôturée",
+		CANCELLED: "Annulée",
+	},
+	lieux: {
+		AGENCY: "Agence",
+		AIRPORT: "Aéroport AIBD",
+		ADDRESS: "Adresse",
+	},
+	lieuDepart: "Lieu de départ",
+	lieuRetour: "Lieu de retour",
+	numeroVol: "Numéro de vol",
+	adresseLivraison: "Adresse de livraison",
+	avecChauffeur: "Avec chauffeur",
+	fraisLivraison: "Frais de livraison",
+	supplementChauffeur: "Supplément chauffeur",
+	penaliteRetard: (days: number) =>
+		days > 1 ? `Retard (${days} jours)` : "Retard (1 jour)",
+	degats: "Dégâts facturés",
+	fraisAeroport: "Frais de remise à l’aéroport (FCFA)",
+	fraisAdresse: "Frais de livraison à une adresse (FCFA)",
+	statutDeCreation: "Statut à la création",
+	livraison: "Livraison et options",
+	demandesATraiter: (count: number) =>
+		count > 1 ? `${count} demandes à traiter` : "1 demande à traiter",
+	dontEnRetard: (count: number) =>
+		count > 1
+			? `${count} attendent depuis plus de 2 h.`
+			: "1 attend depuis plus de 2 h.",
+	voir: "Voir",
+	enAttenteDepuisPlusDe2h: "Sans réponse depuis plus de 2 h",
+	locationsEnRetard: "Locations en retard",
+	vehiculesNonRendus: "Véhicules non rendus après l’heure prévue",
+	dommageConstate: "Dommage constaté",
+	descriptionDommage: "Description du dommage",
+	montantEstime: "Montant estimé",
+	litige: "Litige",
+	litigeAide:
+		"Le gérant saisit le montant final : il est facturé et retenu sur la caution.",
+	cautionRetenue: "Caution retenue",
+	montantFinal: "Montant final",
+	cloturerLeLitige: "Clôturer le litige",
+	sansCaution: "Autoriser le départ sans caution",
+	sansCautionAide: "Indiquez pourquoi ce départ se fait sans caution.",
+	derogation: "Dérogation de caution",
+	motif: "Motif",
+	enregistrer: "Enregistrer",
+	annuler: "Annuler",
+} as const;

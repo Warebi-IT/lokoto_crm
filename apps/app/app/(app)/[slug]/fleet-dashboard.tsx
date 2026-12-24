@@ -241,6 +241,12 @@ export function FleetDashboardOverview({ summary }: { summary: Summary }) {
 						description={t.dashboard.contratsDontLeRetourEstPrevu}
 					/>
 					<StatCard
+						icon={<Icon icon={Renew} />}
+						label={t.bookings.locationsEnRetard}
+						value={formatCount(today.lateRentals, "retard")}
+						description={t.bookings.vehiculesNonRendus}
+					/>
+					<StatCard
 						icon={<Icon icon={CheckmarkOutline} />}
 						label={t.dashboard.vehiculesDisponibles}
 						value={formatCount(today.availableVehicles, t.dashboard.vehicule)}

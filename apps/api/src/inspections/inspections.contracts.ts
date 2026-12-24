@@ -21,6 +21,7 @@ export const inspectionCreateInput = z.object({
 	odometer: z.number().int().min(0),
 	fuelLevel: fuelLevelEnum,
 	damageNotes: z.string().trim().nullable().optional(),
+	damageEstimateCents: z.number().int().min(0).nullable().optional(),
 	inspectedAt: z.string().nullable().optional(),
 });
 

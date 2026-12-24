@@ -56,6 +56,7 @@ import {
 	SimpleTableRow,
 } from "@crm/ui/components/simple-table";
 import { StatusIndicator } from "@crm/ui/components/status-indicator";
+import { Switch } from "@crm/ui/components/switch";
 import { TableCell } from "@crm/ui/components/table";
 import { Textarea } from "@crm/ui/components/textarea";
 import {
@@ -103,6 +104,13 @@ import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { usePermission } from "@/lib/use-permission";
+import {
+	type Damage,
+	DamageFields,
+	DeliverySection,
+	DepositWaiver,
+	DisputeSection,
+} from "./contract-lifecycle";
 import { QuickAddForm } from "./quick-add";
 import { AttachDriver } from "./quick-add-rental";
 import { RecordActions } from "./record-actions";
@@ -566,7 +574,31 @@ function ContractCostSummary({
 					amountCents={extraMileageAmountCents}
 				/>
 			) : null}
-			{retainedDepositCents > 0 ? (
+			{contract.driverDailySupplementCents > 0 ? (
+				<Line
+					label={t.bookings.supplementChauffeur}
+					amountCents={contract.driverDailySupplementCents * days}
+				/>
+			) : null}
+			{contract.deliveryFeeCents > 0 ? (
+				<Line
+					label={t.bookings.fraisLivraison}
+					amountCents={contract.deliveryFeeCents}
+				/>
+			) : null}
+			{contract.lateFeeCents > 0 ? (
+				<Line
+					label={t.bookings.penaliteRetard(contract.lateDays)}
+					amountCents={contract.lateFeeCents}
+				/>
+			) : null}
+			{contract.damageAmountCents ? (
+				<Line
+					label={t.bookings.degats}
+					amountCents={contract.damageAmountCents}
+				/>
+			) : null}
+			{retainedDepositCents > 0 && contract.damageAmountCents === null ? (
 				<Line
 					label={t.contractSheet.cautionRetenue}
 					amountCents={retainedDepositCents}
@@ -768,6 +800,10 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 				</DetailSheetSection>
 			</div>
 
+			<DisputeSection contract={contract} />
+
+			<DeliverySection contract={contract} />
+
 			<DetailSheetSection title={t.contractSheet.kilometrageSupplementaire}>
 				<DetailSheetProperties>
 					<DetailSheetProperty label={t.contractSheet.montantCalcule}>
@@ -810,7 +846,9 @@ function ContractOverview({ contract }: { contract: RentalContract }) {
 					) : null}
 				</DetailSheetProperties>
 
-				{contract.depositStatus === "HELD" ? (
+				<DepositWaiver contract={contract} />
+
+				{contract.depositStatus === "HELD" && contract.status !== "DISPUTE" ? (
 					<DepositSettleForm
 						depositAmountCents={contract.depositAmountCents ?? 0}
 						currency={contract.depositCurrency}
@@ -1842,8 +1880,10 @@ function ContractInspections({ contract }: { contract: RentalContract }) {
 							</DetailSheetProperty>
 						) : null}
 					</DetailSheetProperties>
-				) : (
+				) : contract.status === "RESERVED" || contract.status === "ACTIVE" ? (
 					<InspectionForm contract={contract} type="CHECK_OUT" />
+				) : (
+					<EmptyCellValue />
 				)}
 			</DetailSheetSection>
 
@@ -1868,7 +1908,7 @@ function ContractInspections({ contract }: { contract: RentalContract }) {
 							</DetailSheetProperty>
 						) : null}
 					</DetailSheetProperties>
-				) : checkOut ? (
+				) : contract.status === "ACTIVE" || contract.status === "LATE" ? (
 					<InspectionForm contract={contract} type="CHECK_IN" />
 				) : (
 					<p className="text-muted-foreground text-sm">
@@ -1892,6 +1932,18 @@ function InspectionForm({
 	const [odometer, setOdometer] = useState("");
 	const [fuelLevel, setFuelLevel] = useState("FULL");
 	const odometerId = useId();
+	const damageId = useId();
+	const [damaged, setDamaged] = useState(false);
+	const [damage, setDamage] = useState<Damage>({
+		description: "",
+		estimate: "",
+	});
+	const estimate = parseAmount(damage.estimate);
+	const damageReady =
+		!damaged ||
+		(damage.description.trim() !== "" &&
+			Number.isFinite(estimate) &&
+			estimate >= 0);
 
 	const create = useMutation(
 		trpc.vehicleInspections.create.mutationOptions({
@@ -1899,20 +1951,7 @@ function InspectionForm({
 		}),
 	);
 
-	const recordPickup = useMutation(
-		trpc.rentalContracts.recordPickup.mutationOptions({
-			onError: (error) => toast.error(error.message),
-		}),
-	);
-
-	const recordReturn = useMutation(
-		trpc.rentalContracts.recordReturn.mutationOptions({
-			onError: (error) => toast.error(error.message),
-		}),
-	);
-
-	const pending =
-		create.isPending || recordPickup.isPending || recordReturn.isPending;
+	const pending = create.isPending;
 
 	const submit = async () => {
 		const mileage = Number(odometer) || 0;
@@ -1922,20 +1961,9 @@ function InspectionForm({
 				type,
 				odometer: mileage,
 				fuelLevel: fuelLevel as never,
+				damageNotes: damaged ? damage.description : undefined,
+				damageEstimateCents: damaged ? Math.round(estimate) * 100 : undefined,
 			});
-			if (type === "CHECK_OUT") {
-				await recordPickup.mutateAsync({
-					id: contract.id,
-					mileageAtPickup: mileage,
-					fuelLevelAtPickup: fuelLevel as never,
-				});
-			} else {
-				await recordReturn.mutateAsync({
-					id: contract.id,
-					mileageAtReturn: mileage,
-					fuelLevelAtReturn: fuelLevel as never,
-				});
-			}
 			await cache.rentalContract(contract.id);
 			toast.success(
 				type === "CHECK_OUT"
@@ -1943,7 +1971,7 @@ function InspectionForm({
 					: t.contractSheet.retourEnregistre,
 			);
 		} catch {
-			// Individual mutations already surface their own error toast.
+			return;
 		}
 	};
 
@@ -1975,10 +2003,27 @@ function InspectionForm({
 					</SelectContent>
 				</Select>
 			</Field>
+			{type === "CHECK_IN" ? (
+				<div className="flex w-full flex-col gap-2">
+					<Field orientation="horizontal">
+						<Switch
+							id={damageId}
+							checked={damaged}
+							onCheckedChange={setDamaged}
+						/>
+						<FieldLabel htmlFor={damageId}>
+							{t.bookings.dommageConstate}
+						</FieldLabel>
+					</Field>
+					{damaged ? (
+						<DamageFields damage={damage} onChange={setDamage} />
+					) : null}
+				</div>
+			) : null}
 			<Button
 				variant="outline"
 				size="sm"
-				disabled={pending || odometer.trim() === ""}
+				disabled={pending || odometer.trim() === "" || !damageReady}
 				onClick={() => void submit()}
 			>
 				{type === "CHECK_OUT"

@@ -2,11 +2,11 @@ import {
 	type Db,
 	type Prisma,
 	Prisma as PrismaNamespace,
-	RentalContractStatus,
 	VehicleStatus,
 	VehicleStatus as VehicleStatusEnum,
 } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
+import { BOOKING_RENTAL_STATUSES } from "@crm/db/rental-status";
 import { closestYearPhoto } from "@crm/db/vehicle-photos";
 import {
 	BadRequestException,
@@ -350,11 +350,7 @@ export class VehiclesService {
 				rentalContracts: {
 					none: {
 						status: {
-							in: [
-								RentalContractStatus.DRAFT,
-								RentalContractStatus.RESERVED,
-								RentalContractStatus.ACTIVE,
-							],
+							in: [...BOOKING_RENTAL_STATUSES],
 						},
 						startDate: { lt: endDate },
 						endDate: { gt: startDate },

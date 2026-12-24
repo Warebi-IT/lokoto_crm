@@ -138,8 +138,17 @@ enum RentalContractStatus {
   DRAFT
   RESERVED
   ACTIVE
+  LATE
+  RETURN_CHECK
+  DISPUTE
   COMPLETED
   CANCELLED
+}
+
+enum HandoverPlace {
+  AGENCY
+  AIRPORT
+  ADDRESS
 }
 
 enum RentalChannel {
@@ -247,6 +256,7 @@ enum InsuranceClaimStatus {
 enum MaintenanceType {
   SCHEDULED
   REPAIR
+  ACCIDENT
 }
 
 enum InspectionType {
@@ -1246,12 +1256,26 @@ model RentalContract {
   depositReturnedAmount Decimal?      @db.Decimal(14, 2)
   depositReturnedAt     DateTime?
 
-  cancelledAt         DateTime?
-  cancelledReason     String?
-  cancellationCode    CancellationCode?
-  contractDocumentUrl String?
-  signedAt            DateTime?
-  notes               String?
+  cancelledAt      DateTime?
+  cancelledReason  String?
+  cancellationCode CancellationCode?
+
+  pickupPlace           HandoverPlace @default(AGENCY)
+  returnPlace           HandoverPlace @default(AGENCY)
+  flightNumber          String?
+  deliveryAddress       String?
+  deliveryFee           Decimal       @default(0) @db.Decimal(14, 2)
+  withDriver            Boolean       @default(false)
+  driverDailySupplement Decimal       @default(0) @db.Decimal(14, 2)
+
+  lateDays              Int       @default(0)
+  lateFee               Decimal   @default(0) @db.Decimal(14, 2)
+  damageAmount          Decimal?  @db.Decimal(14, 2)
+  depositRetainedAmount Decimal?  @db.Decimal(14, 2)
+  depositWaivedReason   String?
+  contractDocumentUrl   String?
+  signedAt              DateTime?
+  notes                 String?
 
   lastActivityAt DateTime?
 
@@ -1914,6 +1938,8 @@ model Organization {
   address            String?
   phone              String?
   marketplaceVisible Boolean             @default(false)
+  airportDeliveryFee Decimal             @default(0) @db.Decimal(14, 2)
+  addressDeliveryFee Decimal             @default(0) @db.Decimal(14, 2)
   members            Member[]
   invitations        Invitation[]
   joinCode           String?

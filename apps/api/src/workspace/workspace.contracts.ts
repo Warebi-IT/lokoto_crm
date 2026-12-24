@@ -24,6 +24,12 @@ export const updateWorkspaceInput = z.object({
 const profileText = (max: number) =>
 	z.string().trim().max(max).nullable().optional();
 
+const deliveryFee = z
+	.number()
+	.int()
+	.min(0)
+	.multipleOf(100, "Les montants en francs CFA n’ont pas de décimales.");
+
 export const updateAgencyProfileInput = z.object({
 	city: profileText(80),
 	district: profileText(80),
@@ -36,6 +42,8 @@ export const updateAgencyProfileInput = z.object({
 		.nullable()
 		.optional(),
 	marketplaceVisible: z.boolean().optional(),
+	airportDeliveryFeeCents: deliveryFee.optional(),
+	addressDeliveryFeeCents: deliveryFee.optional(),
 });
 
 export type UpdateAgencyProfileInput = z.infer<typeof updateAgencyProfileInput>;

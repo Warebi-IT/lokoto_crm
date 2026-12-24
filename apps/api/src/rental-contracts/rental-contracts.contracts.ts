@@ -4,6 +4,7 @@ import {
 	DepositStatus,
 	DriverRole,
 	FuelLevel,
+	HandoverPlace,
 	RentalChannel,
 	RentalContractStatus,
 } from "@crm/db";
@@ -75,6 +76,26 @@ export type RentalContractPlanningInput = z.infer<
 	typeof rentalContractPlanningInput
 >;
 
+const handoverPlaceEnum = z.enum(
+	Object.values(HandoverPlace) as [HandoverPlace, ...HandoverPlace[]],
+);
+
+const shortText = (max: number) => z.string().trim().max(max);
+
+export const closeDisputeInput = z.object({
+	id: z.string(),
+	finalAmountCents: z.number().int().min(0),
+});
+
+export type CloseDisputeInput = z.infer<typeof closeDisputeInput>;
+
+export const waiveDepositInput = z.object({
+	id: z.string(),
+	reason: z.string().trim().min(1, "Indiquez le motif de la dérogation."),
+});
+
+export type WaiveDepositInput = z.infer<typeof waiveDepositInput>;
+
 export const rentalContractCreateInput = z.object({
 	vehicleId: z.string().min(1, "A rental contract needs a vehicle."),
 	contactId: z.string().min(1, "A rental contract needs a renter."),
@@ -93,6 +114,12 @@ export const rentalContractCreateInput = z.object({
 	depositCurrency: currencyCode.optional(),
 	depositMethod: depositMethodEnum.optional(),
 	notes: z.string().trim().nullable().optional(),
+	confirmed: z.boolean().optional(),
+	pickupPlace: handoverPlaceEnum.optional(),
+	returnPlace: handoverPlaceEnum.optional(),
+	flightNumber: shortText(20).nullable().optional(),
+	deliveryAddress: shortText(255).nullable().optional(),
+	withDriver: z.boolean().optional(),
 });
 
 export type RentalContractCreateInput = z.infer<
@@ -110,6 +137,11 @@ const rentalContractUpdateInput = z.object({
 	extraMileageFeePerKmCents: optionalAmountCents,
 	mileagePricingRules: mileagePricingRules.optional(),
 	contractDocumentUrl: z.string().trim().nullable().optional(),
+	pickupPlace: handoverPlaceEnum.optional(),
+	returnPlace: handoverPlaceEnum.optional(),
+	flightNumber: shortText(20).nullable().optional(),
+	deliveryAddress: shortText(255).nullable().optional(),
+	withDriver: z.boolean().optional(),
 	notes: z.string().trim().nullable().optional(),
 	fields: recordFieldValues.optional(),
 });
@@ -154,6 +186,12 @@ export const recordReturnInput = z.object({
 	mileageAtReturn: z.number().int().min(0),
 	fuelLevelAtReturn: fuelLevelEnum,
 	actualReturnAt: z.string().nullable().optional(),
+	damage: z
+		.object({
+			description: z.string().trim().min(1, "Décrivez le dommage."),
+			estimateCents: z.number().int().min(0),
+		})
+		.optional(),
 });
 
 export type RecordReturnInput = z.infer<typeof recordReturnInput>;

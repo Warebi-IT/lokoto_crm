@@ -27,7 +27,7 @@ import {
 } from "@nestjs/common";
 import { AgentTriggerService } from "../agent/agent-trigger.service";
 import { normalizeDomain } from "../crm/domain";
-import { blankToNull } from "../crm/values";
+import { blankToNull, decimalFromCents, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import { assertAllowed } from "../permissions/actor";
 import {
@@ -55,6 +55,8 @@ export interface Workspace {
 	address: string | null;
 	phone: string | null;
 	marketplaceVisible: boolean;
+	airportDeliveryFeeCents: number;
+	addressDeliveryFeeCents: number;
 	onboarded: boolean;
 	viewerRole: WorkspaceRole | null;
 	joinCode: string | null;
@@ -147,6 +149,8 @@ export class WorkspaceService {
 			address: row.address,
 			phone: row.phone,
 			marketplaceVisible: row.marketplaceVisible,
+			airportDeliveryFeeCents: toCents(row.airportDeliveryFee) ?? 0,
+			addressDeliveryFeeCents: toCents(row.addressDeliveryFee) ?? 0,
 			onboarded: isOnboarded(row.metadata),
 			viewerRole: role,
 			joinCode: canRenameWorkspace(role) ? row.joinCode : null,
@@ -288,6 +292,10 @@ export class WorkspaceService {
 				address: optionalText(input.address),
 				phone: optionalText(input.phone),
 				marketplaceVisible: input.marketplaceVisible,
+				airportDeliveryFee:
+					decimalFromCents(input.airportDeliveryFeeCents) ?? undefined,
+				addressDeliveryFee:
+					decimalFromCents(input.addressDeliveryFeeCents) ?? undefined,
 			},
 		});
 
@@ -530,6 +538,8 @@ export class WorkspaceService {
 				address: true,
 				phone: true,
 				marketplaceVisible: true,
+				airportDeliveryFee: true,
+				addressDeliveryFee: true,
 				metadata: true,
 				joinCode: true,
 			},

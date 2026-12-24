@@ -228,40 +228,6 @@ describe("an employee is refused", () => {
 		);
 	});
 
-	it("reopening or cancelling a closed contract", async () => {
-		const id = await asManager(closedContract);
-
-		await refused(() =>
-			contracts.setStatus(
-				{ id, status: "CANCELLED", cancelledReason: "Erreur" },
-				employeeId,
-			),
-		);
-		await refused(() =>
-			contracts.recordPickup({
-				id,
-				mileageAtPickup: 10,
-				fuelLevelAtPickup: "FULL",
-			}),
-		);
-		await refused(() =>
-			inspections.create(
-				{
-					rentalContractId: id,
-					type: "CHECK_IN",
-					odometer: 10,
-					fuelLevel: "FULL",
-				},
-				employeeId,
-			),
-		);
-		expect(
-			await asManager(() =>
-				db.vehicleInspection.count({ where: { rentalContractId: id } }),
-			),
-		).toBe(0);
-	});
-
 	it("deleting a contract or a client", async () => {
 		const id = await asManager(closedContract);
 		const client = await asManager(newClient);
@@ -287,6 +253,48 @@ describe("an employee is refused", () => {
 		expect(summary.fleet.totalCents).toBe(0);
 		expect(summary.today.paymentsCents).toBe(0);
 		expect(summary.dueBackThisMonth.valueCents).toBe(0);
+	});
+});
+
+describe("a closed contract stays closed", () => {
+	it("for the employee and the manager alike", async () => {
+		const id = await asManager(closedContract);
+
+		for (const as of [asEmployee, asManager]) {
+			const calls = [
+				() =>
+					contracts.setStatus(
+						{ id, status: "CANCELLED", cancelledReason: "Erreur" },
+						managerId,
+					),
+				() =>
+					contracts.recordPickup({
+						id,
+						mileageAtPickup: 10,
+						fuelLevelAtPickup: "FULL",
+					}),
+				() =>
+					inspections.create(
+						{
+							rentalContractId: id,
+							type: "CHECK_IN",
+							odometer: 10,
+							fuelLevel: "FULL",
+						},
+						employeeId,
+					),
+			];
+
+			for (const call of calls) {
+				await rejectionOf(as<unknown>(call));
+			}
+		}
+
+		expect(
+			await asManager(() =>
+				db.vehicleInspection.count({ where: { rentalContractId: id } }),
+			),
+		).toBe(0);
 	});
 });
 
@@ -322,10 +330,6 @@ describe("a manager is allowed", () => {
 			const vehicle = await newVehicle();
 			await vehicles.update(vehicle.id, { dailyRateCents: 2_000_000 });
 			const id = await closedContract();
-			await contracts.setStatus(
-				{ id, status: "CANCELLED", cancelledReason: "Erreur" },
-				managerId,
-			);
 			await contracts.delete(id);
 			const client = await newClient();
 			await contacts.delete(client.id);

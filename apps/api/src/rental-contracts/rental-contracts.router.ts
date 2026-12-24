@@ -12,6 +12,7 @@ import type { AuthedTrpcContext } from "../trpc/context.types";
 import { AuthMiddleware } from "../trpc/middlewares/auth.middleware";
 import {
 	attachDriverInput,
+	closeDisputeInput,
 	detachDriverInput,
 	recordPickupInput,
 	recordReturnInput,
@@ -26,6 +27,7 @@ import {
 	setDepositStatusInput,
 	setDriverRoleInput,
 	setRentalContractStatusInput,
+	waiveDepositInput,
 } from "./rental-contracts.contracts";
 import { RentalContractsService } from "./rental-contracts.service";
 
@@ -53,13 +55,40 @@ export class RentalContractsRouter {
 	}
 
 	@Mutation({ input: rentalContractCreateInput })
-	async create(@Input() input: z.infer<typeof rentalContractCreateInput>) {
-		return this.rentalContracts.create(input);
+	async create(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof rentalContractCreateInput>,
+	) {
+		return this.rentalContracts.create(input, ctx.user.id);
+	}
+
+	@Query()
+	async pending() {
+		return this.rentalContracts.pending();
+	}
+
+	@Mutation({ input: closeDisputeInput })
+	async closeDispute(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof closeDisputeInput>,
+	) {
+		return this.rentalContracts.closeDispute(input, ctx.user.id);
+	}
+
+	@Mutation({ input: waiveDepositInput })
+	async waiveDeposit(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof waiveDepositInput>,
+	) {
+		return this.rentalContracts.waiveDeposit(input, ctx.user.id);
 	}
 
 	@Mutation({ input: rentalContractUpdateArgs })
-	async update(@Input() input: z.infer<typeof rentalContractUpdateArgs>) {
-		return this.rentalContracts.update(input.id, input.data);
+	async update(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof rentalContractUpdateArgs>,
+	) {
+		return this.rentalContracts.update(input.id, input.data, ctx.user.id);
 	}
 
 	@Mutation({ input: rentalContractIdInput })
@@ -76,13 +105,19 @@ export class RentalContractsRouter {
 	}
 
 	@Mutation({ input: recordPickupInput })
-	async recordPickup(@Input() input: z.infer<typeof recordPickupInput>) {
-		return this.rentalContracts.recordPickup(input);
+	async recordPickup(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof recordPickupInput>,
+	) {
+		return this.rentalContracts.recordPickup(input, ctx.user.id);
 	}
 
 	@Mutation({ input: recordReturnInput })
-	async recordReturn(@Input() input: z.infer<typeof recordReturnInput>) {
-		return this.rentalContracts.recordReturn(input);
+	async recordReturn(
+		@Ctx() ctx: AuthedTrpcContext,
+		@Input() input: z.infer<typeof recordReturnInput>,
+	) {
+		return this.rentalContracts.recordReturn(input, ctx.user.id);
 	}
 
 	@Mutation({ input: setDepositStatusInput })
