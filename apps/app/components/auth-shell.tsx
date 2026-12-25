@@ -5,7 +5,7 @@ import { t } from "@/lib/i18n";
 
 export function AuthShell({ children }: { children: ReactNode }) {
 	return (
-		<main className="grid min-h-svh bg-card text-foreground lg:grid-cols-2">
+		<main className="theme-light grid min-h-svh bg-card text-foreground lg:grid-cols-2">
 			<section className="hidden min-h-svh flex-col justify-between bg-brand p-12 lg:flex">
 				<Link
 					href="/"

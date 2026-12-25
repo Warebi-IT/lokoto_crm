@@ -186,7 +186,7 @@ export function PublicShell({
 	children: ReactNode;
 }) {
 	return (
-		<div className="flex min-h-svh flex-col bg-background text-base text-foreground">
+		<div className="theme-light flex min-h-svh flex-col bg-background text-base text-foreground">
 			<main
 				id="contenu"
 				className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pb-12 sm:px-6 md:pb-16"

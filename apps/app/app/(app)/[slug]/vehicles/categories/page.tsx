@@ -36,7 +36,9 @@ export default function CategoriesPage() {
 			</PageShellHeader>
 
 			<PageShellContent className="min-h-0">
-				<FleetTabs active="categories" />
+				<Suspense fallback={null}>
+					<FleetTabs active="categories" />
+				</Suspense>
 				<Suspense fallback={<PageShellLoading />}>
 					<Categories />
 				</Suspense>

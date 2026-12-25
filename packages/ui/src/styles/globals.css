@@ -4,9 +4,10 @@
 
 @source "../../**/*.{ts,tsx}";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *):not(:is(.theme-light, .theme-light *)));
 
-:root {
+:root,
+.theme-light {
 	--background: #f4f6f4;
 	--foreground: #121414;
 	--card: #ffffff;
@@ -252,6 +253,10 @@
 	--text-display: 2rem;
 	--text-display--line-height: 2.5rem;
 	--text-display--letter-spacing: -0.02em;
+}
+
+.theme-light {
+	color-scheme: light;
 }
 
 @utility pb-safe {
