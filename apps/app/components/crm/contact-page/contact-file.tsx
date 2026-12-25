@@ -318,6 +318,7 @@ function ContactPieces({ contact }: { contact: Contact }) {
 									tone={status.tone}
 									icon={status.icon}
 									label={status.label}
+									wrap
 								/>
 							</span>
 							<span className="flex min-w-0 flex-col">

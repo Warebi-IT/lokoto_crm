@@ -77,6 +77,7 @@ function StatusIndicator({
 	label,
 	busy = false,
 	size = "default",
+	wrap = false,
 	className,
 	...props
 }: Omit<React.ComponentProps<"span">, "color"> & {
@@ -85,6 +86,7 @@ function StatusIndicator({
 	label: React.ReactNode;
 	busy?: boolean;
 	size?: StatusSize;
+	wrap?: boolean;
 }) {
 	const Glyph = icon ?? TONE_ICON[tone];
 
@@ -95,6 +97,7 @@ function StatusIndicator({
 			data-size={size}
 			className={cn(
 				"inline-flex h-6 min-w-0 max-w-full items-center gap-1 rounded-full pr-2 pl-1 font-medium text-xs leading-4",
+				wrap && "h-auto min-h-6 rounded-lg py-1",
 				TONE_CLASS[tone],
 				className,
 			)}
@@ -105,7 +108,7 @@ function StatusIndicator({
 			) : (
 				<Glyph aria-hidden="true" className="size-4 shrink-0" />
 			)}
-			<span className="truncate">{label}</span>
+			<span className={wrap ? "min-w-0" : "truncate"}>{label}</span>
 		</span>
 	);
 }
