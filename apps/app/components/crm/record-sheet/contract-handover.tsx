@@ -883,6 +883,7 @@ function ReturnDialog({
 					<StatusIndicator
 						tone="warning"
 						label={t.handover.carburantManquant(fuelGap)}
+						wrap
 					/>
 				) : fuelGap < 0 ? (
 					<span>{t.handover.carburantPlus}</span>
@@ -900,7 +901,7 @@ function ReturnDialog({
 				? damage.description || t.handover.nonRenseigne
 				: t.handover.aucunDegat,
 			gap: damaged ? (
-				<StatusIndicator tone="error" label={t.handover.nouveauDommage} />
+				<StatusIndicator tone="error" label={t.handover.nouveauDommage} wrap />
 			) : null,
 		},
 	];
