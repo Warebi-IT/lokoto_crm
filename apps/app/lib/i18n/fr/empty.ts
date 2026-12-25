@@ -1,0 +1,16 @@
+export const empty = {
+	contrats: "Aucun contrat pour l’instant",
+	contratsAide: "Une réservation crée le premier contrat.",
+	contratsFiltre: "Aucun contrat ne correspond à cette recherche",
+	flotte: "Aucun véhicule dans la flotte",
+	flotteAide: "Ajoutez un premier véhicule pour le louer.",
+	flotteFiltre: "Aucun véhicule ne correspond à cette recherche",
+	factures: "Aucune facture pour l’instant",
+	facturesAide: "Une facture se prépare depuis la fiche d’un contrat.",
+	facturesFiltre: "Aucune facture ne correspond à cette recherche",
+	voirLesContrats: "Voir les contrats",
+	nouvelleReservation: "Nouvelle réservation",
+	ajouterUnVehicule: "Ajouter un véhicule",
+	changerLesDates: "Changer les dates",
+	effacer: "Effacer la recherche",
+};

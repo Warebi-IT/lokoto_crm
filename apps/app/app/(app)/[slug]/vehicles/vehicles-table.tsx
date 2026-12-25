@@ -3,6 +3,7 @@
 import Grid from "@carbon/icons-react/es/Grid";
 import List from "@carbon/icons-react/es/List";
 import WarningAlt from "@carbon/icons-react/es/WarningAlt";
+import { Button } from "@crm/ui/components/button";
 import {
 	DataTable,
 	type DataTableColumn,
@@ -10,17 +11,10 @@ import {
 } from "@crm/ui/components/data-table";
 import { EmptyCellValue } from "@crm/ui/components/empty-cell";
 import { Icon } from "@crm/ui/components/icon";
-import {
-	RecordTile,
-	RecordTileAmount,
-	RecordTileHeader,
-	RecordTileLine,
-	RecordTileMedia,
-	RecordTileTitle,
-} from "@crm/ui/components/record-tile";
 import { Spinner } from "@crm/ui/components/spinner";
 import { StatusIndicator } from "@crm/ui/components/status-indicator";
 import { ToggleGroup, ToggleGroupItem } from "@crm/ui/components/toggle-group";
+import { VehicleEmpty } from "@crm/ui/components/vehicle-empty";
 import type { VehicleDrawing } from "@crm/ui/components/vehicle-illustration";
 import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import {
@@ -30,12 +24,13 @@ import {
 import { useTableSelection } from "@crm/ui/hooks/use-table-selection";
 import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import Image from "next/image";
+import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { useMemo, useState } from "react";
+import { useMemo, } from "react";
 import { useFieldColumns } from "@/components/crm/fields/field-columns";
 import { usePrefetchRecord } from "@/components/crm/record-sheet/record-prefetch";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
+import { hasFilters } from "@/components/data-table/has-filters";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { LocalDay, LocalRelativeTime } from "@/components/local-date-time";
@@ -43,11 +38,11 @@ import { t } from "@/lib/i18n";
 import { formatReported } from "@/lib/reported-money";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { usePermission } from "@/lib/use-permission";
 import { isAwaitingPhoto, VEHICLE_PHOTO_POLL_MS } from "@/lib/vehicle-photo";
 import {
 	vehicleStatusIcon,
 	vehicleStatusTone,
-	vehicleTypeIcon,
 } from "@/lib/vehicle-status";
 import { VehiclesBulkActions } from "./vehicles-bulk-actions";
 import { vehiclesSearchParams } from "./vehicles-search-params";
@@ -306,6 +301,7 @@ export function FleetSummary() {
 }
 
 export function VehiclesTable() {
+	const mayWrite = usePermission("vehicle.write");
 	const openRecord = useOpenRecord();
 	const trpc = useTRPC();
 	const prefetchRecord = usePrefetchRecord();
@@ -456,7 +452,23 @@ export function VehiclesTable() {
 				loading={vehicles.isFetching}
 				onRowHover={(row) => prefetchRecord({ kind: "vehicle", id: row.id })}
 				onRowClick={(row) => openRecord({ kind: "vehicle", id: row.id })}
-				empty={t.vehicles.aucunVehiculeNeCorrespondACette}
+				empty={
+					hasFilters(query.filters, input.q) ? (
+						t.empty.flotteFiltre
+					) : (
+						<VehicleEmpty
+							title={t.empty.flotte}
+							description={t.empty.flotteAide}
+							action={
+								mayWrite ? (
+									<Button asChild variant="ink">
+										<Link href="?new=true">{t.empty.ajouterUnVehicule}</Link>
+									</Button>
+								) : undefined
+							}
+						/>
+					)
+				}
 				meta={
 					unconverted && unconverted.count > 0 ? (
 						<span className="text-muted-foreground">

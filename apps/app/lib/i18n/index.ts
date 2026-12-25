@@ -14,6 +14,7 @@ import { contractPage } from "./fr/contract-page";
 import { contractSheet } from "./fr/contract-sheet";
 import { damage } from "./fr/damage";
 import { dashboard } from "./fr/dashboard";
+import { empty } from "./fr/empty";
 import { fields } from "./fr/fields";
 import { finance } from "./fr/finance";
 import { fleet } from "./fr/fleet";
@@ -47,6 +48,7 @@ export const fr = {
 	contractPage,
 	contractSheet,
 	damage,
+	empty,
 	dashboard,
 	fields,
 	finance,

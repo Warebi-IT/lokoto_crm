@@ -1,4 +1,5 @@
 import { LogoLockup, Wordmark } from "@crm/ui/components/logo";
+import { VehicleIllustration } from "@crm/ui/components/vehicle-illustration";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { t } from "@/lib/i18n";
@@ -6,7 +7,11 @@ import { t } from "@/lib/i18n";
 export function AuthShell({ children }: { children: ReactNode }) {
 	return (
 		<main className="theme-light grid min-h-svh bg-card text-foreground lg:grid-cols-2">
-			<section className="hidden min-h-svh flex-col justify-between bg-brand p-12 lg:flex">
+			<section className="relative isolate hidden min-h-svh flex-col justify-between overflow-hidden bg-primary p-12 lg:flex">
+				<span
+					aria-hidden="true"
+					className="pointer-events-none absolute -right-32 -bottom-48 -z-10 size-160 rounded-full bg-brand"
+				/>
 				<Link
 					href="/"
 					aria-label={t.navigation.accueil}
@@ -19,7 +24,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
 					{t.navigation.slogan}
 				</p>
 
-				<span aria-hidden="true" />
+				<span aria-hidden="true" className="w-full max-w-lg self-end">
+					<VehicleIllustration drawing="suv" shade="white" />
+				</span>
 			</section>
 
 			<section className="flex min-h-svh flex-col px-4 py-8 sm:px-8 lg:px-16">
@@ -48,7 +55,7 @@ export function AuthHeading({
 				<LogoLockup markClassName="size-8" wordmarkClassName="text-2xl" />
 			</Link>
 			<div className="flex flex-col gap-1">
-				<h1 className="font-semibold text-2xl leading-8 tracking-tight text-balance">
+				<h1 className="font-semibold text-display leading-10 text-balance">
 					{title}
 				</h1>
 				<p className="max-w-[40ch] text-muted-foreground text-sm leading-6 text-pretty">

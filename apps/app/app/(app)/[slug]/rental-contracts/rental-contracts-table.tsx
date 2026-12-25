@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@crm/ui/components/button";
 import { type CountTab, CountTabs } from "@crm/ui/components/count-tabs";
 import {
 	DataTable,
@@ -7,11 +8,13 @@ import {
 	type DataTableFacet,
 } from "@crm/ui/components/data-table";
 import { EmptyCellValue } from "@crm/ui/components/empty-cell";
+import { VehicleEmpty } from "@crm/ui/components/vehicle-empty";
 import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import { useTableSelection } from "@crm/ui/hooks/use-table-selection";
 import { dayInAppZone, formatMoney } from "@crm/ui/lib/format";
 import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { type CSSProperties, createContext, useContext, useMemo } from "react";
 import { contactName } from "@/components/crm/contact-name";
 import { useFieldColumns } from "@/components/crm/fields/field-columns";
@@ -19,6 +22,7 @@ import { OwnerCell } from "@/components/crm/owner-cell";
 import { usePrefetchRecord } from "@/components/crm/record-sheet/record-prefetch";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { RentalStatusIndicator } from "@/components/crm/rental-status";
+import { hasFilters } from "@/components/data-table/has-filters";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import {
@@ -285,7 +289,7 @@ function useContracts() {
 	});
 	const counts = contracts.data?.facetCounts?.status ?? {};
 	const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-	return { query, contracts, counts, total };
+	return { query, input, contracts, counts, total };
 }
 
 export function ContractsSummary() {
@@ -300,7 +304,7 @@ export function RentalContractsTable() {
 	const openRecord = useOpenRecord();
 	const trpc = useTRPC();
 	const prefetchRecord = usePrefetchRecord();
-	const { query, contracts, counts, total } = useContracts();
+	const { query, input, contracts, counts, total } = useContracts();
 	const users = useQuery(trpc.users.list.queryOptions());
 
 	const rows = contracts.data?.rows ?? [];
@@ -400,7 +404,21 @@ export function RentalContractsTable() {
 					onRowClick={(row) =>
 						openRecord({ kind: "rentalContract", id: row.id })
 					}
-					empty={t.rentalContracts.aucunContratDeLocationNeCorrespond}
+					empty={
+						hasFilters(query.filters, input.q) ? (
+							t.empty.contratsFiltre
+						) : (
+							<VehicleEmpty
+								title={t.empty.contrats}
+								description={t.empty.contratsAide}
+								action={
+									<Button asChild variant="ink">
+										<Link href="?new=true">{t.empty.nouvelleReservation}</Link>
+									</Button>
+								}
+							/>
+						)
+					}
 					meta={
 						<span className="text-muted-foreground">
 							{t.rentalContracts.affiches(

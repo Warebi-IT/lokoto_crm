@@ -8,10 +8,13 @@ import {
 } from "@crm/ui/components/data-table";
 import { EmptyCellValue } from "@crm/ui/components/empty-cell";
 import { StatusIndicator } from "@crm/ui/components/status-indicator";
+import { VehicleEmpty } from "@crm/ui/components/vehicle-empty";
 import { formatMoney } from "@crm/ui/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { toast } from "sonner";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
+import { hasFilters } from "@/components/data-table/has-filters";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { LocalDay } from "@/components/local-date-time";
@@ -20,6 +23,7 @@ import { t } from "@/lib/i18n";
 import { invoiceIcon, invoiceTone } from "@/lib/invoice-status";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { useWorkspaceUrl } from "@/lib/use-workspace-url";
 import { invoicesSearchParams } from "./invoices-search-params";
 
 type InvoiceRow = RouterOutputs["invoices"]["list"]["rows"][number];
@@ -92,6 +96,7 @@ const COLUMNS: DataTableColumn<InvoiceRow>[] = [
 ];
 
 export function InvoicesTable() {
+	const workspaceUrl = useWorkspaceUrl();
 	const openRecord = useOpenRecord();
 	const trpc = useTRPC();
 	const { query, input } = useTableQuery(invoicesSearchParams);
@@ -147,7 +152,23 @@ export function InvoicesTable() {
 			onRowClick={(row) =>
 				openRecord({ kind: "rentalContract", id: row.rentalContractId })
 			}
-			empty={t.billing.aucune}
+			empty={
+				hasFilters(query.filters, input.q) ? (
+					t.empty.facturesFiltre
+				) : (
+					<VehicleEmpty
+						title={t.empty.factures}
+						description={t.empty.facturesAide}
+						action={
+							<Button asChild variant="ink">
+								<Link href={workspaceUrl("/rental-contracts")}>
+									{t.empty.voirLesContrats}
+								</Link>
+							</Button>
+						}
+					/>
+				)
+			}
 			meta={
 				<span className="flex items-center gap-4">
 					{t.billing.compte(invoices.data?.total ?? 0)}
@@ -163,4 +184,17 @@ export function InvoicesTable() {
 			}
 		/>
 	);
+}
+
+export function InvoicesSummary() {
+	const trpc = useTRPC();
+	const { input } = useTableQuery(invoicesSearchParams);
+	const invoices = useQuery({
+		...trpc.invoices.list.queryOptions(input),
+		placeholderData: (previous) => previous,
+	});
+	if (!invoices.data) return null;
+	const status = invoices.data.facetCounts?.status ?? {};
+	const total = Object.values(status).reduce((sum, count) => sum + count, 0);
+	return <>{t.billing.resume(total, status.ISSUED ?? 0)}</>;
 }

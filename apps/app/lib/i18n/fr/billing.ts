@@ -62,4 +62,8 @@ export const billing = {
 	stockageAbsent:
 		"Le stockage de fichiers n’est pas configuré : le logo ne peut pas être ajouté.",
 	echecEnvoi: "L’envoi du logo a échoué.",
+	resume: (total: number, issued: number) =>
+		total === 0
+			? "Aucune facture pour l’instant."
+			: `${total} ${total > 1 ? "factures" : "facture"}${issued > 0 ? `, dont ${issued} en attente de paiement` : ""}.`,
 };

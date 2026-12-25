@@ -11,7 +11,6 @@ import {
 	EmptyTitle,
 } from "@crm/ui/components/empty";
 import { Field, FieldLabel } from "@crm/ui/components/field";
-import { Icon } from "@crm/ui/components/icon";
 import {
 	RecordTile,
 	RecordTileAmount,
@@ -23,10 +22,10 @@ import {
 } from "@crm/ui/components/record-tile";
 import { Skeleton } from "@crm/ui/components/skeleton";
 import { StatusIndicator } from "@crm/ui/components/status-indicator";
+import { VehicleEmpty } from "@crm/ui/components/vehicle-empty";
 import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import { dayInAppZone, formatMoney } from "@crm/ui/lib/format";
 import { useQuery } from "@tanstack/react-query";
-import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 import { t } from "@/lib/i18n";
@@ -36,7 +35,6 @@ import { useWorkspaceUrl } from "@/lib/use-workspace-url";
 import {
 	vehicleStatusIcon,
 	vehicleStatusTone,
-	vehicleTypeIcon,
 } from "@/lib/vehicle-status";
 
 type AvailableVehicle =
@@ -149,16 +147,15 @@ export function AvailabilityView() {
 					))}
 				</ResultGrid>
 			) : available.length === 0 ? (
-				<Empty>
-					<EmptyHeader>
-						<EmptyTitle>{t.availability.aucunDisponible}</EmptyTitle>
-						<EmptyDescription>
-							{fleet.isSuccess && fleetRows.length === 0
-								? t.availability.aucunVehiculeTrouve
-								: t.availability.aucunDisponibleAide}
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
+				<VehicleEmpty
+					className="rounded-xl bg-card"
+					title={t.availability.aucunDisponible}
+					description={
+						fleet.isSuccess && fleetRows.length === 0
+							? t.availability.aucunVehiculeTrouve
+							: t.availability.aucunDisponibleAide
+					}
+				/>
 			) : (
 				<DashboardSection
 					title={t.availability.resultats(available.length, days)}
