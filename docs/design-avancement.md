@@ -12,7 +12,7 @@ utiliser le `.env` du dépôt principal (Neon distant).
 - [x] Organisation
 - [x] 1 Fichiers privés (commit aac11b8)
 - [x] 2 Fondations
-- [ ] 3 Marque, navigation, connexion
+- [x] 3 Marque, navigation, connexion
 - [ ] 4 Accueil, contrats, départ, retour
 - [ ] 5 Autres écrans
 - [ ] 6 Page publique
@@ -38,3 +38,16 @@ utiliser le `.env` du dépôt principal (Neon distant).
   remplacé par un cercle. Ombres de repos retirées.
 - Étape 2 : icônes lucide restantes dans packages/ui (select, checkbox…) non
   remplacées par Carbon.
+- Étape 3 : aucun SVG Lokoto dans le dépôt. Logo provisoire : carré #008b3a et « L »
+  blanc tracé en chemin (pas en police, pour que le favicon ne dépende d'aucune
+  police). Tout est dans packages/ui/src/components/logo.tsx ; les PNG et ICO de
+  apps/app/public sont générés à partir du même chemin.
+- Étape 3 : le nom de l'agence s'affiche tel quel dans l'en-tête (le suffixe « CRM »
+  ajouté automatiquement est retiré ; agence sans nom → « Lokoto »).
+- Étape 3 : connexion, inscription, code d'agence et page publique forcés en thème
+  clair (forcedTheme de next-themes selon le chemin).
+- Étape 3 : l'en-tête ne contient plus le bouton menu ni le logo (le logo est dans
+  la barre). Le menu du compte garde le choix clair/sombre.
+- Étape 3 : textes « CRM » de l'agent (anglais, hors périmètre de traduction)
+  remplacés par « Lokoto ». Pied de page de la page d'accueil marketing : mention
+  Comp AI et lien retirés.

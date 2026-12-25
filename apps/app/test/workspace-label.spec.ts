@@ -3,27 +3,19 @@ import { DEFAULT_WORKSPACE_NAME } from "@crm/auth";
 import { workspaceLabel } from "../lib/workspace-label";
 
 describe("what the header calls this install", () => {
-	it("does not say CRM twice before anybody has named the workspace", () => {
-		expect(workspaceLabel(DEFAULT_WORKSPACE_NAME)).toBe("CRM");
+	it("says Lokoto before anybody has named the agency", () => {
+		expect(workspaceLabel(DEFAULT_WORKSPACE_NAME)).toBe("Lokoto");
 	});
 
-	it("falls back to CRM while the workspace is still loading", () => {
-		expect(workspaceLabel(undefined)).toBe("CRM");
-		expect(workspaceLabel("")).toBe("CRM");
-		expect(workspaceLabel("   ")).toBe("CRM");
+	it("falls back to Lokoto while the agency is still loading", () => {
+		expect(workspaceLabel(undefined)).toBe("Lokoto");
+		expect(workspaceLabel("")).toBe("Lokoto");
+		expect(workspaceLabel("   ")).toBe("Lokoto");
 	});
 
-	it("names the company once it has one", () => {
-		expect(workspaceLabel("Acme")).toBe("Acme CRM");
-		expect(workspaceLabel("  Acme  ")).toBe("Acme CRM");
-	});
-
-	it("does not repeat a company that already ends in CRM", () => {
+	it("shows the agency name as it was typed, without a suffix", () => {
+		expect(workspaceLabel("Dakar Auto")).toBe("Dakar Auto");
+		expect(workspaceLabel("  Dakar Auto  ")).toBe("Dakar Auto");
 		expect(workspaceLabel("Acme CRM")).toBe("Acme CRM");
-		expect(workspaceLabel("Acme crm")).toBe("Acme crm");
-	});
-
-	it("still appends to a name that merely contains the letters", () => {
-		expect(workspaceLabel("CRMSoft")).toBe("CRMSoft CRM");
 	});
 });

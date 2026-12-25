@@ -1,19 +1,79 @@
+import { cn } from "@crm/ui/lib/utils";
 import type * as React from "react";
 
-const Logo = (props: React.SVGProps<SVGSVGElement>) => (
+export const LOKOTO_NAME = "Lokoto";
+
+export const LOKOTO_MARK_PATH = "M190 112h76v220h108v68H190z";
+
+const Logo = ({ className, ...props }: React.SVGProps<SVGSVGElement>) => (
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
-		width={512}
-		height={512}
 		viewBox="0 0 512 512"
-		fill="none"
-		aria-label="Comp AI Logo"
+		role="img"
+		aria-label={LOKOTO_NAME}
+		className={cn("shrink-0", className)}
 		{...props}
 	>
-		<path
-			d="m384 99.548 -16.066 -12.508L256.021 0 0 199.096v113.782L256.021 512 512 312.879V199.096zm-127.98 -49.419 79.695 61.975 -40.944 31.803 -3.661 2.837 -35.091 -27.287 -102.399 79.638 35.09 27.287 32.218 25.088 35.09 27.288L358.4 199.074l-35.047 -27.288 3.659 -2.837 40.943 -31.803 79.651 61.952 -40.943 31.852 -150.62 117.163 -79.695 -61.974 -32.218 -25.041 -38.752 -30.125 -40.922 -31.849z"
-			fill="currentColor"
-		/>
+		<rect width="512" height="512" rx="96" fill="var(--brand)" />
+		<path d={LOKOTO_MARK_PATH} fill="var(--brand-foreground)" />
 	</svg>
 );
+
+type WordmarkTone = "brand" | "rail" | "onBrand" | "current";
+
+const WORDMARK_TONE: Record<WordmarkTone, string> = {
+	brand: "text-brand",
+	rail: "text-sidebar-primary",
+	onBrand: "text-sidebar",
+	current: "",
+};
+
+function Wordmark({
+	tone = "brand",
+	className,
+	...props
+}: React.ComponentProps<"span"> & { tone?: WordmarkTone }) {
+	return (
+		<span
+			data-slot="wordmark"
+			className={cn(
+				"font-sans font-semibold leading-none tracking-tight",
+				WORDMARK_TONE[tone],
+				className,
+			)}
+			{...props}
+		>
+			{LOKOTO_NAME}
+		</span>
+	);
+}
+
+function LogoLockup({
+	tone = "brand",
+	className,
+	markClassName,
+	wordmarkClassName,
+}: {
+	tone?: WordmarkTone;
+	className?: string;
+	markClassName?: string;
+	wordmarkClassName?: string;
+}) {
+	return (
+		<span
+			role="img"
+			aria-label={LOKOTO_NAME}
+			className={cn("inline-flex items-center gap-2", className)}
+		>
+			<Logo aria-hidden="true" className={cn("size-6", markClassName)} />
+			<Wordmark
+				aria-hidden="true"
+				tone={tone}
+				className={cn("text-xl", wordmarkClassName)}
+			/>
+		</span>
+	);
+}
+
+export { Logo, LogoLockup, Wordmark };
 export default Logo;

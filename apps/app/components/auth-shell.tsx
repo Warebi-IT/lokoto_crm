@@ -1,51 +1,29 @@
-import Logo from "@crm/ui/components/logo";
+import { LogoLockup, Wordmark } from "@crm/ui/components/logo";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AuthShader } from "@/components/auth-shader";
 import { t } from "@/lib/i18n";
 
 export function AuthShell({ children }: { children: ReactNode }) {
 	return (
-		<main className="dark grid min-h-svh bg-background text-foreground lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)]">
-			<section className="relative hidden min-h-svh overflow-hidden bg-muted p-8 lg:flex lg:flex-col lg:justify-between xl:p-12">
-				<AuthShader />
+		<main className="grid min-h-svh bg-card text-foreground lg:grid-cols-2">
+			<section className="hidden min-h-svh flex-col justify-between bg-brand p-12 lg:flex">
+				<Link
+					href="/"
+					aria-label={t.navigation.accueil}
+					className="flex w-fit rounded-md outline-none focus-visible:outline-2 focus-visible:outline-sidebar focus-visible:outline-offset-2"
+				>
+					<Wordmark tone="onBrand" className="text-4xl" />
+				</Link>
 
-				<div className="relative flex gap-2 text-sm/5">
-					<Link href="/" aria-label={t.navigation.accueil} className="flex">
-						<Logo className="size-5 shrink-0" />
-					</Link>
-				</div>
-
-				<div className="relative flex max-w-lg flex-col gap-8">
-					<div className="flex flex-col gap-4">
-						<p className="font-mono text-xs/4 text-muted-foreground uppercase">
-							CRM
-						</p>
-						<h1 className="max-w-[14ch] text-5xl/14 font-semibold text-balance">
-							{t.navigation.chaqueClientAuMemeEndroit}
-						</h1>
-					</div>
-				</div>
-
-				<p className="relative font-mono text-xs/4 text-muted-foreground">
-					{t.navigation.faitAvecSoinPar}{" "}
-					<a
-						href="https://trycomp.ai"
-						target="_blank"
-						rel="noreferrer"
-						className="underline underline-offset-4 hover:text-foreground"
-					>
-						Comp AI
-					</a>
+				<p className="max-w-[16ch] font-semibold text-brand-foreground text-hero">
+					{t.navigation.slogan}
 				</p>
+
+				<span aria-hidden="true" />
 			</section>
 
-			<section className="flex min-h-svh flex-col bg-background px-6 py-8 sm:px-10 lg:px-14">
-				<div className="flex gap-2 text-sm/5 max-lg:hidden lg:invisible">
-					<Logo className="size-5 shrink-0" />
-				</div>
-
-				<div className="flex flex-1 items-center justify-center py-12">
+			<section className="flex min-h-svh flex-col px-4 py-8 sm:px-8 lg:px-16">
+				<div className="flex flex-1 items-center justify-center py-8">
 					<div className="flex w-full max-w-sm flex-col gap-8">{children}</div>
 				</div>
 			</section>
@@ -61,15 +39,19 @@ export function AuthHeading({
 	description: ReactNode;
 }) {
 	return (
-		<div className="flex flex-col gap-4 text-left">
-			<Link href="/" aria-label={t.navigation.accueil} className="flex">
-				<Logo className="size-6 shrink-0" />
+		<div className="flex flex-col gap-6 text-left">
+			<Link
+				href="/"
+				aria-label={t.navigation.accueil}
+				className="flex w-fit rounded-md outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden"
+			>
+				<LogoLockup markClassName="size-8" wordmarkClassName="text-2xl" />
 			</Link>
 			<div className="flex flex-col gap-1">
-				<h2 className="text-2xl/8 font-semibold tracking-tight text-balance">
+				<h1 className="font-semibold text-2xl leading-8 tracking-tight text-balance">
 					{title}
-				</h2>
-				<p className="max-w-[32ch] text-sm/5 text-muted-foreground text-pretty">
+				</h1>
+				<p className="max-w-[40ch] text-muted-foreground text-sm leading-6 text-pretty">
 					{description}
 				</p>
 			</div>

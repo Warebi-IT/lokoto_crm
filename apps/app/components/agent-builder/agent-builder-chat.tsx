@@ -1146,7 +1146,7 @@ function ReviewAgentCard({
 					<ReviewRow label="Scope">
 						<AgentScopeBadges
 							scopes={manifest.access}
-							fallback="Bounded CRM read access"
+							fallback="Bounded Lokoto read access"
 						/>
 					</ReviewRow>
 				</div>
@@ -1262,7 +1262,7 @@ function DeployedAgentCard({
 			<div className="flex flex-col gap-1">
 				<p className="text-sm leading-5">{agent.name} is live.</p>
 				<p className="text-muted-foreground text-sm leading-5">
-					I created the Eve agent, applied its bounded CRM and integration
+					I created the Eve agent, applied its bounded Lokoto and integration
 					access, and scheduled its first run.
 				</p>
 			</div>

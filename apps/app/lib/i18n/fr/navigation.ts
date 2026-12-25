@@ -1,11 +1,17 @@
 export const navigation = {
-	vueDEnsemble: "Vue d’ensemble",
+	vueDEnsemble: "Accueil",
+	contrats: "Contrats",
+	plus: "Plus",
+	autresRubriques: "Autres rubriques",
+	allerAuContenu: "Aller au contenu",
+	demandesATraiter: (count: number) =>
+		count === 1 ? "1 demande à traiter" : `${count} demandes à traiter`,
 	finance: "Finance",
 	clients: "Clients",
 	vehicules: "Flotte",
 	planning: "Planning",
 	disponibilite: "Disponibilité",
-	contratsDeLocation: "Contrats de location",
+	contratsDeLocation: "Contrats",
 	chat: "Chat",
 	parametres: "Paramètres",
 	navigationPrincipale: "Navigation principale",
@@ -25,6 +31,5 @@ export const navigation = {
 	fermer: "Fermer",
 	lAgentFaitDesRecherches: "L’agent fait des recherches",
 	pasEncoreConnu: "Pas encore connu",
-	chaqueClientAuMemeEndroit: "Chaque client au même endroit.",
-	faitAvecSoinPar: "Fait avec soin par",
+	slogan: "Votre flotte, vos contrats, vos encaissements.",
 } as const;

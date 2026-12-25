@@ -246,9 +246,20 @@
 	--shadow-xl: var(--shadow-xl);
 	--shadow-2xl: var(--shadow-2xl);
 	--font-heading: var(--font-sans);
+	--text-hero: 2.5rem;
+	--text-hero--line-height: 3rem;
+	--text-hero--letter-spacing: -0.02em;
 	--text-display: 2rem;
 	--text-display--line-height: 2.5rem;
 	--text-display--letter-spacing: -0.02em;
+}
+
+@utility pb-safe {
+	padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pb-bottom-nav {
+	padding-bottom: calc(4rem + env(safe-area-inset-bottom));
 }
 
 @utility font-numeric {

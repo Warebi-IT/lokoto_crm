@@ -41,7 +41,7 @@ export const contractSheet = {
 	agent: "Agent",
 	contratDeLocation: "Contrat de location",
 	sesPaiementsIncidentsEtatsDesLieux:
-		"Ses paiements, incidents, états des lieux et conversations sont également supprimés. Le véhicule et le client restent dans le CRM.",
+		"Ses paiements, incidents, états des lieux et conversations sont également supprimés. Le véhicule et le client restent dans Lokoto.",
 	total: "Total",
 	dates: "Dates",
 	vendeur: "Vendeur",

@@ -173,8 +173,8 @@ export function ShareChatDialog({
 							/>
 							<ShareChoice
 								selected={shared === true}
-								label="Anyone in Comp AI with the link"
-								detail="Read-only"
+								label="Toute personne de l’agence ayant le lien"
+								detail="Lecture seule"
 								disabled={createAction.pending || revokeAction.pending}
 								onSelect={() => {
 									if (!shareToken) createAction.run();

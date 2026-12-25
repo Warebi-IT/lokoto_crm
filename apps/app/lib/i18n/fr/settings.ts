@@ -9,7 +9,7 @@ export const settings = {
 	enregistrer: "Enregistrer",
 	nom: "Nom",
 	afficheLorsqueLeCrmFaitReference:
-		"Affiché lorsque le CRM fait référence à votre agence.",
+		"Affiché lorsque Lokoto fait référence à votre agence.",
 	siteWeb: "Site web",
 	leSiteWebDeVotreAgence: "Le site web de votre agence.",
 	codeDeLEntreprise: "Code de l'entreprise",

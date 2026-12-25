@@ -49,7 +49,7 @@ const VERBS: Record<string, string> = {
 	read_crm_history: "Read our emails and meetings with them",
 	read_rental_contract_history:
 		"Read the rental contract and where it has been",
-	search_crm: "Looked the record up in the CRM",
+	search_crm: "Looked the record up in Lokoto",
 	resolve_linkedin_profile: "Searched for their LinkedIn profile",
 	get_linkedin_profile: "Read a LinkedIn profile",
 	get_contact_work_history: "Read their work history",
@@ -67,7 +67,7 @@ const VERBS: Record<string, string> = {
 	set_chat_title: "Named this chat",
 	list_fields: "Read what this workspace tracks",
 	set_field_value: "Filled in a custom field",
-	manage_fields: "Changed what the CRM tracks",
+	manage_fields: "Changed what Lokoto tracks",
 	archive_field: "Asked to retire a field",
 
 	load_skill: "Read its instructions for this",
