@@ -107,6 +107,7 @@ export type DataTableProps<TRow, TSub> = {
 	className?: string;
 	tableClassName?: string;
 	renderCard?: (row: TRow) => ReactNode;
+	cardsBelowMd?: boolean;
 	cardsClassName?: string;
 };
 
@@ -171,9 +172,11 @@ export function DataTable<TRow, TSub = unknown>({
 	className,
 	tableClassName,
 	renderCard,
+	cardsBelowMd = false,
 	cardsClassName,
 }: DataTableProps<TRow, TSub>) {
-	const cardMode = renderCard != null;
+	const cardMode = renderCard != null && !cardsBelowMd;
+	const responsiveCards = renderCard != null && cardsBelowMd;
 	const [expandedIds, setExpandedIds] = useQueryState(
 		"expand",
 		parseAsArrayOf(parseAsString).withDefault([]),
@@ -463,8 +466,13 @@ export function DataTable<TRow, TSub = unknown>({
 				</div>
 			</div>
 
-			{cardMode ? (
-				<div className="min-h-0 flex-1 overflow-auto">
+			{renderCard ? (
+				<div
+					className={cn(
+						"min-h-0 flex-1 overflow-auto",
+						responsiveCards && "md:hidden",
+					)}
+				>
 					{deferredRows.length === 0 ? (
 						<div className="flex min-h-40 items-center justify-center rounded-xl border bg-card px-4 py-8 text-center text-muted-foreground">
 							{loading ? <Spinner /> : (empty ?? labels.noResults)}
@@ -513,13 +521,17 @@ export function DataTable<TRow, TSub = unknown>({
 						</div>
 					)}
 				</div>
-			) : (
+			) : null}
+			{cardMode ? null : (
 				<Table
 					className={cn(
 						"table-fixed [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4",
 						tableClassName,
 					)}
-					containerClassName="min-h-0 flex-1 overflow-auto rounded-xl border bg-card"
+					containerClassName={cn(
+						"min-h-0 flex-1 overflow-auto rounded-xl border bg-card",
+						responsiveCards && "max-md:hidden",
+					)}
 					overlay={
 						deferredRows.length === 0 ? (
 							<div className="absolute inset-x-0 top-11 bottom-0 flex items-center justify-center px-4 py-8 text-center text-muted-foreground">

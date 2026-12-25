@@ -3,6 +3,7 @@
 import Add from "@carbon/icons-react/es/Add";
 import Calendar from "@carbon/icons-react/es/Calendar";
 import Close from "@carbon/icons-react/es/Close";
+import Currency from "@carbon/icons-react/es/Currency";
 import Edit from "@carbon/icons-react/es/Edit";
 import OverflowMenuVertical from "@carbon/icons-react/es/OverflowMenuVertical";
 import PiggyBank from "@carbon/icons-react/es/PiggyBank";
@@ -106,6 +107,7 @@ import type { RouterOutputs } from "@/lib/trpc/types";
 import { uploadErrorMessage } from "@/lib/upload-error";
 import { usePermission } from "@/lib/use-permission";
 import { ContractBilling } from "./contract-billing";
+import { NextContractAction } from "./contract-handover";
 import {
 	type Damage,
 	DamageFields,
@@ -249,6 +251,10 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 		trpc.rentalContracts.byId.queryOptions({ id: contractId }),
 	);
 	const contract = query.data;
+	const billing = useQuery({
+		...trpc.invoices.forContract.queryOptions({ rentalContractId: contractId }),
+		enabled: Boolean(contract),
+	});
 
 	const tabs: DetailSheetTab[] = contract
 		? [
@@ -256,6 +262,26 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 					value: "overview",
 					label: t.contractSheet.vueDEnsemble,
 					content: <ContractOverview contract={contract} />,
+				},
+				{
+					value: "payments",
+					label: t.contractSheet.paiements,
+					content: <ContractPayments contract={contract} />,
+				},
+				{
+					value: "inspections",
+					label: t.contractSheet.etatsDesLieux,
+					content: <ContractInspections contract={contract} />,
+				},
+				{
+					value: "billing",
+					label: t.billing.facture,
+					content: <ContractBilling contract={contract} />,
+				},
+				{
+					value: "activity",
+					label: t.contractSheet.activite,
+					content: <Timeline anchor={{ rentalContractId: contract.id }} />,
 				},
 				{
 					value: "drivers",
@@ -271,16 +297,6 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 					),
 				},
 				{
-					value: "payments",
-					label: t.contractSheet.paiements,
-					content: <ContractPayments contract={contract} />,
-				},
-				{
-					value: "billing",
-					label: t.billing.facture,
-					content: <ContractBilling contract={contract} />,
-				},
-				{
 					value: "incidents",
 					label: t.contractSheet.incidents,
 					destructive: true,
@@ -291,16 +307,6 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 							depositCurrency={contract.depositCurrency}
 						/>
 					),
-				},
-				{
-					value: "inspections",
-					label: t.contractSheet.etatsDesLieux,
-					content: <ContractInspections contract={contract} />,
-				},
-				{
-					value: "activity",
-					label: t.contractSheet.activite,
-					content: <Timeline anchor={{ rentalContractId: contract.id }} />,
 				},
 				{
 					value: "agent",
@@ -338,6 +344,10 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 			actions={
 				contract ? (
 					<>
+						<NextContractAction
+							contract={contract}
+							onOpenPayments={() => setTab("payments")}
+						/>
 						<RentalStatusMenu
 							contractId={contract.id}
 							status={contract.status}
@@ -354,6 +364,18 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 			stats={
 				contract ? (
 					<DetailSheetStats>
+						<DetailSheetStat label={t.handover.soldeRestantDu} icon={Currency}>
+							{billing.data ? (
+								<span className="font-numeric font-semibold">
+									{formatMoney(
+										billing.data.balanceCents,
+										billing.data.currency,
+									)}
+								</span>
+							) : (
+								<EmptyCellValue />
+							)}
+						</DetailSheetStat>
 						<DetailSheetStat label={t.contractSheet.total} icon={Wallet}>
 							<MoneyAmount
 								{...reportedAmount(

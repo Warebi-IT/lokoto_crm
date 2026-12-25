@@ -34,14 +34,13 @@ import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
-import { ExpiryBanner } from "./expiry-banner";
+import { CounterToday } from "./counter-today";
 import {
 	FleetDashboardOverview,
 	FleetDashboardTrends,
 } from "./fleet-dashboard";
 import { KpiSection } from "./kpi-section";
 import { overviewParsers } from "./overview-search-params";
-import { PendingRequests } from "./rental-contracts/pending-requests";
 
 const CELL = "px-4 py-2 align-middle";
 
@@ -101,8 +100,11 @@ export function DashboardSummary() {
 
 	if (!summary) {
 		return (
-			<div className="flex flex-1 justify-center py-12">
-				<Spinner />
+			<div className="flex flex-col gap-8">
+				<CounterToday />
+				<div className="flex justify-center py-12">
+					<Spinner />
+				</div>
 			</div>
 		);
 	}
@@ -111,9 +113,8 @@ export function DashboardSummary() {
 	const largestActiveCents = topActiveContracts[0]?.baseAmountCents ?? 0;
 
 	return (
-		<div className="flex flex-col gap-6">
-			<PendingRequests />
-			<ExpiryBanner />
+		<div className="flex flex-col gap-8">
+			<CounterToday />
 			<FleetDashboardOverview summary={summary} />
 			<KpiSection />
 

@@ -258,6 +258,10 @@
 	padding-bottom: env(safe-area-inset-bottom);
 }
 
+@utility pb-safe-footer {
+	padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
 @utility pb-bottom-nav {
 	padding-bottom: calc(4rem + env(safe-area-inset-bottom));
 }

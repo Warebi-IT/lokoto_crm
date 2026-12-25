@@ -13,7 +13,7 @@ utiliser le `.env` du dépôt principal (Neon distant).
 - [x] 1 Fichiers privés (commit aac11b8)
 - [x] 2 Fondations
 - [x] 3 Marque, navigation, connexion
-- [ ] 4 Accueil, contrats, départ, retour
+- [x] 4 Accueil, contrats, départ, retour
 - [ ] 5 Autres écrans
 - [ ] 6 Page publique
 - [ ] 7 Contrôle qualité
@@ -51,3 +51,18 @@ utiliser le `.env` du dépôt principal (Neon distant).
 - Étape 3 : textes « CRM » de l'agent (anglais, hors périmètre de traduction)
   remplacés par « Lokoto ». Pied de page de la page d'accueil marketing : mention
   Comp AI et lien retirés.
+- Étape 4 : accueil construit avec les requêtes existantes (liste des contrats
+  DRAFT et LATE, planning du jour, échéances véhicules), sans changer l'API.
+  Départs du jour = contrats DRAFT/RESERVED qui commencent aujourd'hui ; retours du
+  jour = ACTIVE/LATE qui finissent aujourd'hui (heure de Dakar = UTC).
+- Étape 4 : liste des contrats sans numéro ni solde dû (l'API de liste ne les
+  renvoie pas) ; on affiche le montant total. La fiche affiche le solde restant dû
+  (invoices.forContract.balanceCents, déjà existant).
+- Étape 4 : la signature n'est pas bloquante pour le départ (l'API ne l'exige
+  pas) : l'étape 4 l'indique « non signé » sans empêcher l'enregistrement.
+- Étape 4 : les contrôles affichés aux étapes (client, caution) reprennent les
+  règles de l'API pour les expliquer ; l'API reste seule juge et son message
+  s'affiche en clair. La caution affichée est celle du contrat ; l'API prend le
+  maximum avec la caution de la catégorie, d'où un refus possible affiché tel quel.
+- Étape 4 : départ et retour passent par vehicleInspections.create (comme avant),
+  dans une fenêtre en étapes plein écran sous 768 px, bouton fixe en bas.

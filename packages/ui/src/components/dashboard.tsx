@@ -9,19 +9,10 @@ function StatGroup({
 	return (
 		<div
 			data-slot="stat-group"
-			className={cn(
-				"@container/stats overflow-hidden rounded-xl border bg-card",
-				className,
-			)}
+			className={cn("@container/stats", className)}
 			{...props}
 		>
-			<div
-				className={cn(
-					"grid grid-cols-2 @2xl/stats:grid-cols-4",
-					"[&:nth-child(2n)]:border-l [&:nth-child(n+3)]:border-t",
-					"@2xl/stats:[&>*]:border-t-0 @2xl/stats:[&>*]:border-l @2xl/stats:[&>*:first-child]:border-l-0",
-				)}
-			>
+			<div className="grid grid-cols-1 gap-4 @md/stats:grid-cols-2 @4xl/stats:grid-cols-4 [&>[data-slot=stat-card]]:rounded-xl [&>[data-slot=stat-card]]:border [&>[data-slot=stat-card]]:bg-card">
 				{children}
 			</div>
 		</div>
@@ -172,7 +163,7 @@ function DashboardSection({
 				<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
 					<div className="flex flex-col gap-1">
 						{title ? (
-							<h2 className="font-medium text-base tracking-tight">{title}</h2>
+							<h2 className="font-semibold text-xl leading-8">{title}</h2>
 						) : null}
 						{description ? (
 							<p className="text-muted-foreground text-sm">{description}</p>

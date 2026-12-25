@@ -343,21 +343,21 @@ function ContractSignature({ contract }: { contract: RentalContract }) {
 						label={t.billing.zoneSignature}
 						clearLabel={t.billing.effacer}
 						onChange={setSignature}
-					/>
-					<Button
-						size="sm"
-						className="self-start"
-						disabled={
-							sign.isPending || signature === null || name.trim() === ""
+						action={
+							<Button
+								disabled={
+									sign.isPending || signature === null || name.trim() === ""
+								}
+								onClick={() => {
+									if (signature === null) return;
+									sign.mutate({ id: contract.id, signerName: name, signature });
+								}}
+							>
+								{sign.isPending ? <Spinner data-icon="inline-start" /> : null}
+								{t.billing.signer}
+							</Button>
 						}
-						onClick={() => {
-							if (signature === null) return;
-							sign.mutate({ id: contract.id, signerName: name, signature });
-						}}
-					>
-						{sign.isPending ? <Spinner data-icon="inline-start" /> : null}
-						{t.billing.signer}
-					</Button>
+					/>
 				</FieldGroup>
 			) : null}
 			<Button
