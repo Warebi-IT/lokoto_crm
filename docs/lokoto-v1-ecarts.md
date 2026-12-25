@@ -278,6 +278,18 @@ empêche la fin de ces trois fichiers, donc leurs tests suivants n'ont **pas** �
 dont l'isolation entre agences de `tenancy.spec.ts`. La suite `api` complète ne se termine
 pas non plus.
 
+### Relevé du 25 décembre 2026, avant le chantier design
+
+Sur `feat/lokoto-v1-lot7` (`aa38f65`), Windows 11, Bun 1.3.12, Postgres 17 local,
+fichiers extraits en LF, `BDD_URL` exportée vers une base locale vide migrée.
+
+- `bun run check-types` : passe, 13 tâches sur 13.
+- `bun run lint` : passe, 9 tâches sur 9.
+- `bun run test` : passe, 9 tâches sur 9 (api 401 tests sur 37 fichiers, agent 209,
+  app 134, db 54, auth 32, telemetry 61, env 17). Les trois blocages relevés plus haut
+  ne se reproduisent pas.
+- Échecs déjà présents : aucun.
+
 ### Lancement local
 
 Sans `BDD_URL` exportée, `apps/api/test/setup.ts` et `apps/agent/test/setup.ts` ne créent

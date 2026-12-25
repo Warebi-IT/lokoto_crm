@@ -32,6 +32,7 @@ import { RentalContractsModule } from "./rental-contracts/rental-contracts.modul
 import { SearchModule } from "./search/search.module";
 import { SettingsModule } from "./settings/settings.module";
 import { SsoModule } from "./sso/sso.module";
+import { StorageModule } from "./storage/storage.module";
 import { SyncModule } from "./sync/sync.module";
 import { TelemetryModule } from "./telemetry/telemetry.module";
 import { TrpcModule } from "./trpc/trpc.module";
@@ -66,6 +67,7 @@ import { WorkspaceModule } from "./workspace/workspace.module";
 		RentalContractsModule,
 		PaymentsModule,
 		IncidentsModule,
+		StorageModule,
 		MaintenanceModule,
 		InspectionsModule,
 		InvoicesModule,

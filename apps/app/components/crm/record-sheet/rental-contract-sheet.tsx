@@ -103,6 +103,7 @@ import { reportedAmount } from "@/lib/reported-money";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { uploadErrorMessage } from "@/lib/upload-error";
 import { usePermission } from "@/lib/use-permission";
 import { ContractBilling } from "./contract-billing";
 import {
@@ -1736,7 +1737,12 @@ function ContractIncidentForm({
 				body,
 			});
 			if (!response.ok) {
-				toast.error(t.contractSheet.lIncidentEstEnregistreMaisL);
+				toast.error(
+					(await uploadErrorMessage(response)) ??
+						t.contractSheet.lIncidentEstEnregistreMaisL,
+				);
+			} else if (!((await response.json()) as { stored: boolean }).stored) {
+				toast.error(t.contractSheet.lIncidentEstEnregistreSansStockage);
 			}
 		}
 

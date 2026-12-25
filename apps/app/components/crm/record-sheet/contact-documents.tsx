@@ -13,6 +13,7 @@ import { DetailSheetBody, DetailSheetSection } from "@/components/detail-sheet";
 import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { uploadErrorMessage } from "@/lib/upload-error";
 
 type Contact = RouterOutputs["contacts"]["byId"];
 type ContactDocument = Contact["documents"][number];
@@ -82,7 +83,12 @@ function DocumentTypeSection({
 				method: "POST",
 				body,
 			});
-			if (!response.ok) throw new Error(t.contactSheet.lEnvoiDuDocumentAEchoue);
+			if (!response.ok) {
+				throw new Error(
+					(await uploadErrorMessage(response)) ??
+						t.contactSheet.lEnvoiDuDocumentAEchoue,
+				);
+			}
 			const result = (await response.json()) as { stored: boolean };
 			if (!result.stored) {
 				throw new Error(t.contactSheet.leStockageDesDocumentsNEst);
@@ -118,7 +124,7 @@ function DocumentTypeSection({
 							className="flex items-center justify-between gap-2 rounded-md border px-3 py-2"
 						>
 							<a
-								href={document.url}
+								href={document.fileUrl}
 								target="_blank"
 								rel="noreferrer noopener"
 								className="flex min-w-0 items-center gap-2 truncate text-sm underline-offset-2 hover:underline"

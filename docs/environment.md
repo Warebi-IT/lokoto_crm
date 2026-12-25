@@ -105,6 +105,22 @@ single place that knows what is set.
 because the API and the seed write pictures too. The Next.js app is deliberately
 excluded — recognising our URL for the image optimizer needs no token.
 
+### Customer files live in a second, private store
+
+`BLOB_PRIVATE_READ_WRITE_TOKEN` is a separate Blob store created with private
+access. Identity documents, licences, incident photos, signed contracts and
+invoices are written there with `access: "private"` and only ever leave through
+`/api/files/*` (`apps/api/src/storage`), which checks the active agency and
+answers 404 for another one.
+
+- **Never a fallback to the public store.** Without the variable, uploading these
+  files answers `storage_unavailable`, and contract and invoice PDFs are rendered on
+  demand.
+- **Type comes from the first bytes**: JPEG, PNG, WebP or PDF, never SVG.
+- **Old public files** are copied by `bun run --filter=api files:migrate-private`
+  (`--dry-run` to list, `--delete-public` to remove originals once verified).
+- Vehicle photos and agency logos stay in the public store.
+
 ### The Context key is asked for, not configured
 
 **`CONTEXT_DEV_API_KEY` is not a variable here and must not become one.** The key lives

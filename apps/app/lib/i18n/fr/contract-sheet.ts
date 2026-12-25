@@ -128,6 +128,8 @@ export const contractSheet = {
 	signalerUnIncident: "Signaler un incident",
 	lIncidentEstEnregistreMaisL:
 		"L’incident est enregistré, mais l’envoi du document a échoué.",
+	lIncidentEstEnregistreSansStockage:
+		"L’incident est enregistré, mais le stockage privé des documents n’est pas configuré : le fichier n’a pas été envoyé.",
 	incidentSignale: "Incident signalé.",
 	signalerLIncident: "Signaler l’incident",
 	queSEstIlPasse: "Que s’est-il passé ?",

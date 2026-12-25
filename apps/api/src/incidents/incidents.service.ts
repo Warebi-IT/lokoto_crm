@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
 	type Db,
 	InsuranceClaimStatus,
@@ -5,7 +6,7 @@ import {
 	Prisma as PrismaNamespace,
 	ResponsibleParty,
 } from "@crm/db";
-import { blobEnabled } from "@crm/db/blob";
+import { requireTenant } from "@crm/db/tenant";
 import {
 	BadRequestException,
 	Injectable,
@@ -20,6 +21,18 @@ import {
 	remainingDeposit,
 	settleFromIncidents,
 } from "../invoices/ledger";
+import { extensionFor } from "../storage/file-type";
+import {
+	acceptedFileType,
+	incidentDocumentFileUrl,
+	type OpenedFile,
+} from "../storage/private-files";
+import {
+	privateStorageEnabled,
+	putPrivate,
+	readLegacyPublic,
+	readPrivate,
+} from "../storage/private-storage";
 import type {
 	DamageAnnotationInput,
 	IncidentCreateInput,
@@ -371,38 +384,65 @@ export class IncidentsService {
 			select: { vehicleId: true, reportedAt: true },
 		});
 		if (!incident) throw new NotFoundException("Incident introuvable.");
-		if (!blobEnabled())
+		const contentType = acceptedFileType(file.buffer);
+		if (!privateStorageEnabled())
 			return { stored: false as const, reason: "storage_unavailable" };
 
-		const safeName =
-			file.originalname.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 80) ||
-			"document";
 		const day = incident.reportedAt.toISOString().slice(0, 10);
-		const path = `incidents/${incident.vehicleId}/${day}/${incidentId}/${safeName}`;
-		const { put } = await import("@vercel/blob");
-		const blob = await put(path, file.buffer, {
-			access: "public",
-			contentType: file.mimetype,
-			addRandomSuffix: true,
-		});
+		const storagePath = await putPrivate(
+			`incidents/${requireTenant()}/${incident.vehicleId}/${day}/${incidentId}/${randomUUID()}.${extensionFor(contentType)}`,
+			file.buffer,
+			contentType,
+		);
 
-		const document = await this.db.incidentDocument.create({
+		const created = await this.db.incidentDocument.create({
 			data: {
 				incidentId,
 				type: input.type,
-				url: blob.url,
-				fileName: file.originalname,
-				contentType: file.mimetype,
+				storagePath,
+				fileName: file.originalname.slice(0, 200),
+				contentType,
 				amount: decimalFromCents(input.amountCents),
 				currency: input.currency ?? null,
 				insuranceReimbursedAmount: decimalFromCents(
 					input.insuranceReimbursedAmountCents,
 				),
 			},
-			select: { id: true, url: true, type: true },
+			select: { id: true, type: true },
 		});
 
-		return { stored: true as const, document };
+		return {
+			stored: true as const,
+			document: { ...created, fileUrl: incidentDocumentFileUrl(created.id) },
+		};
+	}
+
+	async openDocument(documentId: string): Promise<OpenedFile> {
+		const document = await this.db.incidentDocument.findUnique({
+			where: { id: documentId },
+			select: {
+				incidentId: true,
+				url: true,
+				storagePath: true,
+				fileName: true,
+			},
+		});
+		const owner = document
+			? await this.db.incident.findUnique({
+					where: { id: document.incidentId },
+					select: { id: true },
+				})
+			: null;
+		if (!document || !owner) {
+			throw new NotFoundException("Document introuvable.");
+		}
+
+		const stored = document.storagePath
+			? await readPrivate(document.storagePath)
+			: await readLegacyPublic(document.url);
+		if (!stored) throw new NotFoundException("Document introuvable.");
+
+		return { bytes: stored.bytes, fileName: document.fileName };
 	}
 
 	private translate(error: unknown, id: string): unknown {
@@ -443,8 +483,15 @@ function serialize({
 	return {
 		...rest,
 		documents: documents.map(
-			({ amount, insuranceReimbursedAmount, ...document }) => ({
+			({
+				amount,
+				insuranceReimbursedAmount,
+				url: _url,
+				storagePath: _storagePath,
+				...document
+			}) => ({
 				...document,
+				fileUrl: incidentDocumentFileUrl(document.id),
 				createdAt: document.createdAt.toISOString(),
 				amountCents: toCents(amount),
 				insuranceReimbursedAmountCents: toCents(insuranceReimbursedAmount),

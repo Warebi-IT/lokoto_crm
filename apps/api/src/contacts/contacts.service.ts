@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
 	ClientStatus,
 	ClientVerification,
@@ -34,6 +35,19 @@ import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
 import { assertNeverInvoiced } from "../invoices/ledger";
 import { assertAllowed } from "../permissions/actor";
+import { extensionFor } from "../storage/file-type";
+import {
+	acceptedFileType,
+	contactDocumentFileUrl,
+	type OpenedFile,
+} from "../storage/private-files";
+import {
+	deletePrivate,
+	privateStorageEnabled,
+	putPrivate,
+	readLegacyPublic,
+	readPrivate,
+} from "../storage/private-storage";
 import {
 	countsByKey,
 	FACET_ALL,
@@ -279,7 +293,6 @@ export class ContactsService {
 					select: {
 						id: true,
 						type: true,
-						url: true,
 						fileName: true,
 						contentType: true,
 						createdAt: true,
@@ -340,10 +353,7 @@ export class ContactsService {
 				evidence: fact.evidence as FactEvidence[],
 				observedAt: fact.observedAt.toISOString(),
 			})),
-			documents: documents.map((document) => ({
-				...document,
-				createdAt: document.createdAt.toISOString(),
-			})),
+			documents: documents.map((document) => this.serializeDocument(document)),
 			relationship,
 			rentalContracts: [...asPrimary, ...asDriver].sort((a, b) =>
 				b.startDate.localeCompare(a.startDate),
@@ -453,7 +463,7 @@ export class ContactsService {
 		const present = new Set(contact.documents.map((document) => document.type));
 
 		if (
-			blobEnabled() &&
+			privateStorageEnabled() &&
 			IDENTITY_DOCUMENTS.some((type) => !present.has(type))
 		) {
 			throw new BadRequestException(
@@ -848,27 +858,23 @@ export class ContactsService {
 			throw new NotFoundException(
 				`Aucun client avec l’identifiant ${contactId}.`,
 			);
-		if (!blobEnabled())
+		const contentType = acceptedFileType(file.buffer);
+		if (!privateStorageEnabled())
 			return { stored: false as const, reason: "storage_unavailable" };
 
-		const safeName =
-			file.originalname.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 80) ||
-			"document";
-		const path = `contacts/${contactId}/${input.type.toLowerCase()}/${safeName}`;
-		const { put } = await import("@vercel/blob");
-		const blob = await put(path, file.buffer, {
-			access: "public",
-			contentType: file.mimetype,
-			addRandomSuffix: true,
-		});
+		const storagePath = await putPrivate(
+			`contacts/${requireTenant()}/${contactId}/${input.type.toLowerCase()}/${randomUUID()}.${extensionFor(contentType)}`,
+			file.buffer,
+			contentType,
+		);
 
 		const document = await this.db.contactDocument.create({
 			data: {
 				contactId,
 				type: input.type,
-				url: blob.url,
-				fileName: file.originalname,
-				contentType: file.mimetype,
+				storagePath,
+				fileName: file.originalname.slice(0, 200),
+				contentType,
 			},
 		});
 
@@ -887,12 +893,35 @@ export class ContactsService {
 		};
 	}
 
+	async openDocument(documentId: string): Promise<OpenedFile> {
+		const document = await this.db.contactDocument.findUnique({
+			where: { id: documentId },
+			select: { contactId: true, url: true, storagePath: true, fileName: true },
+		});
+		const owner = document
+			? await this.db.contact.findUnique({
+					where: { id: document.contactId },
+					select: { id: true },
+				})
+			: null;
+		if (!document || !owner) {
+			throw new NotFoundException("Document introuvable.");
+		}
+
+		const stored = document.storagePath
+			? await readPrivate(document.storagePath)
+			: await readLegacyPublic(document.url);
+		if (!stored) throw new NotFoundException("Document introuvable.");
+
+		return { bytes: stored.bytes, fileName: document.fileName };
+	}
+
 	async deleteDocument(contactId: string, documentId: string) {
 		await requireOwned(this.db, { contactId });
 
 		const document = await this.db.contactDocument.findFirst({
 			where: { id: documentId, contactId },
-			select: { id: true, url: true, type: true },
+			select: { id: true, url: true, storagePath: true, type: true },
 		});
 		if (!document) {
 			throw new NotFoundException(
@@ -900,7 +929,18 @@ export class ContactsService {
 			);
 		}
 
-		if (blobEnabled()) {
+		if (document.storagePath && privateStorageEnabled()) {
+			try {
+				await deletePrivate(document.storagePath);
+			} catch (error) {
+				this.logger.warn({
+					message: "Failed to delete private contact document",
+					contactId,
+					documentId,
+					reason: error instanceof Error ? error.name : "unknown",
+				});
+			}
+		} else if (document.url && blobEnabled()) {
 			try {
 				const { del } = await import("@vercel/blob");
 				await del(document.url);
@@ -909,7 +949,7 @@ export class ContactsService {
 					message: "Failed to delete contact document blob",
 					contactId,
 					documentId,
-					reason: error instanceof Error ? error.message : String(error),
+					reason: error instanceof Error ? error.name : "unknown",
 				});
 			}
 		}
@@ -934,13 +974,19 @@ export class ContactsService {
 
 	private serializeDocument(document: {
 		id: string;
-		type: string;
-		url: string;
+		type: ContactDocumentType;
 		fileName: string | null;
 		contentType: string | null;
 		createdAt: Date;
 	}) {
-		return { ...document, createdAt: document.createdAt.toISOString() };
+		return {
+			id: document.id,
+			type: document.type,
+			fileName: document.fileName,
+			contentType: document.contentType,
+			fileUrl: contactDocumentFileUrl(document.id),
+			createdAt: document.createdAt.toISOString(),
+		};
 	}
 
 	private searchFilter(q: string): Prisma.ContactWhereInput {
