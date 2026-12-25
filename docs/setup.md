@@ -167,8 +167,9 @@ CNI and licence numbers are encrypted with a key derived from `BETTER_AUTH_SECRE
 Changing that secret makes them unreadable: before you rotate it, plan to run
 `PREVIOUS_BETTER_AUTH_SECRET=<old> bun run --filter=api identity:secure` with the new
 one in `.env`. The same command, without the variable, encrypts numbers saved before
-encryption existed and moves identity files to private storage. Against a remote
-database it is a write: run it on purpose.
+encryption existed. Old public files move to private storage with
+`bun run --filter=api files:migrate-private`. Against a remote database both are
+writes: run them on purpose.
 
 ## Tests
 

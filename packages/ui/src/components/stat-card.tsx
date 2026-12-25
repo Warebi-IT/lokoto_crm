@@ -36,10 +36,10 @@ function StatDeltaText({
 }) {
 	const direction = delta.direction ?? inferDirection(delta.value);
 	return (
-		<span className={cn("inline-flex items-baseline gap-1.5", className)}>
+		<span className={cn("inline-flex items-baseline gap-2", className)}>
 			<span
 				className={cn(
-					"inline-flex items-baseline gap-0.5 font-medium text-xs tabular-nums",
+					"inline-flex items-baseline gap-1 font-medium text-xs font-numeric",
 					TREND_COLOR[direction],
 				)}
 			>
@@ -74,15 +74,15 @@ function StatCard({
 	return (
 		<div
 			data-slot="stat-card"
-			className={cn("flex flex-col gap-2.5 p-4 md:p-6", className)}
+			className={cn("flex flex-col gap-2 p-4 md:p-6", className)}
 			{...props}
 		>
 			{label != null || icon ? (
-				<div className="flex items-center gap-2.5">
+				<div className="flex items-center gap-2">
 					{icon ? (
 						<span
 							data-slot="stat-card-icon"
-							className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary [&_svg]:size-4"
+							className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-primary-text [&_svg]:size-4"
 						>
 							{icon}
 						</span>
@@ -94,14 +94,14 @@ function StatCard({
 					) : null}
 				</div>
 			) : null}
-			<div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-				<span className="font-medium text-3xl tracking-tight tabular-nums">
+			<div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+				<span className="font-numeric font-semibold text-display">
 					{value}
 				</span>
 				{delta ? <StatDeltaText delta={delta} /> : null}
 			</div>
 			{description ? (
-				<p className="text-pretty text-muted-foreground text-xs/relaxed">
+				<p className="text-pretty text-muted-foreground text-xs">
 					{description}
 				</p>
 			) : null}

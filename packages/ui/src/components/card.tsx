@@ -5,7 +5,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="card"
-			className={cn("flex flex-col gap-3", className)}
+			className={cn("flex flex-col gap-4", className)}
 			{...props}
 		/>
 	);
@@ -28,7 +28,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="card-title"
-			className={cn("text-pretty text-sm font-medium", className)}
+			className={cn("text-pretty font-semibold text-base leading-6", className)}
 			{...props}
 		/>
 	);
@@ -39,7 +39,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="card-description"
 			className={cn(
-				"hidden text-pretty text-xs/relaxed text-muted-foreground sm:block",
+				"hidden text-pretty text-muted-foreground text-sm leading-6 sm:block",
 				className,
 			)}
 			{...props}
@@ -65,7 +65,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="card-content"
 			className={cn(
-				"flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-xs md:p-6",
+				"flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-6",
 				className,
 			)}
 			{...props}
@@ -78,7 +78,7 @@ function CardPanel({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="card-panel"
 			className={cn(
-				"flex h-80 min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-xs",
+				"flex h-80 min-h-0 flex-col overflow-hidden rounded-xl border bg-card",
 				className,
 			)}
 			{...props}
@@ -91,7 +91,7 @@ function CardPanelEmpty({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="card-panel-empty"
 			className={cn(
-				"flex flex-1 items-center justify-center p-6 text-center text-muted-foreground text-xs",
+				"flex flex-1 items-center justify-center p-6 text-center text-muted-foreground text-sm",
 				className,
 			)}
 			{...props}
@@ -103,7 +103,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="card-footer"
-			className={cn("flex items-center gap-3 border-t pt-4", className)}
+			className={cn("flex items-center gap-4 border-t pt-4", className)}
 			{...props}
 		/>
 	);

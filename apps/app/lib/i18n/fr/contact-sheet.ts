@@ -47,7 +47,7 @@ export const contactSheet = {
 	autreDocument: "Autre document",
 	lEnvoiDuDocumentAEchoue: "L’envoi du document a échoué.",
 	leStockageDesDocumentsNEst:
-		"Le stockage des documents n’est pas encore configuré sur ce serveur.",
+		"Le stockage privé des documents n’est pas configuré sur ce serveur : le fichier n’a pas été envoyé.",
 	laSuppressionAEchoue: "La suppression a échoué.",
 	aucunDocument: "Aucun document.",
 	document: "Document",

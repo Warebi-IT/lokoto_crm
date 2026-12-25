@@ -70,7 +70,7 @@ export function TeamAgentsIndex({ initialAgents }: { initialAgents: Agents }) {
 					</p>
 					<Link
 						href={workspaceUrl("/chat")}
-						className="mt-4 text-primary text-xs hover:underline"
+						className="mt-4 text-primary-text text-xs hover:underline"
 					>
 						Open chat
 					</Link>

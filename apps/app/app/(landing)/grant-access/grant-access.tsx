@@ -58,7 +58,7 @@ export function GrantAccess({
 	const single = providers.length === 1;
 
 	return (
-		<div className="flex flex-col gap-3">
+		<div className="flex flex-col gap-4">
 			{providers.map((provider) => {
 				const { label, Logo } = PROVIDERS[provider];
 

@@ -6,14 +6,14 @@ import { Button } from "@crm/ui/components/button";
 import { Field, FieldLabel } from "@crm/ui/components/field";
 import { Icon } from "@crm/ui/components/icon";
 import { Input } from "@crm/ui/components/input";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useId } from "react";
 import { toast } from "sonner";
 import { DetailSheetBody, DetailSheetSection } from "@/components/detail-sheet";
 import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
-import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { uploadErrorMessage } from "@/lib/upload-error";
 
 type Contact = RouterOutputs["contacts"]["byId"];
 type ContactDocument = Contact["documents"][number];
@@ -83,7 +83,12 @@ function DocumentTypeSection({
 				method: "POST",
 				body,
 			});
-			if (!response.ok) throw new Error(t.contactSheet.lEnvoiDuDocumentAEchoue);
+			if (!response.ok) {
+				throw new Error(
+					(await uploadErrorMessage(response)) ??
+						t.contactSheet.lEnvoiDuDocumentAEchoue,
+				);
+			}
 			const result = (await response.json()) as { stored: boolean };
 			if (!result.stored) {
 				throw new Error(t.contactSheet.leStockageDesDocumentsNEst);
@@ -116,12 +121,22 @@ function DocumentTypeSection({
 					{documents.map((document) => (
 						<li
 							key={document.id}
-							className="flex items-center justify-between gap-2 rounded-md border px-3 py-2"
+							className="flex items-center justify-between gap-2 rounded-md border px-4 py-2"
 						>
-							<OpenDocumentButton
-								id={document.id}
-								name={document.fileName ?? t.contactSheet.document}
-							/>
+							<a
+								href={document.fileUrl}
+								target="_blank"
+								rel="noreferrer noopener"
+								className="flex min-w-0 items-center gap-2 truncate text-sm underline-offset-2 hover:underline"
+							>
+								<Icon
+									icon={DocumentSigned}
+									className="shrink-0 text-muted-foreground"
+								/>
+								<span className="truncate">
+									{document.fileName ?? t.contactSheet.document}
+								</span>
+							</a>
 							<Button
 								type="button"
 								variant="ghost"
@@ -154,40 +169,5 @@ function DocumentTypeSection({
 				</Field>
 			) : null}
 		</DetailSheetSection>
-	);
-}
-
-function OpenDocumentButton({ id, name }: { id: string; name: string }) {
-	const trpc = useTRPC();
-	const queryClient = useQueryClient();
-
-	const open = async () => {
-		const tab = window.open("", "_blank");
-		try {
-			const link = await queryClient.fetchQuery({
-				...trpc.contacts.documentLink.queryOptions({ id }),
-				staleTime: 0,
-			});
-			if (tab) tab.location.href = link.url;
-			else window.location.href = link.url;
-		} catch (error) {
-			tab?.close();
-			toast.error(
-				error instanceof Error ? error.message : t.contactSheet.document,
-			);
-		}
-	};
-
-	return (
-		<Button
-			type="button"
-			variant="link"
-			size="sm"
-			className="min-w-0 justify-start gap-2 truncate px-0"
-			onClick={() => void open()}
-		>
-			<Icon icon={DocumentSigned} className="shrink-0 text-muted-foreground" />
-			<span className="truncate">{name}</span>
-		</Button>
 	);
 }

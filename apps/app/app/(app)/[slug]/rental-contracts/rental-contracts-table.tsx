@@ -1,11 +1,21 @@
 "use client";
 
+import Alarm from "@carbon/icons-react/es/Alarm";
+
 import {
 	DataTable,
 	type DataTableColumn,
 	type DataTableFacet,
 } from "@crm/ui/components/data-table";
 import { EmptyCellValue } from "@crm/ui/components/empty-cell";
+import {
+	RecordTile,
+	RecordTileAmount,
+	RecordTileHeader,
+	RecordTileLine,
+	RecordTileTitle,
+} from "@crm/ui/components/record-tile";
+import { StatusIndicator } from "@crm/ui/components/status-indicator";
 import { useTableSelection } from "@crm/ui/hooks/use-table-selection";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -35,14 +45,23 @@ const CHANNEL_LABEL: Record<string, string> = {
 
 const COLUMNS: DataTableColumn<ContractRow>[] = [
 	{
-		id: "vehicle",
-		header: t.rentalContracts.vehicule,
+		id: "contact",
+		header: t.rentalContracts.client,
 		sortable: true,
 		hideable: false,
 		width: "w-[18%]",
 		cell: (row) => (
+			<span className="truncate font-medium">{contactName(row.contact)}</span>
+		),
+	},
+	{
+		id: "vehicle",
+		header: t.rentalContracts.vehicule,
+		sortable: true,
+		width: "w-[18%]",
+		cell: (row) => (
 			<span className="truncate">
-				<span className="font-medium">
+				<span>
 					{row.vehicle.make} {row.vehicle.model}
 				</span>
 				<span className="text-muted-foreground">
@@ -53,11 +72,16 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 		),
 	},
 	{
-		id: "contact",
-		header: t.rentalContracts.client,
+		id: "startDate",
+		header: t.rentalContracts.dates,
 		sortable: true,
-		width: "w-[16%]",
-		cell: (row) => <span className="truncate">{contactName(row.contact)}</span>,
+		width: "w-[18%]",
+		hideBelow: "sm",
+		cell: (row) => (
+			<span className="font-numeric text-muted-foreground">
+				<LocalDay date={row.startDate} /> – <LocalDay date={row.endDate} />
+			</span>
+		),
 	},
 	{
 		id: "status",
@@ -68,22 +92,12 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 			<span className="flex items-center gap-2">
 				<RentalStatusIndicator status={row.status} />
 				{row.isLate ? (
-					<span className="text-destructive text-xs">
-						{t.rentalContracts.enRetard}
-					</span>
+					<StatusIndicator
+						tone="error"
+						icon={Alarm}
+						label={t.rentalContracts.enRetard}
+					/>
 				) : null}
-			</span>
-		),
-	},
-	{
-		id: "startDate",
-		header: t.rentalContracts.dates,
-		sortable: true,
-		width: "w-[18%]",
-		hideBelow: "sm",
-		cell: (row) => (
-			<span className="text-muted-foreground">
-				<LocalDay date={row.startDate} /> – <LocalDay date={row.endDate} />
 			</span>
 		),
 	},
@@ -98,7 +112,7 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 			row.totalAmountCents === null ? (
 				<EmptyCellValue />
 			) : (
-				<span className="tabular-nums">
+				<span className="font-numeric">
 					{formatReported(row, row.totalAmountCents, row.currency)}
 				</span>
 			),
@@ -203,6 +217,8 @@ export function RentalContractsTable() {
 				),
 				rowLabel: (row) => `${row.vehicle.make} ${row.vehicle.model}`,
 			}}
+			renderCard={(row) => <ContractTile row={row} />}
+			cardsBelowMd
 			getRowId={(row) => row.id}
 			loading={contracts.isFetching}
 			onRowHover={(row) =>
@@ -225,5 +241,38 @@ export function RentalContractsTable() {
 				)
 			}
 		/>
+	);
+}
+
+function ContractTile({ row }: { row: ContractRow }) {
+	return (
+		<RecordTile>
+			<RecordTileHeader>
+				<RecordTileTitle>{contactName(row.contact)}</RecordTileTitle>
+				<RentalStatusIndicator status={row.status} />
+			</RecordTileHeader>
+			<RecordTileLine>
+				<span className="truncate">
+					{row.vehicle.make} {row.vehicle.model} · {row.vehicle.plateNumber}
+				</span>
+			</RecordTileLine>
+			<RecordTileLine>
+				<span className="font-numeric">
+					<LocalDay date={row.startDate} /> – <LocalDay date={row.endDate} />
+				</span>
+				{row.totalAmountCents === null ? null : (
+					<RecordTileAmount>
+						{formatReported(row, row.totalAmountCents, row.currency)}
+					</RecordTileAmount>
+				)}
+			</RecordTileLine>
+			{row.isLate ? (
+				<StatusIndicator
+					tone="error"
+					icon={Alarm}
+					label={t.rentalContracts.enRetard}
+				/>
+			) : null}
+		</RecordTile>
 	);
 }

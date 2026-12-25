@@ -214,7 +214,7 @@ function AreaTrend({
 	formatValue,
 	stacked = false,
 	variant = "gradient",
-	bloom = "low",
+	bloom = "off",
 }: CartesianProps & {
 	stacked?: boolean;
 	variant?: DitherVariant;
@@ -327,7 +327,7 @@ function BarTrend({
 	formatX,
 	formatValue,
 	stacked = false,
-	bloom = "low",
+	bloom = "off",
 }: CartesianProps & { stacked?: boolean; bloom?: Bloom }) {
 	const keys = seriesKeys(config, series);
 
@@ -530,7 +530,7 @@ function DonutStat({
 										<tspan
 											x={viewBox.cx}
 											y={viewBox.cy}
-											className="fill-foreground font-medium text-2xl tabular-nums"
+											className="fill-foreground font-medium text-2xl font-numeric"
 										>
 											{String(centerValue ?? "")}
 										</tspan>

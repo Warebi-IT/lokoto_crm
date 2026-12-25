@@ -87,6 +87,11 @@ import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { usePermission } from "@/lib/use-permission";
 import { isAwaitingPhoto, VEHICLE_PHOTO_POLL_MS } from "@/lib/vehicle-photo";
+import {
+	vehicleStatusIcon,
+	vehicleStatusTone,
+	vehicleTypeIcon,
+} from "@/lib/vehicle-status";
 import type {
 	DamageAnnotationDraft,
 	DamagePoint,
@@ -159,7 +164,7 @@ const CONTRACT_COLUMNS = [
 		id: "renter",
 		header: t.vehicleSheet.client,
 		width: "w-[28%]",
-		className: "pl-5",
+		className: "pl-6",
 	},
 	{ id: "status", header: t.vehicleSheet.statut, width: "w-[18%]" },
 	{ id: "dates", header: t.vehicleSheet.dates, width: "w-[28%]" },
@@ -176,7 +181,7 @@ const MAINTENANCE_COLUMNS = [
 		id: "description",
 		header: t.vehicleSheet.intervention,
 		width: "w-[34%]",
-		className: "pl-5",
+		className: "pl-6",
 	},
 	{ id: "when", header: t.vehicleSheet.date, width: "w-[22%]" },
 	{
@@ -198,7 +203,7 @@ const INCIDENT_COLUMNS = [
 		id: "type",
 		header: t.vehicleSheet.type,
 		width: "w-[16%]",
-		className: "pl-5",
+		className: "pl-6",
 	},
 	{ id: "description", header: t.vehicleSheet.commentaire, width: "w-[30%]" },
 	{ id: "areas", header: t.vehicleSheet.zones, width: "w-[24%]" },
@@ -265,6 +270,109 @@ function VehicleMedia({ vehicle }: { vehicle: Vehicle }) {
 				<Icon icon={CarFront} className="text-muted-foreground" />
 			)}
 		</div>
+	);
+}
+
+function VehiclePhotos({ vehicle }: { vehicle: Vehicle }) {
+	const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
+	const photos = vehicle.photoUrls.filter((url) => !broken.has(url));
+	const name = `${vehicle.make} ${vehicle.model}`;
+	const markBroken = (url: string) =>
+		setBroken((current) => new Set(current).add(url));
+
+	if (photos.length === 0) {
+		return (
+			<DetailSheetSection title={t.vehicleSheet.photos}>
+				<div className="flex aspect-3/2 max-h-60 w-full flex-col items-center justify-center gap-2 rounded-lg bg-muted text-muted-foreground text-sm">
+					{isAwaitingPhoto(vehicle.photoUrls, vehicle.createdAt) ? (
+						<>
+							<Spinner />
+							{t.vehicleSheet.imageBientotDisponible}
+						</>
+					) : (
+						<>
+							<Icon
+								icon={vehicleTypeIcon(vehicle.type)}
+								className="size-12"
+								aria-hidden="true"
+							/>
+							{t.vehicleSheet.aucunePhoto}
+						</>
+					)}
+				</div>
+			</DetailSheetSection>
+		);
+	}
+
+	const [cover, ...rest] = photos;
+
+	return (
+		<DetailSheetSection title={t.vehicleSheet.photos}>
+			<div className="flex flex-col gap-2">
+				{cover ? (
+					<div className="relative aspect-3/2 w-full overflow-hidden rounded-lg bg-muted">
+						<Image
+							src={cover}
+							alt={name}
+							fill
+							sizes="(min-width: 768px) 640px, 100vw"
+							className="object-cover"
+							onError={() => markBroken(cover)}
+						/>
+					</div>
+				) : null}
+				{rest.length > 0 ? (
+					<ul className="grid grid-cols-3 gap-2">
+						{rest.map((url, index) => (
+							<li
+								key={url}
+								className="relative aspect-3/2 overflow-hidden rounded-lg bg-muted"
+							>
+								<Image
+									src={url}
+									alt={t.vehicleSheet.photoN(name, index + 2)}
+									fill
+									sizes="(min-width: 768px) 200px, 33vw"
+									loading="lazy"
+									className="object-cover"
+									onError={() => markBroken(url)}
+								/>
+							</li>
+						))}
+					</ul>
+				) : null}
+			</div>
+		</DetailSheetSection>
+	);
+}
+
+function VehicleExpiryBanner({ vehicleId }: { vehicleId: string }) {
+	const trpc = useTRPC();
+	const expiring = useQuery(trpc.vehicles.expiring.queryOptions());
+	const rows = (expiring.data ?? []).filter(
+		(row) => row.vehicleId === vehicleId,
+	);
+
+	if (rows.length === 0) return null;
+
+	return (
+		<ul className="flex flex-wrap gap-2">
+			{rows.map((row) => (
+				<li key={row.field}>
+					<StatusIndicator
+						tone={row.expired ? "error" : "warning"}
+						icon={row.expired ? Warning : Calendar}
+						label={
+							<>
+								{t.fleet.echeance[row.field]}{" "}
+								{row.expired ? t.fleet.echue : t.fleet.expireLe}{" "}
+								<LocalDay date={row.expiresAt} />
+							</>
+						}
+					/>
+				</li>
+			))}
+		</ul>
 	);
 }
 
@@ -345,6 +453,7 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 				vehicle ? `${vehicle.make} ${vehicle.model}` : t.vehicleSheet.vehicule
 			}
 			description={vehicle?.plateNumber}
+			banner={vehicle ? <VehicleExpiryBanner vehicleId={vehicle.id} /> : null}
 			actions={
 				vehicle ? (
 					<RecordActions
@@ -359,21 +468,12 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 					<DetailSheetStats>
 						<DetailSheetStat label={t.vehicleSheet.statut}>
 							<StatusIndicator
-								tone={
-									vehicle.status === "AVAILABLE"
-										? "success"
-										: vehicle.status === "RENTED" ||
-												vehicle.status === "RESERVED"
-											? "info"
-											: vehicle.status === "STOLEN"
-												? "error"
-												: "warning"
-								}
+								tone={vehicleStatusTone(vehicle.status)}
+								icon={vehicleStatusIcon(vehicle.status)}
 								label={
 									VEHICLE_STATUS_OPTIONS.find((o) => o.value === vehicle.status)
 										?.label ?? vehicle.status
 								}
-								className="text-primary-foreground"
 							/>
 						</DetailSheetStat>
 						<DetailSheetStat
@@ -383,7 +483,7 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 							{vehicle.effectiveDailyRateCents === null ? (
 								<EmptyCellValue />
 							) : (
-								<span className="tabular-nums">
+								<span className="font-numeric">
 									{formatReported(
 										vehicle,
 										vehicle.effectiveDailyRateCents,
@@ -393,7 +493,7 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 							)}
 						</DetailSheetStat>
 						<DetailSheetStat label={t.vehicleSheet.kilometrage} icon={Meter}>
-							<span className="tabular-nums">
+							<span className="font-numeric">
 								{vehicle.mileage.toLocaleString("fr-FR")} {t.vehicleSheet.km}
 							</span>
 						</DetailSheetStat>
@@ -432,80 +532,7 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 
 	return (
 		<DetailSheetBody>
-			<DetailSheetSection title={t.vehicleSheet.identification}>
-				<DetailSheetProperties>
-					<fieldset disabled={!mayWrite} className="contents">
-						<InlineSelectField
-							label={t.vehicleSheet.type}
-							value={vehicle.type}
-							options={VEHICLE_TYPE_OPTIONS}
-							onSave={(type) => save({ type: type as never })}
-						/>
-						<InlineSelectField
-							label={t.vehicleSheet.carburant}
-							value={vehicle.fuelType}
-							options={VEHICLE_FUEL_OPTIONS}
-							onSave={(fuelType) => save({ fuelType: fuelType as never })}
-							renderOption={(option) => (
-								<span>
-									<IndicatorDot
-										color={
-											VEHICLE_FUEL_OPTIONS.find(
-												(item) => item.value === option.value,
-											)?.color
-										}
-										aria-hidden="true"
-									/>
-									{option.label}
-								</span>
-							)}
-							renderValue={(option) => (
-								<span>
-									<IndicatorDot
-										color={
-											VEHICLE_FUEL_OPTIONS.find(
-												(item) => item.value === option.value,
-											)?.color
-										}
-										aria-hidden="true"
-									/>
-									{option.label}
-								</span>
-							)}
-						/>
-						<InlineField
-							label={t.vehicleSheet.marque}
-							value={vehicle.make}
-							saving={isSaving("make")}
-							onSave={(make) => make && save({ make })}
-						/>
-						<InlineField
-							label={t.vehicleSheet.modele}
-							value={vehicle.model}
-							saving={isSaving("model")}
-							onSave={(model) => model && save({ model })}
-						/>
-						<InlineField
-							label={t.vehicleSheet.annee}
-							value={vehicle.year === null ? null : String(vehicle.year)}
-							saving={isSaving("year")}
-							onSave={(next) => save({ year: next ? Number(next) : null })}
-						/>
-						<InlineField
-							label={t.vehicleSheet.immatriculation}
-							value={vehicle.plateNumber}
-							saving={isSaving("plateNumber")}
-							onSave={(plateNumber) => plateNumber && save({ plateNumber })}
-						/>
-						<InlineField
-							label={t.vehicleSheet.couleur}
-							value={vehicle.color}
-							saving={isSaving("color")}
-							onSave={(color) => save({ color })}
-						/>
-					</fieldset>
-				</DetailSheetProperties>
-			</DetailSheetSection>
+			<VehiclePhotos vehicle={vehicle} />
 			<DetailSheetSection title={t.vehicleSheet.exploitation}>
 				<DetailSheetProperties>
 					<InlineSelectField
@@ -640,6 +667,80 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 					</fieldset>
 				</DetailSheetProperties>
 			</DetailSheetSection>
+			<DetailSheetSection title={t.vehicleSheet.identification}>
+				<DetailSheetProperties>
+					<fieldset disabled={!mayWrite} className="contents">
+						<InlineSelectField
+							label={t.vehicleSheet.type}
+							value={vehicle.type}
+							options={VEHICLE_TYPE_OPTIONS}
+							onSave={(type) => save({ type: type as never })}
+						/>
+						<InlineSelectField
+							label={t.vehicleSheet.carburant}
+							value={vehicle.fuelType}
+							options={VEHICLE_FUEL_OPTIONS}
+							onSave={(fuelType) => save({ fuelType: fuelType as never })}
+							renderOption={(option) => (
+								<span>
+									<IndicatorDot
+										color={
+											VEHICLE_FUEL_OPTIONS.find(
+												(item) => item.value === option.value,
+											)?.color
+										}
+										aria-hidden="true"
+									/>
+									{option.label}
+								</span>
+							)}
+							renderValue={(option) => (
+								<span>
+									<IndicatorDot
+										color={
+											VEHICLE_FUEL_OPTIONS.find(
+												(item) => item.value === option.value,
+											)?.color
+										}
+										aria-hidden="true"
+									/>
+									{option.label}
+								</span>
+							)}
+						/>
+						<InlineField
+							label={t.vehicleSheet.marque}
+							value={vehicle.make}
+							saving={isSaving("make")}
+							onSave={(make) => make && save({ make })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.modele}
+							value={vehicle.model}
+							saving={isSaving("model")}
+							onSave={(model) => model && save({ model })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.annee}
+							value={vehicle.year === null ? null : String(vehicle.year)}
+							saving={isSaving("year")}
+							onSave={(next) => save({ year: next ? Number(next) : null })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.immatriculation}
+							value={vehicle.plateNumber}
+							saving={isSaving("plateNumber")}
+							onSave={(plateNumber) => plateNumber && save({ plateNumber })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.couleur}
+							value={vehicle.color}
+							saving={isSaving("color")}
+							onSave={(color) => save({ color })}
+						/>
+					</fieldset>
+				</DetailSheetProperties>
+			</DetailSheetSection>
 			<DetailSheetSection
 				title={t.vehicleSheet.champsPersonnalises}
 				action={<FieldsCog kind="vehicle" />}
@@ -719,17 +820,17 @@ function VehicleRentalHistory({ vehicleId }: { vehicleId: string }) {
 						openRecord({ kind: "rentalContract", id: contract.id })
 					}
 				>
-					<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
+					<TableCell className="truncate py-2 pr-4 pl-6 font-medium">
 						{contract.contact.firstName} {contract.contact.lastName ?? ""}
 					</TableCell>
-					<TableCell className="px-3 py-2.5">
+					<TableCell className="px-4 py-2">
 						<RentalStatusIndicator status={contract.status} />
 					</TableCell>
-					<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+					<TableCell className="truncate px-4 py-2 text-muted-foreground">
 						<LocalDay date={contract.startDate} /> –{" "}
 						<LocalDay date={contract.endDate} />
 					</TableCell>
-					<TableCell className="px-3 py-2.5 text-right tabular-nums">
+					<TableCell className="px-4 py-2 text-right font-numeric">
 						{contract.totalAmountCents === null ? (
 							<EmptyCellValue />
 						) : (
@@ -790,10 +891,10 @@ function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
 			<SimpleTable variant="panel" columns={MAINTENANCE_COLUMNS}>
 				{rows.map((record) => (
 					<SimpleTableRow key={record.id}>
-						<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
+						<TableCell className="truncate py-2 pr-4 pl-6 font-medium">
 							{record.description}
 						</TableCell>
-						<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+						<TableCell className="truncate px-4 py-2 text-muted-foreground">
 							{record.completedAt ? (
 								<LocalDay date={record.completedAt} />
 							) : record.scheduledAtDate ? (
@@ -802,10 +903,10 @@ function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
 								<EmptyCellValue />
 							)}
 						</TableCell>
-						<TableCell className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
+						<TableCell className="px-4 py-2 text-right font-numeric text-muted-foreground">
 							{record.odometerAtService ?? <EmptyCellValue />}
 						</TableCell>
-						<TableCell className="px-3 py-2.5 text-right tabular-nums">
+						<TableCell className="px-4 py-2 text-right font-numeric">
 							{record.costCents === null ? (
 								<EmptyCellValue />
 							) : (
@@ -819,7 +920,7 @@ function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
 				<button
 					type="button"
 					onClick={() => setAdding(true)}
-					className="w-full border-t px-5 py-2 text-left text-muted-foreground text-sm hover:text-foreground"
+					className="w-full border-t px-6 py-2 text-left text-muted-foreground text-sm hover:text-foreground"
 				>
 					{t.vehicleSheet.ajouterUnEntretien}
 				</button>
@@ -1361,20 +1462,20 @@ function ChargeRow({
 
 	return (
 		<SimpleTableRow>
-			<TableCell className="truncate py-2.5 pr-3 font-medium">
+			<TableCell className="truncate py-2 pr-4 font-medium">
 				{charge.label}
 				<span className="text-muted-foreground">
 					{" "}
 					· {t.indicators.categories[charge.category]}
 				</span>
 			</TableCell>
-			<TableCell className="px-3 py-2.5 text-muted-foreground">
+			<TableCell className="px-4 py-2 text-muted-foreground">
 				{
 					CHARGE_FREQUENCY_OPTIONS.find((o) => o.value === charge.frequency)
 						?.label
 				}
 			</TableCell>
-			<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+			<TableCell className="truncate px-4 py-2 text-muted-foreground">
 				<LocalDay date={charge.startDate} />
 				{charge.endDate ? (
 					<>
@@ -1385,7 +1486,7 @@ function ChargeRow({
 					t.vehicleSheet.enCours
 				) : null}
 			</TableCell>
-			<TableCell className="px-3 py-2.5 text-right tabular-nums">
+			<TableCell className="px-4 py-2 text-right font-numeric">
 				{charge.amountCents === null ? (
 					<EmptyCellValue />
 				) : (
@@ -1614,7 +1715,6 @@ function ProfitabilitySection({ vehicleId }: { vehicleId: string }) {
 						xKey="month"
 						height={140}
 						variant="gradient"
-						bloom="low"
 						formatValue={money}
 					/>
 				</div>
@@ -1693,7 +1793,7 @@ function VehicleIncidents({
 				))}
 			</SimpleTable>
 			{adding ? null : (
-				<div className="p-3">
+				<div className="p-4">
 					<Button variant="outline" size="sm" onClick={() => setAdding(true)}>
 						{t.vehicleSheet.signalerUnIncident}
 					</Button>
@@ -1921,18 +2021,18 @@ function IncidentRow({
 	return (
 		<>
 			<SimpleTableRow>
-				<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
+				<TableCell className="truncate py-2 pr-4 pl-6 font-medium">
 					{t.vehicleSheet.dommage}
 				</TableCell>
-				<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+				<TableCell className="truncate px-4 py-2 text-muted-foreground">
 					{incident.description}
 				</TableCell>
-				<TableCell className="px-3 py-2.5 text-muted-foreground">
+				<TableCell className="px-4 py-2 text-muted-foreground">
 					{incident.damageAnnotations.length > 0
 						? t.vehicleSheet.annotatedDamages(incident.damageAnnotations.length)
 						: t.vehicleSheet.nonPrecise}
 				</TableCell>
-				<TableCell className="px-3 py-2.5 text-muted-foreground">
+				<TableCell className="px-4 py-2 text-muted-foreground">
 					{incident.responsibleParty}
 				</TableCell>
 				<TableCell className="py-1 pr-1 text-right">

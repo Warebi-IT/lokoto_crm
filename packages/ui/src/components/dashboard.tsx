@@ -9,19 +9,10 @@ function StatGroup({
 	return (
 		<div
 			data-slot="stat-group"
-			className={cn(
-				"@container/stats overflow-hidden rounded-xl border bg-card shadow-xs",
-				className,
-			)}
+			className={cn("@container/stats", className)}
 			{...props}
 		>
-			<div
-				className={cn(
-					"grid grid-cols-2 @2xl/stats:grid-cols-4",
-					"[&:nth-child(2n)]:border-l [&:nth-child(n+3)]:border-t",
-					"@2xl/stats:[&>*]:border-t-0 @2xl/stats:[&>*]:border-l @2xl/stats:[&>*:first-child]:border-l-0",
-				)}
-			>
+			<div className="grid grid-cols-1 gap-4 @md/stats:grid-cols-2 @4xl/stats:grid-cols-4 [&>[data-slot=stat-card]]:rounded-xl [&>[data-slot=stat-card]]:border [&>[data-slot=stat-card]]:bg-card">
 				{children}
 			</div>
 		</div>
@@ -92,13 +83,13 @@ function ChartCard({
 		<div
 			data-slot="chart-card"
 			className={cn(
-				"flex flex-col rounded-xl border bg-card shadow-xs",
+				"flex flex-col rounded-xl border bg-card",
 				className,
 			)}
 			{...props}
 		>
 			{title || description || action ? (
-				<div className="flex items-start justify-between gap-4 p-5 md:p-6">
+				<div className="flex items-start justify-between gap-4 p-6 md:p-6">
 					<div className="flex min-w-0 flex-col gap-1">
 						{title ? (
 							<h3 className="truncate font-medium text-sm">{title}</h3>
@@ -112,11 +103,11 @@ function ChartCard({
 					{action ? <div className="shrink-0">{action}</div> : null}
 				</div>
 			) : null}
-			<div className="flex flex-1 flex-col justify-center pb-5 md:pb-6">
+			<div className="flex flex-1 flex-col justify-center pb-6 md:pb-6">
 				{children}
 			</div>
 			{footer ? (
-				<div className="border-t px-5 py-3 text-muted-foreground text-xs md:px-6">
+				<div className="border-t px-6 py-4 text-muted-foreground text-xs md:px-6">
 					{footer}
 				</div>
 			) : null}
@@ -136,7 +127,7 @@ function KpiCard({
 		<div
 			data-slot="kpi-card"
 			className={cn(
-				"flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-xs md:p-6",
+				"flex flex-col gap-4 rounded-xl border bg-card p-6 md:p-6",
 				className,
 			)}
 			{...props}
@@ -172,7 +163,7 @@ function DashboardSection({
 				<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
 					<div className="flex flex-col gap-1">
 						{title ? (
-							<h2 className="font-medium text-base tracking-tight">{title}</h2>
+							<h2 className="font-semibold text-xl leading-8">{title}</h2>
 						) : null}
 						{description ? (
 							<p className="text-muted-foreground text-sm">{description}</p>

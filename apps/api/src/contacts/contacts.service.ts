@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
 	AuditAction,
 	ClientStatus,
@@ -42,6 +43,19 @@ import { blankToNull, normalizeEmail, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
 import { assertAllowed } from "../permissions/actor";
+import { extensionFor } from "../storage/file-type";
+import {
+	acceptedFileType,
+	contactDocumentFileUrl,
+	type OpenedFile,
+} from "../storage/private-files";
+import {
+	deletePrivate,
+	privateStorageEnabled,
+	putPrivate,
+	readLegacyPublic,
+	readPrivate,
+} from "../storage/private-storage";
 import {
 	countsByKey,
 	FACET_ALL,
@@ -58,9 +72,7 @@ import type {
 	ContactVerifyInput,
 	FactDecisionInput,
 } from "./contacts.contracts";
-import { documentLink } from "./document-links";
 import { licenseCovers } from "./eligibility";
-import { readStoredDocument } from "./stored-documents";
 
 const RENTAL_CONTRACT_SELECT = {
 	id: true,
@@ -290,7 +302,6 @@ export class ContactsService {
 					select: {
 						id: true,
 						type: true,
-						url: true,
 						fileName: true,
 						contentType: true,
 						createdAt: true,
@@ -358,10 +369,7 @@ export class ContactsService {
 				evidence: fact.evidence as FactEvidence[],
 				observedAt: fact.observedAt.toISOString(),
 			})),
-			documents: documents.map(({ url: _url, ...document }) => ({
-				...document,
-				createdAt: document.createdAt.toISOString(),
-			})),
+			documents: documents.map((document) => this.serializeDocument(document)),
 			relationship,
 			rentalContracts: [...asPrimary, ...asDriver].sort((a, b) =>
 				b.startDate.localeCompare(a.startDate),
@@ -540,7 +548,7 @@ export class ContactsService {
 		const present = new Set(contact.documents.map((document) => document.type));
 
 		if (
-			blobEnabled() &&
+			privateStorageEnabled() &&
 			IDENTITY_DOCUMENTS.some((type) => !present.has(type))
 		) {
 			throw new BadRequestException(
@@ -1003,40 +1011,24 @@ export class ContactsService {
 			throw new NotFoundException(
 				`Aucun client avec l’identifiant ${contactId}.`,
 			);
-		if (!blobEnabled())
+		const contentType = acceptedFileType(file.buffer);
+		if (!privateStorageEnabled())
 			return { stored: false as const, reason: "storage_unavailable" };
 
-		const safeName =
-			file.originalname.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 80) ||
-			"document";
-		const path = `contacts/${contactId}/${input.type.toLowerCase()}/${safeName}`;
-		const { put } = await import("@vercel/blob");
-		let blob: { url: string };
-		try {
-			blob = await put(path, file.buffer, {
-				access: "private",
-				contentType: file.mimetype,
-				addRandomSuffix: true,
-			});
-		} catch (error) {
-			this.logger.warn({
-				message: "Private document storage refused the upload",
-				contactId,
-				reason: error instanceof Error ? error.message : String(error),
-			});
-			throw new BadRequestException(
-				"Le stockage de fichiers n’accepte pas les documents privés. Activez un stockage privé avant d’envoyer des pièces d’identité.",
-			);
-		}
+		const storagePath = await putPrivate(
+			`contacts/${requireTenant()}/${contactId}/${input.type.toLowerCase()}/${randomUUID()}.${extensionFor(contentType)}`,
+			file.buffer,
+			contentType,
+		);
 
 		const document = await this.db.contactDocument.create({
 			data: {
 				organizationId: requireTenant(),
 				contactId,
 				type: input.type,
-				url: blob.url,
-				fileName: file.originalname,
-				contentType: file.mimetype,
+				storagePath,
+				fileName: file.originalname.slice(0, 200),
+				contentType,
 			},
 		});
 
@@ -1055,12 +1047,35 @@ export class ContactsService {
 		};
 	}
 
+	async openDocument(documentId: string): Promise<OpenedFile> {
+		const document = await this.db.contactDocument.findUnique({
+			where: { id: documentId },
+			select: { contactId: true, url: true, storagePath: true, fileName: true },
+		});
+		const owner = document
+			? await this.db.contact.findUnique({
+					where: { id: document.contactId },
+					select: { id: true },
+				})
+			: null;
+		if (!document || !owner) {
+			throw new NotFoundException("Document introuvable.");
+		}
+
+		const stored = document.storagePath
+			? await readPrivate(document.storagePath)
+			: await readLegacyPublic(document.url);
+		if (!stored) throw new NotFoundException("Document introuvable.");
+
+		return { bytes: stored.bytes, fileName: document.fileName };
+	}
+
 	async deleteDocument(contactId: string, documentId: string) {
 		await requireOwned(this.db, { contactId });
 
 		const document = await this.db.contactDocument.findFirst({
 			where: { id: documentId, contactId },
-			select: { id: true, url: true, type: true },
+			select: { id: true, url: true, storagePath: true, type: true },
 		});
 		if (!document) {
 			throw new NotFoundException(
@@ -1068,7 +1083,18 @@ export class ContactsService {
 			);
 		}
 
-		if (blobEnabled()) {
+		if (document.storagePath && privateStorageEnabled()) {
+			try {
+				await deletePrivate(document.storagePath);
+			} catch (error) {
+				this.logger.warn({
+					message: "Failed to delete private contact document",
+					contactId,
+					documentId,
+					reason: error instanceof Error ? error.name : "unknown",
+				});
+			}
+		} else if (document.url && blobEnabled()) {
 			try {
 				const { del } = await import("@vercel/blob");
 				await del(document.url);
@@ -1077,7 +1103,7 @@ export class ContactsService {
 					message: "Failed to delete contact document blob",
 					contactId,
 					documentId,
-					reason: error instanceof Error ? error.message : String(error),
+					reason: error instanceof Error ? error.name : "unknown",
 				});
 			}
 		}
@@ -1100,64 +1126,20 @@ export class ContactsService {
 		});
 	}
 
-	private serializeDocument({
-		url: _url,
-		...document
-	}: {
+	private serializeDocument(document: {
 		id: string;
-		type: string;
-		url: string;
+		type: ContactDocumentType;
 		fileName: string | null;
 		contentType: string | null;
 		createdAt: Date;
 	}) {
-		return { ...document, createdAt: document.createdAt.toISOString() };
-	}
-
-	async documentLink(documentId: string, userId: string) {
-		const document = await this.db.contactDocument.findUnique({
-			where: { id: documentId },
-			select: { id: true },
-		});
-
-		if (!document) {
-			throw new NotFoundException(
-				`Aucun document avec l’identifiant ${documentId}.`,
-			);
-		}
-
-		return documentLink(
-			document.id,
-			userId,
-			process.env.BETTER_AUTH_SECRET ?? "",
-		);
-	}
-
-	async openDocument(documentId: string) {
-		const document = await this.db.contactDocument.findUnique({
-			where: { id: documentId },
-			select: { url: true, fileName: true, contentType: true },
-		});
-
-		if (!document) {
-			throw new NotFoundException(
-				`Aucun document avec l’identifiant ${documentId}.`,
-			);
-		}
-
-		const body = blobEnabled() ? await readStoredDocument(document.url) : null;
-
-		if (!body) {
-			throw new NotFoundException("Ce document n’est plus disponible.");
-		}
-
 		return {
-			body,
-			contentType: document.contentType ?? "application/octet-stream",
-			fileName: (document.fileName ?? "document").replace(
-				/[^a-zA-Z0-9._-]+/g,
-				"-",
-			),
+			id: document.id,
+			type: document.type,
+			fileName: document.fileName,
+			contentType: document.contentType,
+			fileUrl: contactDocumentFileUrl(document.id),
+			createdAt: document.createdAt.toISOString(),
 		};
 	}
 
@@ -1184,7 +1166,7 @@ export class ContactsService {
 
 			const documents = await tx.contactDocument.findMany({
 				where: { contactId: id },
-				select: { url: true },
+				select: { url: true, storagePath: true },
 			});
 
 			await tx.contactDocument.deleteMany({ where: { contactId: id } });
@@ -1225,20 +1207,30 @@ export class ContactsService {
 				after: { documentsRemoved: documents.length },
 			});
 
-			return documents.map((document) => document.url);
+			return documents;
 		});
 
-		if (removed.length > 0 && blobEnabled()) {
-			try {
-				const { del } = await import("@vercel/blob");
-				await del(removed);
-			} catch (error) {
-				this.logger.warn({
-					message: "Failed to delete anonymized contact documents",
-					contactId: id,
-					reason: error instanceof Error ? error.message : String(error),
-				});
+		const privatePaths = removed.flatMap((document) =>
+			document.storagePath ? [document.storagePath] : [],
+		);
+		const publicUrls = removed.flatMap((document) =>
+			!document.storagePath && document.url ? [document.url] : [],
+		);
+
+		try {
+			if (privatePaths.length > 0 && privateStorageEnabled()) {
+				for (const path of privatePaths) await deletePrivate(path);
 			}
+			if (publicUrls.length > 0 && blobEnabled()) {
+				const { del } = await import("@vercel/blob");
+				await del(publicUrls);
+			}
+		} catch (error) {
+			this.logger.warn({
+				message: "Failed to delete anonymized contact documents",
+				contactId: id,
+				reason: error instanceof Error ? error.name : "unknown",
+			});
 		}
 
 		this.logger.log({ message: "Contact anonymized", contactId: id });

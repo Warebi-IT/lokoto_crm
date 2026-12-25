@@ -148,7 +148,7 @@ Les règles renvoient un code stable (`data.ruleCode`, HTTP 422).
 | CON-01 Départ | Couvert (lots 4, 5, 8) | Kilométrage, carburant, photos, signature, PDF |
 | CON-02 Retour | Couvert (lots 4, 5) | Retard, litige, kilomètres supplémentaires |
 | CON-03 Prolonger | Couvert | Contrôle de disponibilité, ancienne date gardée dans l'activité |
-| CON-04 Contrat PDF | Couvert (lot 5) | Avec stockage, PDF conservé à une adresse publique difficile à deviner. Reste : le passer en privé comme les pièces (issue #6) |
+| CON-04 Contrat PDF | Couvert (lot 5, design) | Avec le stockage privé configuré, PDF du contrat et factures conservés en privé et servis par `/api/files/*` (issue #6) |
 | CON-05 Litige | Couvert (lot 5) | Voir R10 |
 | PAI-01 Enregistrer | Couvert (lot 5) | Aucun prestataire branché : `PaymentProvider` prêt |
 | PAI-02 Caution | Couvert (lot 5) | Restitution calculée. Pas de paiement `REMBOURSEMENT` écrit : la restitution est portée par le contrat |
@@ -194,7 +194,7 @@ T15 sur les données de démonstration.
 | Journal d'audit | Table `auditLog` : changement de tarif, annulation, archivage et restauration, retenue et dérogation de caution, clôture de litige, décision de pénalité, avoir, levée de suspension, changement de rôle, anonymisation, affichage d'un numéro. Paramètres → Journal d'audit, Gérant seulement |
 | Archivage | Véhicule, client et contrat avec historique : archivés, jamais supprimés. Paramètres → Corbeille pour restaurer |
 | Numéros de pièce | Chiffrés (AES-256-GCM, clé dérivée de `BETTER_AUTH_SECRET`), masqués, dévoilés au Gérant avec trace. Commande `identity:secure` pour l'existant |
-| Fichiers des pièces | Stockage privé, lien signé valable 5 minutes et lié à la personne, jamais d'adresse de stockage dans l'API |
+| Fichiers des pièces | Stockage privé dédié (`BLOB_PRIVATE_READ_WRITE_TOKEN`), servi par `/api/files/*` avec session et contrôle de l'agence active, type vérifié sur les premiers octets, jamais d'adresse de stockage dans l'API. Approche de la branche design, gardée à la fusion à la place des liens signés de 5 minutes du lot 8 : voir `docs/lokoto-design-fusion.md` |
 | Données personnelles | Consentement obligatoire dans la demande en ligne, anonymisation par le Gérant |
 | Journaux | Aucun numéro de pièce, adresse de fichier ni signature dans les journaux ou l'audit (vérifié par test) |
 
@@ -309,6 +309,18 @@ La cause n'est pas établie ; une particularité de Bun sous Windows est possibl
 empêche la fin de ces trois fichiers, donc leurs tests suivants n'ont **pas** été évalués,
 dont l'isolation entre agences de `tenancy.spec.ts`. La suite `api` complète ne se termine
 pas non plus.
+
+### Relevé du 25 décembre 2026, avant le chantier design
+
+Sur `feat/lokoto-v1-lot7` (`aa38f65`), Windows 11, Bun 1.3.12, Postgres 17 local,
+fichiers extraits en LF, `BDD_URL` exportée vers une base locale vide migrée.
+
+- `bun run check-types` : passe, 13 tâches sur 13.
+- `bun run lint` : passe, 9 tâches sur 9.
+- `bun run test` : passe, 9 tâches sur 9 (api 401 tests sur 37 fichiers, agent 209,
+  app 134, db 54, auth 32, telemetry 61, env 17). Les trois blocages relevés plus haut
+  ne se reproduisent pas.
+- Échecs déjà présents : aucun.
 
 ### Lancement local
 

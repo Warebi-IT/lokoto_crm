@@ -29,6 +29,7 @@ export const clients = {
 	motif: "Motif",
 	absences: "Absences au départ",
 	suspendu: "Client suspendu",
+	aucunMotif: "Aucun motif enregistré.",
 	suspendre: "Suspendre",
 	suspendreLeClient: "Suspendre le client",
 	suspendreAide:

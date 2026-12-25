@@ -77,4 +77,25 @@ export const finance = {
 	finance: "Finance",
 	chiffreDAffairesChargesEtRentabilite:
 		"Chiffre d’affaires, charges et rentabilité de la flotte.",
+	surLaPeriode: "Sur la période",
+	periodeDu: (from: string, to: string) => `Du ${from} au ${to}`,
+	periodeAide:
+		"La période choisie s’applique à ces chiffres et aux résultats par véhicule.",
+	revenusPeriode: "Revenus encaissés",
+	chargesPeriode: "Maintenance, assurance et taxes",
+	resultatPeriode: "Résultat",
+	resultatNetPeriode: "Résultat net",
+	graphiques: "Graphiques",
+	graphiquesAide:
+		"Six derniers mois et cumul depuis le début : ces graphiques ne suivent pas la période choisie.",
+	montantsEn: (unit: string) => `Montants en ${unit}`,
+	enPourcentage: "En pourcentage du chiffre d’affaires",
+	graphique: "Graphique",
+	tableau: "Tableau",
+	affichage: "Affichage",
+	mois: "Mois",
+	poste: "Poste",
+	montant: "Montant",
+	part: "Part",
+	classement: "Classement des véhicules",
 } as const;

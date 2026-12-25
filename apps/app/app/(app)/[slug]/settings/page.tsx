@@ -55,7 +55,7 @@ async function Settings() {
 
 	return (
 		<HydrateClient>
-			<div className="flex max-w-3xl flex-col gap-6">
+			<div className="flex w-full max-w-160 flex-col gap-8">
 				<WorkspaceForm />
 				<AgencyProfileForm />
 				<AgentCost />

@@ -421,7 +421,6 @@ export class RentalContractsService {
 				lateFeeStatus: true,
 				lateFeeWaivedReason: true,
 				signedTerms: true,
-				contractDocumentUrl: true,
 				signedAt: true,
 				notes: true,
 				createdAt: true,

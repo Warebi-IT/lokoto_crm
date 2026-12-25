@@ -41,7 +41,9 @@ export default function VehiclesPage({
 			</PageShellHeader>
 
 			<PageShellContent className="min-h-0">
-				<FleetTabs active="vehicles" />
+				<Suspense fallback={null}>
+					<FleetTabs active="vehicles" />
+				</Suspense>
 				<Suspense fallback={<PageShellLoading />}>
 					<Vehicles searchParams={searchParams} />
 				</Suspense>

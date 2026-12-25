@@ -3,13 +3,20 @@ import { Toaster } from "@crm/ui/components/sonner";
 import { TooltipProvider } from "@crm/ui/components/tooltip";
 import { cn } from "@crm/ui/lib/utils";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Poppins } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { LocalDateTimeHydrator } from "@/components/local-date-time";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TRPCReactProvider } from "@/lib/trpc/client";
 
-const fontSans = Geist({
+const fontSans = Poppins({
+	variable: "--font-poppins",
+	weight: ["400", "500", "600"],
+	subsets: ["latin", "latin-ext"],
+	display: "swap",
+});
+
+const fontNumeric = Geist({
 	variable: "--font-geist-sans",
 	subsets: ["latin"],
 });
@@ -44,7 +51,12 @@ export default function RootLayout({
 		<html
 			lang="fr"
 			suppressHydrationWarning
-			className={cn(fontSans.variable, fontMono.variable, "h-full antialiased")}
+			className={cn(
+				fontSans.variable,
+				fontNumeric.variable,
+				fontMono.variable,
+				"h-full antialiased",
+			)}
 		>
 			<body className="flex min-h-full flex-col font-sans">
 				<NuqsAdapter>

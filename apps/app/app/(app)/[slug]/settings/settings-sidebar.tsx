@@ -68,14 +68,14 @@ export function SettingsSidebarFallback() {
 				<nav
 					aria-label={t.settings.parametresDeLAgence}
 					aria-busy="true"
-					className="flex flex-col gap-0.5 p-3"
+					className="flex flex-col gap-1 p-4"
 				>
 					{ITEMS.map((item) => (
 						<Button
 							key={item.href}
 							variant="ghost"
 							disabled
-							className="w-full justify-start px-3 font-normal text-muted-foreground"
+							className="w-full justify-start px-4 font-normal text-muted-foreground"
 						>
 							{item.title}
 						</Button>
@@ -93,7 +93,7 @@ export function SettingsSidebarFallback() {
 						key={item.href}
 						variant="ghost"
 						disabled
-						className="shrink-0 justify-start px-3 font-normal text-muted-foreground"
+						className="shrink-0 justify-start px-4 font-normal text-muted-foreground"
 					>
 						{item.title}
 					</Button>
@@ -118,14 +118,14 @@ export function SettingsSidebar() {
 			<aside className="hidden w-56 shrink-0 border-r md:block [view-transition-name:settings-sidebar]">
 				<nav
 					aria-label={t.settings.parametresDeLAgence}
-					className="flex flex-col gap-0.5 p-3"
+					className="flex flex-col gap-1 p-4"
 				>
 					{items.map((item) => (
 						<NavLink
 							key={item.href}
 							item={item}
 							active={isActive(item.href, root, pathname)}
-							className="w-full px-3"
+							className="w-full px-4"
 						/>
 					))}
 				</nav>
@@ -140,7 +140,7 @@ export function SettingsSidebar() {
 						key={item.href}
 						item={item}
 						active={isActive(item.href, root, pathname)}
-						className="shrink-0 px-3"
+						className="shrink-0 px-4"
 					/>
 				))}
 			</nav>

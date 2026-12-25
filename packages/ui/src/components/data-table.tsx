@@ -107,6 +107,7 @@ export type DataTableProps<TRow, TSub> = {
 	className?: string;
 	tableClassName?: string;
 	renderCard?: (row: TRow) => ReactNode;
+	cardsBelowMd?: boolean;
 	cardsClassName?: string;
 };
 
@@ -171,9 +172,11 @@ export function DataTable<TRow, TSub = unknown>({
 	className,
 	tableClassName,
 	renderCard,
+	cardsBelowMd = false,
 	cardsClassName,
 }: DataTableProps<TRow, TSub>) {
-	const cardMode = renderCard != null;
+	const cardMode = renderCard != null && !cardsBelowMd;
+	const responsiveCards = renderCard != null && cardsBelowMd;
 	const [expandedIds, setExpandedIds] = useQueryState(
 		"expand",
 		parseAsArrayOf(parseAsString).withDefault([]),
@@ -230,11 +233,11 @@ export function DataTable<TRow, TSub = unknown>({
 			.length ?? 0);
 
 	return (
-		<div className={cn("flex min-h-0 flex-1 flex-col gap-3", className)}>
+		<div className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}>
 			{selecting && selection ? (
 				<div className="flex h-8 items-center gap-2">
-					<span className="truncate text-xs text-muted-foreground">
-						<span className="font-medium text-foreground tabular-nums">
+					<span className="truncate text-muted-foreground text-sm">
+						<span className="font-medium text-foreground font-numeric">
 							{selection.state.count}
 						</span>{" "}
 						{labels.selected}
@@ -272,7 +275,7 @@ export function DataTable<TRow, TSub = unknown>({
 							<Filter />
 							{labels.filters}
 							{activeFilterCount > 0 && (
-								<span className="tabular-nums opacity-60">
+								<span className="font-numeric opacity-60">
 									({activeFilterCount})
 								</span>
 							)}
@@ -432,7 +435,7 @@ export function DataTable<TRow, TSub = unknown>({
 									>
 										<Column data-icon="inline-start" />
 										{labels.columns}
-										<span className="tabular-nums opacity-60">
+										<span className="font-numeric opacity-60">
 											({visibleColumns.length})
 										</span>
 									</Button>
@@ -463,8 +466,13 @@ export function DataTable<TRow, TSub = unknown>({
 				</div>
 			</div>
 
-			{cardMode ? (
-				<div className="min-h-0 flex-1 overflow-auto">
+			{renderCard ? (
+				<div
+					className={cn(
+						"min-h-0 flex-1 overflow-auto",
+						responsiveCards && "md:hidden",
+					)}
+				>
 					{deferredRows.length === 0 ? (
 						<div className="flex min-h-40 items-center justify-center rounded-xl border bg-card px-4 py-8 text-center text-muted-foreground">
 							{loading ? <Spinner /> : (empty ?? labels.noResults)}
@@ -513,13 +521,17 @@ export function DataTable<TRow, TSub = unknown>({
 						</div>
 					)}
 				</div>
-			) : (
+			) : null}
+			{cardMode ? null : (
 				<Table
 					className={cn(
 						"table-fixed [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4",
 						tableClassName,
 					)}
-					containerClassName="min-h-0 flex-1 overflow-auto rounded-xl border bg-card shadow-xs"
+					containerClassName={cn(
+						"min-h-0 flex-1 overflow-auto rounded-xl border bg-card",
+						responsiveCards && "max-md:hidden",
+					)}
 					overlay={
 						deferredRows.length === 0 ? (
 							<div className="absolute inset-x-0 top-11 bottom-0 flex items-center justify-center px-4 py-8 text-center text-muted-foreground">
@@ -531,7 +543,7 @@ export function DataTable<TRow, TSub = unknown>({
 					<TableHeader className="sticky top-0 z-10 bg-muted [&_th]:bg-muted [&_tr]:border-0 [&_tr]:shadow-[inset_0_-1px_0_var(--border)]">
 						<TableRow>
 							{selection && (
-								<TableHead className={cn("h-11 w-10 px-3", HIDE_BELOW_CLASS.sm)}>
+								<TableHead className={cn("h-12 w-10 px-4", HIDE_BELOW_CLASS.sm)}>
 									<Checkbox
 										checked={
 											selection.state.allSelected
@@ -549,7 +561,7 @@ export function DataTable<TRow, TSub = unknown>({
 								</TableHead>
 							)}
 							{anyExpandable && (
-								<TableHead className="h-11 w-10 px-3">
+								<TableHead className="h-12 w-10 px-4">
 									<span className="sr-only">{labels.detail}</span>
 								</TableHead>
 							)}
@@ -559,7 +571,7 @@ export function DataTable<TRow, TSub = unknown>({
 									<TableHead
 										key={column.id}
 										className={cn(
-											"h-11 overflow-hidden px-3 font-normal text-muted-foreground",
+											"h-12 overflow-hidden px-4 font-medium text-muted-foreground text-xs",
 											column.width,
 											ALIGN_CLASS[column.align ?? "left"],
 											column.hideBelow && HIDE_BELOW_CLASS[column.hideBelow],
@@ -632,7 +644,7 @@ export function DataTable<TRow, TSub = unknown>({
 									>
 										{selection && (
 											<TableCell
-												className={cn("w-10 px-3 py-3", HIDE_BELOW_CLASS.sm)}
+												className={cn("w-10 px-4 py-4", HIDE_BELOW_CLASS.sm)}
 												onClick={(event) => event.stopPropagation()}
 											>
 												<Checkbox
@@ -649,7 +661,7 @@ export function DataTable<TRow, TSub = unknown>({
 											</TableCell>
 										)}
 										{anyExpandable && (
-											<TableCell className="w-10 px-3 py-3 text-center text-muted-foreground">
+											<TableCell className="w-10 px-4 py-4 text-center text-muted-foreground">
 												{canExpand && (
 													<ChevronRight
 														size={12}
@@ -665,7 +677,7 @@ export function DataTable<TRow, TSub = unknown>({
 											<TableCell
 												key={column.id}
 												className={cn(
-													"overflow-hidden px-3 py-3",
+													"overflow-hidden px-4 py-4",
 													column.width,
 													ALIGN_CLASS[column.align ?? "left"],
 													column.hideBelow && HIDE_BELOW_CLASS[column.hideBelow],
@@ -698,19 +710,19 @@ export function DataTable<TRow, TSub = unknown>({
 													{selection && (
 														<TableCell
 															className={cn(
-																"w-10 px-3 py-2.5",
+																"w-10 px-4 py-2",
 																HIDE_BELOW_CLASS.sm,
 															)}
 														/>
 													)}
 													{anyExpandable && (
-														<TableCell className="w-10 px-3 py-2.5" />
+														<TableCell className="w-10 px-4 py-2" />
 													)}
 													{visibleColumns.map((column) => (
 														<TableCell
 															key={column.id}
 															className={cn(
-																"overflow-hidden px-3 py-2.5 align-top",
+																"overflow-hidden px-4 py-2 align-top",
 																column.width,
 																ALIGN_CLASS[column.align ?? "left"],
 																column.hideBelow &&

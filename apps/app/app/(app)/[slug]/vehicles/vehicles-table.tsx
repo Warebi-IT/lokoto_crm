@@ -1,35 +1,46 @@
 "use client";
 
-import GasStation from "@carbon/icons-react/es/GasStation";
-import GasStationEco from "@carbon/icons-react/es/GasStationEco";
-import Meter from "@carbon/icons-react/es/Meter";
+import Grid from "@carbon/icons-react/es/Grid";
+import List from "@carbon/icons-react/es/List";
 import {
 	DataTable,
 	type DataTableColumn,
 	type DataTableFacet,
 } from "@crm/ui/components/data-table";
 import { EmptyCellValue } from "@crm/ui/components/empty-cell";
-import { Spinner } from "@crm/ui/components/spinner";
+import { Icon } from "@crm/ui/components/icon";
 import {
-	IndicatorDot,
-	StatusIndicator,
-} from "@crm/ui/components/status-indicator";
+	RecordTile,
+	RecordTileAmount,
+	RecordTileHeader,
+	RecordTileLine,
+	RecordTileMedia,
+	RecordTileTitle,
+} from "@crm/ui/components/record-tile";
+import { Spinner } from "@crm/ui/components/spinner";
+import { StatusIndicator } from "@crm/ui/components/status-indicator";
+import { ToggleGroup, ToggleGroupItem } from "@crm/ui/components/toggle-group";
 import { useTableSelection } from "@crm/ui/hooks/use-table-selection";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
-import type { ReactNode } from "react";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useMemo, useState } from "react";
 import { useFieldColumns } from "@/components/crm/fields/field-columns";
 import { usePrefetchRecord } from "@/components/crm/record-sheet/record-prefetch";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
-import { LocalRelativeTime } from "@/components/local-date-time";
+import { LocalDay, LocalRelativeTime } from "@/components/local-date-time";
 import { t } from "@/lib/i18n";
 import { formatReported } from "@/lib/reported-money";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { isAwaitingPhoto, VEHICLE_PHOTO_POLL_MS } from "@/lib/vehicle-photo";
+import {
+	vehicleStatusIcon,
+	vehicleStatusTone,
+	vehicleTypeIcon,
+} from "@/lib/vehicle-status";
 import { VehiclesBulkActions } from "./vehicles-bulk-actions";
 import { vehiclesSearchParams } from "./vehicles-search-params";
 
@@ -47,18 +58,6 @@ const FUEL_LABEL: Record<string, string> = {
 	DIESEL: t.vehicles.diesel,
 	GASOLINE: t.vehicles.essence,
 	ELECTRIC: t.vehicles.electrique,
-};
-
-const STATUS_TONE: Record<
-	string,
-	"neutral" | "info" | "warning" | "success" | "error"
-> = {
-	AVAILABLE: "success",
-	RESERVED: "info",
-	RENTED: "info",
-	MAINTENANCE: "warning",
-	OUT_OF_SERVICE: "warning",
-	STOLEN: "error",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -106,7 +105,8 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 		width: "w-[14%]",
 		cell: (row) => (
 			<StatusIndicator
-				tone={STATUS_TONE[row.status] ?? "neutral"}
+				tone={vehicleStatusTone(row.status)}
+				icon={vehicleStatusIcon(row.status)}
 				label={STATUS_LABEL[row.status] ?? row.status}
 			/>
 		),
@@ -122,7 +122,7 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 			row.dailyRateCents === null ? (
 				<EmptyCellValue />
 			) : (
-				<span className="tabular-nums">
+				<span className="font-numeric">
 					{formatReported(row, row.dailyRateCents, row.currency)}
 				</span>
 			),
@@ -135,7 +135,7 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 		width: "w-[10%]",
 		hideBelow: "md",
 		cell: (row) => (
-			<span className="tabular-nums text-muted-foreground">
+			<span className="font-numeric text-muted-foreground">
 				{row.mileage.toLocaleString("fr-FR")} km
 			</span>
 		),
@@ -159,101 +159,85 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 	},
 ];
 
-const FUEL_ICON: Record<string, typeof GasStation> = {
-	DIESEL: GasStation,
-	GASOLINE: GasStation,
-	ELECTRIC: GasStationEco,
-};
+type Expiry = RouterOutputs["vehicles"]["expiring"][number];
 
-function Pill({
-	icon: Icon,
-	children,
+function VehicleCard({
+	vehicle,
+	expiry,
+	priority,
 }: {
-	icon?: typeof GasStation;
-	children: ReactNode;
+	vehicle: VehicleRow;
+	expiry: Expiry | undefined;
+	priority: boolean;
 }) {
-	return (
-		<span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-sm bg-muted px-2 font-medium text-[11px] text-muted-foreground">
-			{Icon && <Icon size={11} className="shrink-0" />}
-			<span className="truncate">{children}</span>
-		</span>
-	);
-}
-
-function VehicleCard({ vehicle }: { vehicle: VehicleRow }) {
-	const FuelIcon = FUEL_ICON[vehicle.fuelType] ?? GasStation;
 	const [broken, setBroken] = useState(false);
 	const photo = vehicle.photoUrls[0];
+	const TypeIcon = vehicleTypeIcon(vehicle.type);
 
 	return (
-		<div className="relative flex h-full min-h-[380px] flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-shadow hover:shadow-md">
-			<div className="shrink-0 px-4 pt-2">
-				<div className="translate-x-5 font-bold text-md uppercase leading-tight tracking-tight">
-					{vehicle.make} {vehicle.model}
-				</div>
-				<div className="mt-0.5 text-muted-foreground text-xs">
-					{TYPE_LABEL[vehicle.type] ?? vehicle.type}
-				</div>
-				<div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-					<Pill icon={FuelIcon}>
-						{FUEL_LABEL[vehicle.fuelType] ?? vehicle.fuelType}
-					</Pill>
-					<Pill icon={Meter}>{vehicle.mileage.toLocaleString("fr-FR")} km</Pill>
-				</div>
-			</div>
-
-			<div className="relative min-h-[180px] flex-1 overflow-hidden">
-				<div
-					aria-hidden
-					className="absolute inset-x-0 bottom-16 mx-auto h-3 w-2/3 rounded-full bg-black/50 blur-md"
-				/>
+		<RecordTile className="h-full">
+			<RecordTileMedia>
 				{photo && !broken ? (
 					<Image
 						src={photo}
 						alt={`${vehicle.make} ${vehicle.model}`}
 						fill
-						className="scale-170 object-contain p-3"
+						sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
+						priority={priority}
+						className="object-cover"
 						onError={() => setBroken(true)}
 					/>
 				) : isAwaitingPhoto(vehicle.photoUrls, vehicle.createdAt) ? (
-					<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground text-xs">
+					<span className="flex flex-col items-center gap-2 text-xs">
 						<Spinner />
 						{t.vehicles.imageBientotDisponible}
-					</div>
-				) : null}
-			</div>
-
-			<div className="shrink-0 px-4 pb-4">
-				<div className="mb-1.5 flex items-center gap-1.5">
-					<IndicatorDot
-						tone={STATUS_TONE[vehicle.status] ?? "neutral"}
-						className="size-1.5 shrink-0"
-						bloom="low"
-					/>
-					<span className="text-xs">
-						{STATUS_LABEL[vehicle.status] ?? vehicle.status}
 					</span>
-				</div>
-				<div>
-					{vehicle.dailyRateCents === null ? (
-						<EmptyCellValue />
-					) : (
+				) : (
+					<Icon icon={TypeIcon} className="size-12" aria-hidden="true" />
+				)}
+			</RecordTileMedia>
+			<RecordTileHeader>
+				<RecordTileTitle>
+					{vehicle.make} {vehicle.model}
+				</RecordTileTitle>
+				<StatusIndicator
+					tone={vehicleStatusTone(vehicle.status)}
+					icon={vehicleStatusIcon(vehicle.status)}
+					label={STATUS_LABEL[vehicle.status] ?? vehicle.status}
+				/>
+			</RecordTileHeader>
+			<RecordTileLine>
+				<span className="truncate">
+					<span className="font-numeric">{vehicle.plateNumber}</span>
+					{" · "}
+					{vehicle.categoryName ?? TYPE_LABEL[vehicle.type] ?? vehicle.type}
+				</span>
+				{vehicle.dailyRateCents === null ? null : (
+					<span className="shrink-0">
+						<RecordTileAmount>
+							{formatReported(
+								vehicle,
+								vehicle.dailyRateCents,
+								vehicle.currency,
+							)}
+						</RecordTileAmount>{" "}
+						{t.vehicles.jour}
+					</span>
+				)}
+			</RecordTileLine>
+			{expiry ? (
+				<StatusIndicator
+					tone={expiry.expired ? "error" : "warning"}
+					label={
 						<>
-							<span className="font-bold text-xl tabular-nums">
-								{formatReported(
-									vehicle,
-									vehicle.dailyRateCents,
-									vehicle.currency,
-								)}
-							</span>
-							<span className="ml-1 text-muted-foreground text-xs">
-								{t.vehicles.jour}
-							</span>
+							{t.fleet.echeance[expiry.field]}{" "}
+							{expiry.expired ? t.fleet.echue : t.fleet.expireLe}{" "}
+							<LocalDay date={expiry.expiresAt} />
 						</>
-					)}
-				</div>
-			</div>
-		</div>
+					}
+				/>
+			) : null}
+		</RecordTile>
 	);
 }
 
@@ -274,6 +258,21 @@ export function VehiclesTable() {
 				: false,
 	});
 	const rows = vehicles.data?.rows ?? [];
+	const [view, setView] = useQueryState(
+		"view",
+		parseAsStringLiteral(["grid", "table"] as const).withDefault("grid"),
+	);
+	const expiring = useQuery(trpc.vehicles.expiring.queryOptions());
+	const nextExpiry = useMemo(() => {
+		const byVehicle = new Map<string, Expiry>();
+		for (const row of expiring.data ?? []) {
+			const known = byVehicle.get(row.vehicleId);
+			if (!known || row.expiresAt < known.expiresAt)
+				byVehicle.set(row.vehicleId, row);
+		}
+		return byVehicle;
+	}, [expiring.data]);
+	const firstId = rows[0]?.id;
 	const selection = useTableSelection(
 		useMemo(() => rows.map((row) => row.id), [rows]),
 	);
@@ -309,7 +308,35 @@ export function VehiclesTable() {
 				<ListSearch placeholder={t.vehicles.chercherLeVehiculeParPlaque} />
 			}
 			columns={columns}
-			renderCard={(row) => <VehicleCard vehicle={row} />}
+			renderCard={
+				view === "grid"
+					? (row) => (
+							<VehicleCard
+								vehicle={row}
+								expiry={nextExpiry.get(row.id)}
+								priority={row.id === firstId}
+							/>
+						)
+					: undefined
+			}
+			actions={
+				<ToggleGroup
+					type="single"
+					variant="outline"
+					value={view}
+					aria-label={t.vehicles.affichage}
+					onValueChange={(next) => {
+						if (next === "grid" || next === "table") void setView(next);
+					}}
+				>
+					<ToggleGroupItem value="grid" aria-label={t.vehicles.grille}>
+						<Icon icon={Grid} />
+					</ToggleGroupItem>
+					<ToggleGroupItem value="table" aria-label={t.vehicles.tableau}>
+						<Icon icon={List} />
+					</ToggleGroupItem>
+				</ToggleGroup>
+			}
 			rows={rows}
 			total={vehicles.data?.total ?? 0}
 			facetCounts={facetCounts}

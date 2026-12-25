@@ -337,7 +337,7 @@ export function InlineDateField({
 	const id = useId();
 
 	const control = (
-		<div className={cn("flex min-w-0 items-center gap-1.5", className)}>
+		<div className={cn("flex min-w-0 items-center gap-2", className)}>
 			<DatePicker
 				id={id}
 				variant="ghost"
@@ -398,7 +398,7 @@ export function InlineSelectField({
 			<label htmlFor={id} className={LABEL}>
 				{label}
 			</label>
-			<div className="flex min-w-0 items-center gap-1.5">
+			<div className="flex min-w-0 items-center gap-2">
 				<Select value={value} onValueChange={onSave} disabled={saving}>
 					<SelectTrigger id={id} variant="ghost" className="w-full">
 						<SelectValue placeholder={placeholder}>

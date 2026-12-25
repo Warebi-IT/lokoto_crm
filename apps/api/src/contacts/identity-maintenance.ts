@@ -1,11 +1,9 @@
 import type { Db } from "@crm/db";
-import { blobEnabled } from "@crm/db/blob";
 import {
 	decryptIdentity,
 	encryptIdentity,
 	isEncryptedIdentity,
 } from "@crm/db/identity-crypto";
-import { BLOB_HOST_SUFFIX } from "@crm/db/images";
 import { withDeleted } from "@crm/db/soft-delete";
 import { runUnscoped } from "@crm/db/tenant";
 
@@ -84,63 +82,4 @@ function reseal(
 	if (!secrets.previous) return undefined;
 	const plain = decryptIdentity(value, secrets.previous);
 	return plain === null ? undefined : encryptIdentity(plain, secrets.current);
-}
-
-export async function privatizeDocuments(
-	db: Db,
-): Promise<{ moved: number; failed: number }> {
-	if (!blobEnabled()) return { moved: 0, failed: 0 };
-
-	const { put, del } = await import("@vercel/blob");
-	const documents = await runUnscoped(() =>
-		db.contactDocument.findMany({
-			select: {
-				id: true,
-				url: true,
-				contentType: true,
-				contactId: true,
-				type: true,
-			},
-		}),
-	);
-	let moved = 0;
-	let failed = 0;
-
-	for (const document of documents) {
-		const response = await fetch(document.url, { redirect: "error" }).catch(
-			() => null,
-		);
-		if (
-			!response?.ok ||
-			!new URL(document.url).hostname.endsWith(BLOB_HOST_SUFFIX)
-		)
-			continue;
-
-		try {
-			const body = Buffer.from(await response.arrayBuffer());
-			const name =
-				new URL(document.url).pathname.split("/").pop() ?? "document";
-			const blob = await put(
-				`contacts/${document.contactId}/${document.type.toLowerCase()}/${name}`,
-				body,
-				{
-					access: "private",
-					contentType: document.contentType ?? undefined,
-					addRandomSuffix: true,
-				},
-			);
-			await runUnscoped(() =>
-				db.contactDocument.update({
-					where: { id: document.id },
-					data: { url: blob.url },
-				}),
-			);
-			await del(document.url);
-			moved += 1;
-		} catch {
-			failed += 1;
-		}
-	}
-
-	return { moved, failed };
 }

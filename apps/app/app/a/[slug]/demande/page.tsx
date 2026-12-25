@@ -1,16 +1,28 @@
-import { Spinner } from "@crm/ui/components/spinner";
+import { Skeleton } from "@crm/ui/components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BookingForm } from "@/components/public-booking/booking-form";
-import { t } from "@/lib/i18n";
+import { PublicShell } from "@/components/public-booking/shared";
+import { publicAgencyMetadata } from "@/lib/public-agency-metadata";
 
-export const metadata: Metadata = {
-	title: t.publicPage.titre,
-};
+export async function generateMetadata({
+	params,
+}: {
+	params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+	const { slug } = await params;
+	return publicAgencyMetadata(slug);
+}
 
 export default function BookingRequestPage() {
 	return (
-		<Suspense fallback={<Spinner />}>
+		<Suspense
+			fallback={
+				<PublicShell>
+					<Skeleton className="h-64 w-full" />
+				</PublicShell>
+			}
+		>
 			<BookingForm />
 		</Suspense>
 	);

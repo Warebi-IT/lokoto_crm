@@ -239,14 +239,14 @@ function Thread({
 			<MessageScrollerProvider autoScroll defaultScrollPosition="end">
 				<MessageScroller className="flex-1">
 					<MessageScrollerViewport>
-						<MessageScrollerContent className="gap-3 px-4 py-4 sm:px-5">
+						<MessageScrollerContent className="gap-4 px-4 py-4 sm:px-6">
 							{messages.length === 0 && !busy ? (
 								<Idle kind={record.kind} onAsk={ask} />
 							) : null}
 
 							{messages.map((message) => (
 								<MessageScrollerItem key={message.id} messageId={message.id}>
-									<div className="space-y-3">
+									<div className="space-y-4">
 										{message.items.map((item) =>
 											item.kind === "asked" &&
 											item.question.requestId === question?.requestId ? null : (
@@ -266,14 +266,14 @@ function Thread({
 			{agent.error ? <Failure message={agent.error.message} /> : null}
 
 			{thread?.status === "working" && !busy ? (
-				<p className="border-t px-4 py-2 text-pretty text-muted-foreground text-xs sm:px-5">
+				<p className="border-t px-4 py-2 text-pretty text-muted-foreground text-xs sm:px-6">
 					Still working on the last question. Your next one can go in when it
 					finishes.
 				</p>
 			) : null}
 
 			{ended ? (
-				<div className="flex flex-col items-start gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-2">
+				<div className="flex flex-col items-start gap-4 border-t px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-2">
 					<p className="text-pretty text-muted-foreground text-xs">
 						This conversation has ended.
 					</p>
@@ -283,7 +283,7 @@ function Thread({
 				</div>
 			) : null}
 
-			<div className="border-t px-4 py-3 sm:px-5">
+			<div className="border-t px-4 py-4 sm:px-6">
 				{question ? (
 					<AgentClarificationComposer
 						key={question.requestId}
@@ -366,7 +366,7 @@ function Failure({ message }: { message: string }) {
 			: null;
 
 	return (
-		<div className="border-t px-4 py-3 text-xs sm:px-5">
+		<div className="border-t px-4 py-4 text-xs sm:px-6">
 			<p className="wrap-break-word text-destructive">{message}</p>
 			{hint ? (
 				<p className="wrap-break-word text-muted-foreground text-xs">{hint}</p>
@@ -413,9 +413,9 @@ function Item({ item }: { item: TranscriptItem }) {
 
 	if (item.kind === "asked") {
 		return (
-			<div className="w-full max-w-sm border-ring/50 border-l-2 bg-muted/40 px-3 py-2.5">
+			<div className="w-full max-w-sm border-ring/50 border-l-2 bg-muted/40 px-4 py-2">
 				<p className="font-medium text-xs">Suivi</p>
-				<Markdown className="mt-1.5 wrap-break-word text-sm leading-5">
+				<Markdown className="mt-2 wrap-break-word text-sm leading-5">
 					{item.question.prompt}
 				</Markdown>
 			</div>
@@ -425,7 +425,7 @@ function Item({ item }: { item: TranscriptItem }) {
 	if (item.kind === "reasoned") return null;
 
 	return (
-		<div className="min-w-0 space-y-1.5">
+		<div className="min-w-0 space-y-2">
 			<Marker>
 				<MarkerIcon>
 					{item.pending ? <Spinner /> : <Icon icon={TONE_ICONS[item.tone]} />}

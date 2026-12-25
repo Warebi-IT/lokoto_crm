@@ -1,8 +1,5 @@
 import { db } from "@crm/db";
-import {
-	privatizeDocuments,
-	sealIdentityNumbers,
-} from "../src/contacts/identity-maintenance";
+import { sealIdentityNumbers } from "../src/contacts/identity-maintenance";
 
 const current = process.env.BETTER_AUTH_SECRET?.trim();
 
@@ -17,11 +14,6 @@ const numbers = await sealIdentityNumbers(db, {
 });
 process.stdout.write(
 	`Numéros chiffrés : ${numbers.sealed}. Illisibles : ${numbers.unreadable}.\n`,
-);
-
-const files = await privatizeDocuments(db);
-process.stdout.write(
-	`Pièces passées en stockage privé : ${files.moved}. Échecs : ${files.failed}.\n`,
 );
 
 await db.$disconnect();

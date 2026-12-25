@@ -1,10 +1,10 @@
+import { randomUUID } from "node:crypto";
 import {
 	ActivityType,
 	type Db,
 	type Prisma,
 	RentalContractStatus,
 } from "@crm/db";
-import { blobEnabled } from "@crm/db/blob";
 import { decryptIdentity } from "@crm/db/identity-crypto";
 import { requireTenant } from "@crm/db/tenant";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
@@ -19,6 +19,12 @@ import {
 import { AGENCY_PARTY_SELECT } from "../invoices/invoices.service";
 import { CHARGE_SELECT, contractLines, linesTotal } from "../invoices/ledger";
 import { assertAllowed } from "../permissions/actor";
+import type { OpenedFile } from "../storage/private-files";
+import {
+	privateStorageEnabled,
+	putPrivate,
+	readPrivate,
+} from "../storage/private-storage";
 import type { SignContractInput } from "./rental-contracts.contracts";
 
 const PLACE_LABEL = {
@@ -45,6 +51,7 @@ const DOCUMENT_SELECT = {
 	signatureData: true,
 	signedTerms: true,
 	signedAt: true,
+	contractDocumentPath: true,
 	contact: {
 		select: {
 			firstName: true,
@@ -76,15 +83,11 @@ export class ContractDocumentService {
 	constructor(@InjectDatabase() private readonly db: Db) {}
 
 	async pdf(id: string) {
-		const contract = await this.find(id);
-		const terms = contract.signedTerms
-			? (contract.signedTerms as unknown as ContractTerms)
-			: await this.terms(contract, null);
-		const bytes = await this.render(contract, terms);
+		const file = await this.file(id);
 
 		return {
-			fileName: `contrat-${contract.vehicle.plateNumber}-${contract.startDate.toISOString().slice(0, 10)}.pdf`,
-			base64: Buffer.from(bytes).toString("base64"),
+			fileName: file.fileName ?? "contrat.pdf",
+			base64: file.bytes.toString("base64"),
 		};
 	}
 
@@ -139,29 +142,47 @@ export class ContractDocumentService {
 		return { id: input.id };
 	}
 
+	async file(id: string): Promise<OpenedFile> {
+		const contract = await this.find(id);
+		const stored =
+			contract.contractDocumentPath && privateStorageEnabled()
+				? await readPrivate(contract.contractDocumentPath)
+				: null;
+		if (stored) {
+			return { bytes: stored.bytes, fileName: this.fileName(contract) };
+		}
+
+		const terms = contract.signedTerms
+			? (contract.signedTerms as unknown as ContractTerms)
+			: await this.terms(contract, null);
+		return {
+			bytes: Buffer.from(await this.render(contract, terms)),
+			fileName: this.fileName(contract),
+		};
+	}
+
+	private fileName(contract: DocumentRow): string {
+		return `contrat-${contract.vehicle.plateNumber}-${contract.startDate.toISOString().slice(0, 10)}.pdf`;
+	}
+
 	private async store(id: string): Promise<void> {
-		if (!blobEnabled()) return;
+		if (!privateStorageEnabled()) return;
 
 		try {
 			const contract = await this.find(id);
-			const { put } = await import("@vercel/blob");
-			const blob = await put(
-				`contracts/${requireTenant()}/${id}.pdf`,
+			const contractDocumentPath = await putPrivate(
+				`contracts/${requireTenant()}/${id}-${randomUUID()}.pdf`,
 				Buffer.from(
 					await this.render(
 						contract,
 						contract.signedTerms as unknown as ContractTerms,
 					),
 				),
-				{
-					access: "public",
-					contentType: "application/pdf",
-					addRandomSuffix: true,
-				},
+				"application/pdf",
 			);
 			await this.db.rentalContract.update({
 				where: { id },
-				data: { contractDocumentUrl: blob.url },
+				data: { contractDocumentPath },
 			});
 		} catch (error) {
 			this.logger.error(

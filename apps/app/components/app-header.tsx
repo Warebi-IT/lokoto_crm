@@ -3,7 +3,6 @@
 import Asleep from "@carbon/icons-react/es/Asleep";
 import Light from "@carbon/icons-react/es/Light";
 import Logout from "@carbon/icons-react/es/Logout";
-import Menu from "@carbon/icons-react/es/Menu";
 import UserAvatar from "@carbon/icons-react/es/UserAvatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@crm/ui/components/avatar";
 import { Button } from "@crm/ui/components/button";
@@ -15,14 +14,11 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@crm/ui/components/dropdown-menu";
-import Logo from "@crm/ui/components/logo";
-import { Separator } from "@crm/ui/components/separator";
 import { Skeleton } from "@crm/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { useMobileNav } from "@/components/mobile-nav";
 import { t } from "@/lib/i18n";
 import { signOutAndRedirect } from "@/lib/sign-out";
 import { useTRPC } from "@/lib/trpc/client";
@@ -32,36 +28,21 @@ import { workspaceLabel } from "@/lib/workspace-label";
 type User = { name: string; email: string; image: string | null };
 
 export function AppHeader({ user }: { user: User }) {
-	const { setOpen: setMobileNavOpen } = useMobileNav();
 	const trpc = useTRPC();
 	const workspaceUrl = useWorkspaceUrl();
 	const workspace = useQuery(trpc.workspace.get.queryOptions());
 	const label = workspaceLabel(workspace.data?.name);
 
 	return (
-		<header className="flex h-12 shrink-0 items-center gap-2 border-b px-3 [view-transition-name:app-header]">
-			<div className="flex shrink-0 items-center gap-1">
-				<Button
-					variant="ghost"
-					size="icon"
-					className="md:hidden"
-					aria-label={t.navigation.ouvrirLaNavigation}
-					onClick={() => setMobileNavOpen(true)}
-				>
-					<Menu />
-				</Button>
-				<Link
-					href={workspaceUrl()}
-					aria-label={t.navigation.accueil}
-					className="hidden size-8 items-center justify-center text-foreground md:flex"
-				>
-					<Logo className="size-5" />
-				</Link>
-				<Separator orientation="vertical" className="mx-1 h-5 bg-transparent" />
-				<span className="min-w-0 truncate font-medium text-sm">{label}</span>
-			</div>
+		<header className="flex h-16 shrink-0 items-center gap-4 border-b bg-background px-4 md:px-6 [view-transition-name:app-header]">
+			<Link
+				href={workspaceUrl()}
+				className="min-w-0 truncate rounded-md font-semibold text-base leading-6 outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+			>
+				{label}
+			</Link>
 
-			<div className="ml-auto flex shrink-0 items-center gap-1.5">
+			<div className="ml-auto flex shrink-0 items-center gap-2">
 				<UserMenu
 					user={user}
 					onSignOut={() => {
@@ -78,19 +59,13 @@ export function AppHeader({ user }: { user: User }) {
 export function AppHeaderFallback() {
 	return (
 		<header
-			className="flex h-12 shrink-0 items-center gap-2 border-b px-3 [view-transition-name:app-header]"
+			className="flex h-16 shrink-0 items-center gap-4 border-b bg-background px-4 md:px-6 [view-transition-name:app-header]"
 			aria-busy="true"
 		>
-			<div className="flex shrink-0 items-center gap-1">
-				<span className="hidden size-8 items-center justify-center text-foreground md:flex">
-					<Logo className="size-5" />
-				</span>
-				<Separator orientation="vertical" className="mx-1 h-5 bg-transparent" />
-				<Skeleton className="h-4 w-24" />
-			</div>
+			<Skeleton className="h-4 w-40" />
 
-			<div className="ml-auto flex shrink-0 items-center gap-1.5">
-				<Avatar className="size-7">
+			<div className="ml-auto flex shrink-0 items-center gap-2">
+				<Avatar className="size-8">
 					<AvatarFallback />
 				</Avatar>
 			</div>
@@ -114,7 +89,7 @@ function UserMenu({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 					aria-label={t.navigation.menuDuCompte}
 					className="hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent"
 				>
-					<Avatar className="size-7">
+					<Avatar className="size-8">
 						{user.image && <AvatarImage alt={user.name} src={user.image} />}
 						<AvatarFallback className="text-xs">
 							{initials(user.name)}

@@ -24,7 +24,7 @@ function TokenFieldItem({
 		<span
 			data-slot="token-field-item"
 			className={cn(
-				"inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-lg bg-tag py-0 pr-0.5 pl-0.5 align-middle text-left text-tag-foreground text-xs",
+				"inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-lg bg-tag py-0 pr-1 pl-1 align-middle text-left text-tag-foreground text-xs",
 				className,
 			)}
 			{...props}

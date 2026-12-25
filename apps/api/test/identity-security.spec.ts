@@ -2,11 +2,6 @@ import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { db } from "@crm/db";
 import { runInTenant, runUnscoped } from "@crm/db/tenant";
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
-import {
-	DOCUMENT_LINK_TTL_MS,
-	documentLink,
-	verifyDocumentLink,
-} from "../src/contacts/document-links";
 import { recette } from "./recette/fixture";
 import { rejectionOf } from "./rejection";
 
@@ -99,45 +94,6 @@ describe("les numéros de pièce", () => {
 });
 
 describe("les fichiers des pièces", () => {
-	it("s’ouvrent par un lien signé, lié à la personne et valable 5 minutes", () => {
-		const now = Date.now();
-		const { url } = documentLink("doc-1", "user-1", "secret", now);
-		const query = new URL(url, "http://x").searchParams;
-		const expires = query.get("expires") ?? "";
-		const signature = query.get("signature") ?? "";
-
-		expect(url).not.toContain("blob.vercel-storage.com");
-		expect(
-			verifyDocumentLink("doc-1", "user-1", expires, signature, "secret", now),
-		).toBe(true);
-		expect(
-			verifyDocumentLink("doc-1", "user-2", expires, signature, "secret", now),
-		).toBe(false);
-		expect(
-			verifyDocumentLink("doc-2", "user-1", expires, signature, "secret", now),
-		).toBe(false);
-		expect(
-			verifyDocumentLink(
-				"doc-1",
-				"user-1",
-				expires,
-				signature,
-				"secret",
-				now + DOCUMENT_LINK_TTL_MS + 1,
-			),
-		).toBe(false);
-		expect(
-			verifyDocumentLink(
-				"doc-1",
-				"user-1",
-				String(now + DOCUMENT_LINK_TTL_MS * 10),
-				signature,
-				"secret",
-				now,
-			),
-		).toBe(false);
-	});
-
 	it("restent invisibles pour une autre agence et ne donnent jamais leur adresse de stockage", async () => {
 		const client = await r.renter();
 		const document = await r.asManagerA(() =>
@@ -145,7 +101,7 @@ describe("les fichiers des pièces", () => {
 				data: {
 					contactId: client.id,
 					type: "ID_CARD",
-					url: "https://store.private.blob.vercel-storage.com/cni.jpg",
+					storagePath: `contacts/${r.orgA}/${client.id}/id_card/cni.jpg`,
 				},
 				select: { id: true, organizationId: true },
 			}),
@@ -154,24 +110,16 @@ describe("les fichiers des pièces", () => {
 
 		expect(
 			await rejectionOf(
-				r.asManagerB(() => r.contacts.documentLink(document.id, r.managerB)),
-			),
-		).toBeInstanceOf(NotFoundException);
-		expect(
-			await rejectionOf(
 				r.asManagerB(() => r.contacts.openDocument(document.id)),
 			),
 		).toBeInstanceOf(NotFoundException);
 		expect(await runInTenant(r.orgB, () => db.contactDocument.count())).toBe(0);
 
-		const link = await r.asEmployeeA(() =>
-			r.contacts.documentLink(document.id, r.employeeA),
-		);
-		expect(link.url).toStartWith(`/api/contact-documents/${document.id}/file?`);
 		const shown = await r.asEmployeeA(() => r.contacts.byId(client.id));
-		expect(JSON.stringify(shown.documents)).not.toContain(
-			"blob.vercel-storage.com",
+		expect(shown.documents[0]?.fileUrl).toBe(
+			`/api/files/contact-documents/${document.id}`,
 		);
+		expect(JSON.stringify(shown.documents)).not.toContain("contacts/");
 	});
 });
 

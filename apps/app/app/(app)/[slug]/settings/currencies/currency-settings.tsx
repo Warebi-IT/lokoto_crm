@@ -36,7 +36,7 @@ import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 
-const CELL = "px-3 py-2.5 align-middle";
+const CELL = "px-4 py-2 align-middle";
 
 const RATE_COLUMNS: SimpleTableColumn[] = [
 	{ id: "currency", header: t.settings.devise },
@@ -199,7 +199,7 @@ export function CurrencySettings() {
 
 				<CardContent>
 					<form
-						className="flex flex-wrap items-end gap-3"
+						className="flex flex-wrap items-end gap-4"
 						onSubmit={(event) => {
 							event.preventDefault();
 							const rate = Number.parseFloat(draftRate);
@@ -272,7 +272,7 @@ export function CurrencySettings() {
 										{rate.name ? ` · ${rate.name}` : ""}
 									</span>
 								</TableCell>
-								<TableCell className={`${CELL} text-right tabular-nums`}>
+								<TableCell className={`${CELL} text-right font-numeric`}>
 									{rate.rate}
 								</TableCell>
 								<TableCell className={CELL}>
@@ -348,7 +348,7 @@ export function CurrencySettings() {
 										</span>
 									) : null}
 								</TableCell>
-								<TableCell className={`${CELL} text-right tabular-nums`}>
+								<TableCell className={`${CELL} text-right font-numeric`}>
 									{row.count}
 								</TableCell>
 								<TableCell className={`${CELL} text-right`}>

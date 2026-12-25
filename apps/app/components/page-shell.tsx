@@ -10,12 +10,12 @@ function PageShell({ className, ...props }: React.ComponentProps<"div">) {
 		<PageTransition>
 			<main
 				data-slot="page-shell-scroll"
-				className="flex min-w-0 flex-1 flex-col overflow-y-auto px-4 pt-5 pb-5 md:px-8 md:pt-8 md:pb-8"
+				className="flex min-w-0 flex-1 flex-col overflow-y-auto px-4 pt-6 pb-6 md:px-8 md:pt-8 md:pb-8"
 			>
 				<div
 					data-slot="page-shell"
 					className={cn(
-						"mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-7",
+						"mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-6",
 						className,
 					)}
 					{...props}
@@ -34,7 +34,7 @@ function PageShellHeader({
 		<header
 			data-slot="page-shell-header"
 			className={cn(
-				"flex flex-col gap-3 [view-transition-name:page-header]",
+				"flex flex-col gap-4 [view-transition-name:page-header]",
 				className,
 			)}
 			{...props}
@@ -113,7 +113,7 @@ function PageShellContent({
 		<div
 			data-slot="page-shell-content"
 			className={cn(
-				"@container/page-content flex flex-1 flex-col gap-7",
+				"@container/page-content flex flex-1 flex-col gap-6",
 				className,
 			)}
 			{...props}
@@ -135,11 +135,11 @@ function PageShellFallback() {
 	return (
 		<PageShell aria-busy="true">
 			<div className="flex flex-col gap-6" aria-hidden="true">
-				<div className="flex flex-col gap-3">
+				<div className="flex flex-col gap-4">
 					<Skeleton className="h-8 w-48 max-w-full" />
 					<Skeleton className="h-4 w-72 max-w-full" />
 				</div>
-				<div className="flex flex-col gap-3">
+				<div className="flex flex-col gap-4">
 					<Skeleton className="h-14 w-full rounded-lg" />
 					<Skeleton className="h-14 w-full rounded-lg" />
 					<Skeleton className="h-40 w-full rounded-xl" />

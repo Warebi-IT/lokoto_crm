@@ -43,7 +43,9 @@ export default function RentalContractsPage({
 			</PageShellHeader>
 
 			<PageShellContent className="min-h-0">
-				<PendingRequests />
+				<Suspense fallback={null}>
+					<PendingRequests />
+				</Suspense>
 				<Suspense fallback={<PageShellLoading />}>
 					<RentalContracts searchParams={searchParams} />
 				</Suspense>

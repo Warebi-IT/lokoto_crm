@@ -177,7 +177,7 @@ export function Timeline({ anchor }: { anchor: TimelineAnchor }) {
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
-			<div className="flex shrink-0 flex-col gap-2 border-b px-5 py-3">
+			<div className="flex shrink-0 flex-col gap-2 border-b px-6 py-4">
 				<ActivityComposer anchor={anchor} />
 
 				<ToggleGroup
@@ -193,7 +193,7 @@ export function Timeline({ anchor }: { anchor: TimelineAnchor }) {
 						<ToggleGroupItem key={option} value={option}>
 							{TAB_LABELS[option]}
 							{counts.data?.[option] ? (
-								<span className="tabular-nums opacity-60">
+								<span className="font-numeric opacity-60">
 									{counts.data[option]}
 								</span>
 							) : null}
@@ -213,7 +213,7 @@ export function Timeline({ anchor }: { anchor: TimelineAnchor }) {
 					description={EMPTY_STATES[tab].description}
 				/>
 			) : (
-				<div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-4">
+				<div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-4">
 					{pinnedEntries.length > 0 ? (
 						<TimelineDay
 							label={t.timeline.enAttente}

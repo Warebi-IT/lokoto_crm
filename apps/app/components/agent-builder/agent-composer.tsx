@@ -592,7 +592,7 @@ function ComposerEditor({
 	const parts = composerEditorParts(state);
 	const placeholder =
 		mode === "home"
-			? "Ask about your CRM or automate a task…"
+			? "Ask about your Lokoto data or automate a task…"
 			: "Send a message";
 	const commit = () => {
 		const root = editorRef.current;
@@ -1253,7 +1253,7 @@ function ResourcePicker({
 				<Button
 					variant="ghost"
 					size="icon-sm"
-					aria-label="Tag CRM records and integrations"
+					aria-label="Tag Lokoto records and integrations"
 					disabled={disabled}
 				>
 					<Icon icon={Add} />
@@ -1270,8 +1270,8 @@ function ResourcePicker({
 									value: event.target.value,
 								})
 							}
-							placeholder="Search CRM"
-							aria-label="Search CRM"
+							placeholder="Search Lokoto"
+							aria-label="Search Lokoto"
 							disabled={disabled}
 						/>
 						<InputGroupAddon>

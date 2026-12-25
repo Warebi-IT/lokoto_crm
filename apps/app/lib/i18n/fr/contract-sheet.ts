@@ -41,7 +41,7 @@ export const contractSheet = {
 	agent: "Agent",
 	contratDeLocation: "Contrat de location",
 	sesPaiementsIncidentsEtatsDesLieux:
-		"Ses paiements, incidents, états des lieux et conversations sont également supprimés. Le véhicule et le client restent dans le CRM.",
+		"Ses paiements, incidents, états des lieux et conversations sont également supprimés. Le véhicule et le client restent dans Lokoto.",
 	total: "Total",
 	dates: "Dates",
 	vendeur: "Vendeur",
@@ -128,6 +128,8 @@ export const contractSheet = {
 	signalerUnIncident: "Signaler un incident",
 	lIncidentEstEnregistreMaisL:
 		"L’incident est enregistré, mais l’envoi du document a échoué.",
+	lIncidentEstEnregistreSansStockage:
+		"L’incident est enregistré, mais le stockage privé des documents n’est pas configuré : le fichier n’a pas été envoyé.",
 	incidentSignale: "Incident signalé.",
 	signalerLIncident: "Signaler l’incident",
 	queSEstIlPasse: "Que s’est-il passé ?",

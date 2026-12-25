@@ -37,7 +37,7 @@ export function SetupPromptButton({ location }: { location: CtaLocation }) {
 			{copied ? (
 				<Checkmark
 					data-icon="inline-end"
-					className="ml-1.5 size-3.5 text-primary"
+					className="ml-1.5 size-3.5 text-primary-text"
 				/>
 			) : (
 				<Copy

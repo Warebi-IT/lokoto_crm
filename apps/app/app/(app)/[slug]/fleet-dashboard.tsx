@@ -174,7 +174,7 @@ export function FleetDashboardOverview({ summary }: { summary: Summary }) {
 						}
 					>
 						{statusSlices.length > 0 ? (
-							<div className="flex flex-1 flex-col gap-4 pt-4 lg:flex-row lg:items-center lg:gap-10 lg:px-5 lg:pt-0 md:lg:px-6">
+							<div className="flex flex-1 flex-col gap-4 pt-4 lg:flex-row lg:items-center lg:gap-10 lg:px-6 lg:pt-0 md:lg:px-6">
 								<DonutStat
 									data={statusSlices}
 									height={200}
@@ -183,12 +183,12 @@ export function FleetDashboardOverview({ summary }: { summary: Summary }) {
 									formatValue={exact}
 									className="lg:shrink-0"
 								/>
-								<ul className="flex min-w-0 flex-1 flex-col px-5 pb-1 md:px-6 lg:px-0 lg:pb-0">
+								<ul className="flex min-w-0 flex-1 flex-col px-6 pb-1 md:px-6 lg:px-0 lg:pb-0">
 									{statusSlices.map((slice) => (
 										<li key={slice.key} className="border-t first:border-t-0">
 											<Link
 												href={`${workspaceUrl("/rental-contracts")}?status=${slice.key}`}
-												className="flex items-center gap-2.5 py-2.5 text-sm hover:underline"
+												className="flex items-center gap-2 py-2 text-sm hover:underline"
 											>
 												<span
 													aria-hidden
@@ -198,10 +198,10 @@ export function FleetDashboardOverview({ summary }: { summary: Summary }) {
 												<span className="min-w-0 flex-1 truncate">
 													{slice.label}
 												</span>
-												<span className="shrink-0 text-muted-foreground tabular-nums">
+												<span className="shrink-0 text-muted-foreground font-numeric">
 													{slice.count}
 												</span>
-												<span className="w-16 shrink-0 text-right font-medium tabular-nums">
+												<span className="w-16 shrink-0 text-right font-medium font-numeric">
 													{money(slice.value)}
 												</span>
 											</Link>
@@ -339,7 +339,6 @@ function FleetTrends({ summary }: { summary: Summary }) {
 									xKey="month"
 									height={196}
 									variant="gradient"
-									bloom="high"
 									showLegend
 									formatValue={exact}
 								/>
@@ -350,7 +349,7 @@ function FleetTrends({ summary }: { summary: Summary }) {
 					</ChartCard>
 
 					<div className="flex min-w-0 flex-col gap-4">
-						<div className="rounded-xl border bg-card shadow-xs">
+						<div className="rounded-xl border bg-card">
 							<StatCard
 								label={t.dashboard.contratsTerminesCeMoisCi}
 								value={money(completedThisMonth.valueCents)}
@@ -365,7 +364,7 @@ function FleetTrends({ summary }: { summary: Summary }) {
 								)}
 							/>
 						</div>
-						<div className="rounded-xl border bg-card shadow-xs">
+						<div className="rounded-xl border bg-card">
 							<StatCard
 								label={t.dashboard.retoursPrevusCeMoisCi}
 								value={formatCount(dueBackThisMonth.count, "retour")}
@@ -494,7 +493,7 @@ function CashflowChart({
 					: t.dashboard.lastMonths(monthly.length)
 			}
 			action={
-				<div className="inline-flex rounded-md border p-0.5">
+				<div className="inline-flex rounded-md border p-1">
 					<Button
 						variant={scale === "day" ? "secondary" : "ghost"}
 						size="sm"
@@ -520,7 +519,6 @@ function CashflowChart({
 						xKey="period"
 						height={196}
 						showLegend
-						bloom="high"
 						formatX={(value) => formatCashflowPeriod(value, scale)}
 						formatValue={formatValue}
 					/>
@@ -534,7 +532,7 @@ function CashflowChart({
 
 function EmptyChart({ label }: { label: string }) {
 	return (
-		<div className="flex flex-1 items-center justify-center px-5 py-10 text-muted-foreground text-sm md:px-6">
+		<div className="flex flex-1 items-center justify-center px-6 py-10 text-muted-foreground text-sm md:px-6">
 			{label}
 		</div>
 	);

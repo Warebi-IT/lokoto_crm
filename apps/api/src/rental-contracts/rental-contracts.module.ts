@@ -17,6 +17,6 @@ import { RentalLateService } from "./rental-late.service";
 		RentalLateService,
 		ContractDocumentService,
 	],
-	exports: [RentalContractsService],
+	exports: [RentalContractsService, ContractDocumentService],
 })
 export class RentalContractsModule {}

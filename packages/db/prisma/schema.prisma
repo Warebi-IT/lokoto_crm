@@ -248,6 +248,7 @@ model Invoice {
   cancelledAt     DateTime?
   cancelledReason String?
   pdfUrl          String?
+  pdfPath         String?
 
   lines InvoiceLine[]
 
@@ -583,7 +584,8 @@ model ContactDocument {
   contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
 
   type        ContactDocumentType
-  url         String
+  url         String?
+  storagePath String?
   fileName    String?
   contentType String?
 
@@ -1395,6 +1397,7 @@ model RentalContract {
   signedTerms           Json?
   depositWaivedReason   String?
   contractDocumentUrl   String?
+  contractDocumentPath  String?
   signedAt              DateTime?
   notes                 String?
   consentAt             DateTime?
@@ -1601,7 +1604,8 @@ model IncidentDocument {
   incidentId                String
   incident                  Incident             @relation(fields: [incidentId], references: [id], onDelete: Cascade)
   type                      IncidentDocumentType
-  url                       String
+  url                       String?
+  storagePath               String?
   fileName                  String?
   contentType               String?
   amount                    Decimal?             @db.Decimal(14, 2)

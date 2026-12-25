@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
 	ActivityType,
 	AuditAction,
@@ -9,7 +10,6 @@ import {
 	Prisma as PrismaNamespace,
 	RentalContractStatus,
 } from "@crm/db";
-import { blobEnabled } from "@crm/db/blob";
 import { minorUnitsOf } from "@crm/db/currency";
 import { requireTenant } from "@crm/db/tenant";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
@@ -24,6 +24,12 @@ import {
 	renderPdf,
 } from "../documents/pdf";
 import { assertAllowed } from "../permissions/actor";
+import type { OpenedFile } from "../storage/private-files";
+import {
+	privateStorageEnabled,
+	putPrivate,
+	readPrivate,
+} from "../storage/private-storage";
 import {
 	countsByKey,
 	FACET_ALL,
@@ -91,6 +97,7 @@ const INVOICE_SELECT = {
 	total: true,
 	parties: true,
 	cancelledReason: true,
+	pdfPath: true,
 	rentalContractId: true,
 	createdAt: true,
 	lines: {
@@ -507,6 +514,15 @@ export class InvoicesService {
 	}
 
 	async pdf(id: string) {
+		const file = await this.file(id);
+
+		return {
+			fileName: file.fileName ?? "facture.pdf",
+			base64: file.bytes.toString("base64"),
+		};
+	}
+
+	async file(id: string): Promise<OpenedFile> {
 		const invoice = await this.find(id);
 
 		if (invoice.status === InvoiceStatus.DRAFT || !invoice.number) {
@@ -516,10 +532,14 @@ export class InvoicesService {
 			);
 		}
 
-		return {
-			fileName: `${invoice.number}.pdf`,
-			base64: Buffer.from(await this.render(invoice)).toString("base64"),
-		};
+		const fileName = `${invoice.number}.pdf`;
+		const stored =
+			invoice.pdfPath && privateStorageEnabled()
+				? await readPrivate(invoice.pdfPath)
+				: null;
+		if (stored) return { bytes: stored.bytes, fileName };
+
+		return { bytes: Buffer.from(await this.render(invoice)), fileName };
 	}
 
 	async exportCsv(input: InvoiceListInput) {
@@ -610,23 +630,18 @@ export class InvoicesService {
 	}
 
 	private async store(id: string): Promise<void> {
-		if (!blobEnabled()) return;
+		if (!privateStorageEnabled()) return;
 
 		try {
 			const invoice = await this.find(id);
-			const { put } = await import("@vercel/blob");
-			const blob = await put(
-				`invoices/${requireTenant()}/${invoice.number}.pdf`,
+			const pdfPath = await putPrivate(
+				`invoices/${requireTenant()}/${invoice.number}-${randomUUID()}.pdf`,
 				Buffer.from(await this.render(invoice)),
-				{
-					access: "public",
-					contentType: "application/pdf",
-					addRandomSuffix: true,
-				},
+				"application/pdf",
 			);
 			await this.db.invoice.update({
 				where: { id },
-				data: { pdfUrl: blob.url },
+				data: { pdfPath },
 			});
 		} catch (error) {
 			this.logger.error(

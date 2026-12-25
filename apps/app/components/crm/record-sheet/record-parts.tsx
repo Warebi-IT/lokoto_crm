@@ -26,6 +26,7 @@ export function RecordSheetFrame({
 	media,
 	actions,
 	stats,
+	banner,
 	tabs,
 	tab,
 	onTabChange,
@@ -38,6 +39,7 @@ export function RecordSheetFrame({
 	media?: ReactNode;
 	actions?: ReactNode;
 	stats?: ReactNode;
+	banner?: ReactNode;
 	tabs: DetailSheetTab[];
 	tab: string;
 	onTabChange: (tab: string) => void;
@@ -67,6 +69,7 @@ export function RecordSheetFrame({
 				</div>
 			) : (
 				<>
+					{banner ? <div className="px-4 pb-4 md:px-6">{banner}</div> : null}
 					{stats}
 					<DetailSheetTabs
 						tabs={tabs}
@@ -95,7 +98,7 @@ export function AddRow({
 					variant="ghost"
 					size="sm"
 					onClick={onClick}
-					className="h-9 w-full justify-start px-5 font-normal text-muted-foreground"
+					className="h-9 w-full justify-start px-6 font-normal text-muted-foreground"
 				>
 					<Icon icon={Add} data-icon="inline-start" />
 					{label}
@@ -114,7 +117,7 @@ export function MoneyAmount({
 }) {
 	if (amountCents === null) return <EmptyCellValue />;
 	return (
-		<span className="tabular-nums">{formatMoney(amountCents, currency)}</span>
+		<span className="font-numeric">{formatMoney(amountCents, currency)}</span>
 	);
 }
 

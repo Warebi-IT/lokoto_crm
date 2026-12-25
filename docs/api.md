@@ -296,13 +296,15 @@ A client without history is deleted, not archived. Then:
   HKDF. Reads return a masked value; `contacts.revealIdentity` gives the full value
   to the Gérant and writes `IDENTITY_REVEALED`. Search no longer matches licence
   numbers.
-- **Files are private.** Uploads use private Blob storage and the API never returns
-  their address. `contacts.documentLink` signs a link to
-  `GET /api/contact-documents/:id/file`, bound to the user and valid 5 minutes; the
-  controller streams the file with `Cache-Control: private, no-store`.
-- **`bun run --filter=api identity:secure`** encrypts numbers still in plain text
-  and moves existing files to private storage. After a secret rotation, set
-  `PREVIOUS_BETTER_AUTH_SECRET` for that one run: it re-encrypts with the new key.
+- **Files are private.** Identity documents, incident photos, signed contracts and
+  invoices live in the private Blob store (`BLOB_PRIVATE_READ_WRITE_TOKEN`) and are
+  served only by `GET /api/files/*` (`storage/private-files.controller.ts`), which
+  needs a session and answers 404 outside the active agency. The API never returns a
+  storage address. `bun run --filter=api files:migrate-private` copies old public
+  files.
+- **`bun run --filter=api identity:secure`** encrypts numbers still in plain text.
+  After a secret rotation, set `PREVIOUS_BETTER_AUTH_SECRET` for that one run: it
+  re-encrypts with the new key.
 
 ## Money
 

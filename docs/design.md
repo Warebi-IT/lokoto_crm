@@ -1,61 +1,164 @@
-# Design — Rules for AI Agents
+# Design Lokoto : règles pour l'interface
 
-- /packages/ui is the single source of truth for all UI.
-- Always use shared shadcn components from /packages/ui.
-- Do not override component styles with className.
-- Do not introduce custom border radii, spacing, colours, shadows, or other visual deviations.
-- Corners are rounded, from the scale only: `rounded-sm` (4px) for the smallest
-  controls, `rounded-md` (5px) for buttons, inputs and segments, `rounded-lg`
-  (8px) for transient overlay chrome — popovers, dropdown menus, select
-  content, the command palette — and `rounded-xl` (12px) for persistent
-  content surfaces — cards, card panels, dialogs, alert dialogs, table shells.
-  The larger radius is what reads as a place things live; the smaller one is
-  what reads as a thing that appears and disappears. Never a literal radius at
-  the call site.
-- `rounded-none` is still correct in one case: an element that must join its
-  neighbour edge to edge. The input inside an input group, the middle cells of
-  a selected date range, and the drawer handle are the existing examples.
-- Persistent content surfaces (`Card`, `CardPanel`, table shells) carry a
-  resting `shadow-xs` in addition to their border. A border alone reads as a
-  seam in the page; the shadow is what makes the surface read as sitting above
-  it, which is the difference between "square" and "designed."
-- If a component needs a new variant or style, implement it in /packages/ui so the entire application stays consistent.
-- Transient overlay chrome (`Popover`, `DropdownMenu`, `Select` content, the
-  command palette) is glass: `bg-popover/75` to `/80` with a `backdrop-blur`,
-  guarded behind `supports-backdrop-filter:` so a browser without the filter
-  still gets the opaque fallback. Modal overlays (`Dialog`, `AlertDialog`,
-  `Sheet`) carry a `backdrop-blur-sm` scrim for the same reason. Persistent
-  content surfaces — `Card`, `CardPanel`, table shells, and the dialog/sheet
-  *panel* itself once it's open — stay fully opaque: glass is for the thing
-  floating momentarily above content, never for the thing holding content
-  someone has to read continuously.
+## Intention
 
-## Colour
+Un comptoir clair et bien rangé. Fond légèrement teinté de vert, surfaces blanches, un
+seul vert qui agit. L'écran se lit en plein soleil, au doigt, avec un client qui attend.
+Pas d'effet décoratif : ni verre dépoli, ni halo, ni dégradé.
 
-Flat white, neutral greys, and one brand green (`#006B4F`), plus one dark
-forest green (`#0B2E22`) reserved for the app's persistent chrome — the icon
-rail. The greys are untinted on purpose: there is no scene to tint them
-toward, and a tinted grey without a reason reads as indecision.
+La hiérarchie vient de la température des surfaces (fond, panneau, blanc), pas des
+ombres.
 
-**Only two things are filled**: `primary` for the action you want, `destructive`
-for the one you cannot undo. Everything else — secondary, outline, ghost — is a
-white chip in light and a dark chip in dark. That is what keeps a rep's eye
-landing on *go* or *stop* and skimming past the rest.
+## Couleurs
 
-`--primary` and `--destructive` hold the **same value in both themes**. A brand
-colour that changes per theme is not one colour, it is two, and both then need
-maintaining. The single exception is `--ring`, which lightens in dark: a fill
-carries the brand, but a ring only has to be seen, and `#006B4F` is too close to
-the dark background to register.
+Charte Lokoto : vert `#008b3a`, verts secondaires `#6ddd81` et `#31a550`, fonds
+`#1e2020`, `#121414` et `#ffffff`, lumière `#00fe66`. Les autres valeurs ci-dessous en
+sont dérivées pour l'interface.
 
-### The rail
+| Token | Clair | Sombre | Usage |
+| --- | --- | --- | --- |
+| `--background` | `#f4f6f4` | `#121414` | Fond de page |
+| `--muted`, `--secondary`, `--accent` | `#e9eeea` | `#2a2d2d` | Panneau, survol, en-tête de tableau |
+| `--card`, `--popover` | `#ffffff` | `#1e2020` | Cartes, tableaux, menus, fenêtres |
+| `--foreground` (et les `-foreground` de card, popover, secondary, accent) | `#121414` | `#f5f7f5` | Texte |
+| `--muted-foreground` | `#5b635e` | `#a3aca6` | Texte secondaire |
+| `--border` | `#dfe4e0` | `#343838` | Filets décoratifs |
+| `--input` | `#7f8983` | `#7c8781` | Contour des champs, cases et boutons à contour |
+| `--primary` | `#007a33` | `#007a33` | Bouton principal, avec texte blanc |
+| `--primary-text` (nouveau) | `#007a33` | `#6ddd81` | Liens, icônes et textes verts |
+| `--brand` (nouveau) | `#008b3a` | `#008b3a` | Logo et grands aplats de marque |
+| `--ring` | `#007a33` | `#6ddd81` | Contour de focus |
+| `--destructive` | `#b42318` | `#b42318` | Action irréversible, avec texte blanc |
+| `--chart-1` à `--chart-5` | `#008b3a`, `#1d4ed8`, `#b45309`, `#6d28d9`, `#0e7490` | `#31a550`, `#8ab4ff`, `#ffb84d`, `#c4a7ff`, `#4cc3d9` | Graphiques |
 
-The `--sidebar-*` tokens are reserved for the app icon rail (`AppIconRail`)
-and hold the **same forest-green values in both themes** — the rail is the
-app's spine, not a themed surface, so it does not flip with light/dark mode
-the way `--background` does. The header (`AppHeader`) stays a plain surface
-(`bg-background`) — the green marks the rail specifically, not the whole
-chrome. It is the one place besides `primary` and `destructive` allowed to
-be a dark fill; do not reuse `--sidebar-*` for anything else, and do not
-give any other component a hand-rolled dark-green background — that is a
-new colour, not a reuse of this one.
+Pourquoi `--primary` n'est pas exactement le vert de la charte : du texte blanc sur
+`#008b3a` a un contraste de 4,42, sous le minimum de 4,5 (WCAG AA). `#007a33` atteint
+5,48 et reste le même vert à l'œil.
+
+Règles :
+
+- Un seul bouton vert plein par écran ou par fenêtre : l'action attendue.
+- `#31a550` et `#6ddd81` ne portent jamais de texte et ne sont jamais du texte sur fond
+  clair.
+- `#00fe66` sert uniquement de repère de l'élément actif sur la navigation sombre.
+  Jamais sur fond clair, jamais en aplat.
+- Le vert de marque ne signifie pas « réussi » : un état passe toujours par une pastille
+  d'état.
+
+## Navigation
+
+Fond `#121414` dans les deux thèmes. Texte `#c9d0cb`. Élément actif : fond `#2a2d2d`,
+texte blanc, icône `#6ddd81`, repère vertical de 4 px en `#00fe66`. Tokens `--sidebar-*`.
+
+## États
+
+Pastille : icône de 16 px, libellé, fond et texte du ton. La couleur ne porte jamais
+l'information seule.
+
+| Ton | Clair (texte sur fond) | Sombre (texte sur fond) |
+| --- | --- | --- |
+| neutral | `#4a524d` sur `#e9eeea` | `#c9d0cb` sur `#2a2d2d` |
+| info | `#1d4ed8` sur `#e6eefc` | `#8ab4ff` sur `#1a2a48` |
+| success | `#005c26` sur `#e3f3e8` | `#6ddd81` sur `#17351f` |
+| warning | `#8a4b00` sur `#fdf0da` | `#ffb84d` sur `#3a2a10` |
+| error | `#b42318` sur `#fce9e7` | `#ff8a80` sur `#43201d` |
+| dispute | `#6d28d9` sur `#efe8fc` | `#c4a7ff` sur `#2f2447` |
+
+Contrats : `DRAFT` warning, `RESERVED` info, `ACTIVE` success, `LATE` error,
+`RETURN_CHECK` warning, `DISPUTE` dispute, `COMPLETED` neutral, `CANCELLED` neutral.
+Véhicules : `AVAILABLE` success, `RESERVED` info, `RENTED` info, `MAINTENANCE` warning,
+`OUT_OF_SERVICE` neutral, `STOLEN` error. Factures : `DRAFT` neutral, `ISSUED` info,
+`PAID` success, `CANCELLED` neutral. Deux états de même ton ont des icônes différentes.
+
+## Typographie
+
+Poppins (400, 500, 600) pour toute l'interface. Geist avec `tabular-nums`, sous le nom
+`font-numeric`, pour les montants, kilométrages, dates et numéros placés en colonne : les
+chiffres de Poppins n'ont pas tous la même largeur et décaleraient les colonnes de FCFA.
+
+| Rôle | Taille / interligne | Graisse |
+| --- | --- | --- |
+| Légende, pastille | 12 / 16 | 500 |
+| Texte de l'application, boutons | 14 / 24 | 400, boutons 500 |
+| Texte de la page publique, champs de saisie | 16 / 24 | 400 |
+| Titre de carte | 16 / 24 | 600 |
+| Titre de section | 20 / 32 | 600 |
+| Titre de page | 24 / 32 | 600 |
+| Chiffre clé, titre de page publique | 32 / 40 | 600 |
+
+Interlettrage normal, sauf -0.02em à partir de 24 px. Jamais de texte sous 12 px. Texte
+aligné à gauche, 60 caractères par ligne au maximum. Montants alignés à droite dans les
+tableaux. Pas de titres tout en majuscules.
+
+## Espacement : grille de 8
+
+Toute distance est un multiple de 8 px. 4 px est la seule demi-mesure, réservée à
+l'intérieur d'un composant (icône et libellé, titre et sous-titre).
+
+| Valeur | Classe | Usage |
+| --- | --- | --- |
+| 4 | 1 | Icône et libellé, titre et sous-titre |
+| 8 | 2 | Éléments d'un même groupe |
+| 16 | 4 | Champs d'un formulaire, cartes d'une grille sur téléphone, marge de page sur téléphone |
+| 24 | 6 | Intérieur des cartes (16 sur téléphone), cartes d'une grille, marge de page sur tablette |
+| 32 | 8 | Entre deux sections de l'application, marge de page sur ordinateur |
+| 48 | 12 | Entre deux sections de la page publique sur téléphone |
+| 64 | 16 | Entre deux sections de la page publique sur ordinateur |
+
+Pour padding, margin, gap et space, les seuls suffixes Tailwind permis sont 0, px, 1 et
+les nombres pairs. Interdits : 0.5, 1.5, 2.5, 3, 3.5, 5, 7, 9, 11 et toute valeur entre
+crochets. Les filets de 1 px et l'épaisseur du focus ne sont pas concernés.
+
+L'espace à l'intérieur d'un groupe est toujours plus petit que l'espace autour de lui.
+
+## Dimensions
+
+| Élément | Souris | Tactile (`pointer-coarse`) |
+| --- | --- | --- |
+| Bouton, champ, sélecteur, bouton icône | 40 | 48 |
+| Bouton compact, dans un tableau | 32 | 48 |
+| Ligne de tableau | 48 | 56 |
+| En-tête de l'application | 64 | 64 |
+
+Page publique : 48 partout. Icônes de 16 ou 24 px, bibliothèque Carbon uniquement.
+Largeur maximale : 1280 pour l'application, 1152 pour la page publique, 640 pour un
+formulaire.
+
+## Formes et surfaces
+
+- Rayons : 4 cases à cocher, 8 champs, menus et images, 16 cartes, tableaux et fenêtres,
+  999 boutons et pastilles.
+- Cartes et tableaux : fond blanc, filet de 1 px, aucune ombre.
+- Menus, listes et fenêtres : opaques, avec `shadow-md`. Pas de `backdrop-blur`, trop
+  coûteux sur un téléphone d'entrée de gamme.
+- Jamais de carte dans une carte : un sous-groupe est un panneau `--muted` ou un simple
+  filet.
+
+## Boutons
+
+- primary : vert plein. outline : fond de carte et contour `--input`. ghost : sans fond.
+  destructive : rouge plein, seulement dans la fenêtre de confirmation.
+- Le libellé est un verbe et son objet : « Enregistrer le départ », pas « Valider ».
+- En attente : le bouton garde sa largeur, affiche un indicateur et ne peut pas être
+  cliqué deux fois.
+
+## Comportements communs
+
+- Chaque liste a quatre états dessinés : chargement (squelette de la même hauteur), vide
+  (une phrase et l'action utile), erreur (ce qui s'est passé et « Réessayer »), rempli.
+- Erreur de champ sous le champ, en français, sans code technique. Le focus va au premier
+  champ en erreur.
+- Une action irréversible ouvre une confirmation qui dit ce qui va se passer.
+- Focus visible partout : contour de 2 px `--ring`, décalé de 2 px.
+- Animations de 150 ms au plus, désactivées avec `prefers-reduced-motion`.
+- Montants « 45 000 FCFA », dates JJ/MM/AAAA, heures HH:MM, heure de Dakar.
+
+## Marque
+
+- Application de l'agence : logo Lokoto dans la navigation, nom de l'agence dans
+  l'en-tête.
+- Page publique : nom et logo de l'agence en premier. Lokoto n'apparaît qu'en pied de
+  page, « Propulsé par Lokoto ». Les couleurs restent celles de Lokoto.
+- Logo : la version au trait continu, une voiture dont l'arrière forme un « l ». Vert
+  `#008b3a` sur fond clair, `#6ddd81` sur la navigation sombre, noir sur aplat vert. Zone
+  libre de 8 px au moins. Pas d'ombre portée.

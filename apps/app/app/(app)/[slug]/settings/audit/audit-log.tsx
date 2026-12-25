@@ -18,7 +18,7 @@ import { useTRPC } from "@/lib/trpc/client";
 
 const PAGE_SIZE = 25;
 const ALL = "all";
-const CELL = "px-3 py-2.5 align-top";
+const CELL = "px-4 py-2 align-top";
 
 const dateTime = new Intl.DateTimeFormat("fr-FR", {
 	dateStyle: "short",

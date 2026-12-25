@@ -1,5 +1,6 @@
 "use client";
 
+import Copy from "@carbon/icons-react/es/Copy";
 import { Button } from "@crm/ui/components/button";
 import {
 	Card,
@@ -15,13 +16,14 @@ import {
 	FieldGroup,
 	FieldLabel,
 } from "@crm/ui/components/field";
+import { Icon } from "@crm/ui/components/icon";
 import { Input } from "@crm/ui/components/input";
 import { Spinner } from "@crm/ui/components/spinner";
 import { Switch } from "@crm/ui/components/switch";
 import { Textarea } from "@crm/ui/components/textarea";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
@@ -278,6 +280,7 @@ export function AgencyProfileForm() {
 						<FieldDescription>
 							{t.marketplace.pagePubliqueAide(`/a/${workspace.data.slug}`)}
 						</FieldDescription>
+						<PublicPageLink slug={workspace.data.slug} />
 						<Field orientation="horizontal">
 							<Switch
 								id={`${id}-visible`}
@@ -298,5 +301,36 @@ export function AgencyProfileForm() {
 				</form>
 			</CardContent>
 		</Card>
+	);
+}
+
+function PublicPageLink({ slug }: { slug: string }) {
+	const [origin, setOrigin] = useState("");
+	useEffect(() => setOrigin(window.location.origin), []);
+	const address = `${origin}/a/${slug}`;
+
+	return (
+		<div className="flex flex-wrap items-center gap-2">
+			<Input
+				readOnly
+				value={address}
+				aria-label={t.marketplace.adresseDeLaPage}
+				className="min-w-0 flex-1 font-numeric"
+				onFocus={(event) => event.currentTarget.select()}
+			/>
+			<Button
+				type="button"
+				variant="outline"
+				onClick={() => {
+					navigator.clipboard
+						.writeText(address)
+						.then(() => toast.success(t.marketplace.lienCopie))
+						.catch(() => toast.error(t.marketplace.copieImpossible));
+				}}
+			>
+				<Icon icon={Copy} data-icon="inline-start" />
+				{t.marketplace.copierLeLien}
+			</Button>
+		</div>
 	);
 }

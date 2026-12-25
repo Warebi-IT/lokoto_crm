@@ -244,7 +244,7 @@ export function VehicleDamageEditor({
 					</svg>
 				</div>
 
-				<div className="space-y-3">
+				<div className="space-y-4">
 					<div>
 						<p className="font-medium text-sm">
 							{t.damage.dommagesSurCetteVue}
@@ -295,7 +295,7 @@ function DamageDetails({
 	onDelete: () => void;
 }) {
 	return (
-		<div className="space-y-3 border-t pt-3">
+		<div className="space-y-4 border-t pt-4">
 			<Field>
 				<FieldLabel htmlFor="damage-type">{t.damage.type}</FieldLabel>
 				<Select

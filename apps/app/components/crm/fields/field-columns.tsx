@@ -32,7 +32,7 @@ function render(
 		return user ? <OwnerCell owner={user} /> : <EmptyCellValue />;
 	}
 	if (type === "NUMBER") {
-		return <span className="tabular-nums">{String(value)}</span>;
+		return <span className="font-numeric">{String(value)}</span>;
 	}
 
 	return String(value);

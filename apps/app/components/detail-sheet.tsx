@@ -37,7 +37,7 @@ import {
 } from "@/components/responsive-sheet";
 import { t } from "@/lib/i18n";
 
-const GUTTER = "px-5";
+const GUTTER = "px-6";
 
 export const SECTION_TITLE =
 	"font-medium text-muted-foreground text-xs uppercase tracking-wider";
@@ -100,8 +100,8 @@ export function DetailSheetHeader({
 	onClose: () => void;
 }) {
 	return (
-		<SheetHeader className={cn("gap-0 border-b py-3", GUTTER)}>
-			<div className="flex items-start gap-3">
+		<SheetHeader className={cn("gap-0 border-b py-4", GUTTER)}>
+			<div className="flex items-start gap-4">
 				{onBack ? (
 					<Tooltip>
 						<TooltipTrigger asChild>
@@ -116,7 +116,7 @@ export function DetailSheetHeader({
 
 				{media}
 
-				<div className="min-w-0 flex-1 space-y-0.5 pt-0.5">
+				<div className="min-w-0 flex-1 space-y-1 pt-1">
 					<SheetTitle size="lg" className="wrap-anywhere">
 						{title}
 					</SheetTitle>
@@ -126,7 +126,7 @@ export function DetailSheetHeader({
 						</SheetDescription>
 					) : null}
 					{note ? (
-						<div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs">
+						<div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs">
 							{note}
 						</div>
 					) : null}
@@ -165,8 +165,8 @@ export function DetailSheetStat({
 	children: ReactNode;
 }) {
 	return (
-		<div className={cn("flex min-w-0 flex-1 flex-col gap-1 py-2.5", GUTTER)}>
-			<dt className="flex items-center gap-1.5 truncate text-primary-foreground/70 text-xs/5">
+		<div className={cn("flex min-w-0 flex-1 flex-col gap-1 py-2", GUTTER)}>
+			<dt className="flex items-center gap-2 truncate text-primary-foreground/70 text-xs/5">
 				{icon ? <Icon icon={icon} className="size-3.5" /> : null}
 				{label}
 			</dt>
@@ -223,7 +223,7 @@ export function DetailSheetTabs({
 						{tab.count ? (
 							<span
 								className={cn(
-									"tabular-nums",
+									"font-numeric",
 									tab.destructive
 										? "text-destructive"
 										: "text-muted-foreground",
@@ -274,15 +274,15 @@ export function DetailSheetSection({
 	return (
 		<section
 			className={cn(
-				"space-y-2 border-b py-3 last:border-b-0",
+				"space-y-2 border-b py-4 last:border-b-0",
 				GUTTER,
 				className,
 			)}
 		>
 			{title || action ? (
-				<div className="flex h-5 items-center justify-between gap-3">
+				<div className="flex h-5 items-center justify-between gap-4">
 					{title ? (
-						<h3 className={cn(SECTION_TITLE, "flex items-center gap-1.5")}>
+						<h3 className={cn(SECTION_TITLE, "flex items-center gap-2")}>
 							<span
 								aria-hidden
 								className="size-1.5 shrink-0 rounded-full bg-primary"
@@ -344,7 +344,7 @@ export function DetailSheetPending({
 	if (fields.length === 0) return null;
 
 	return (
-		<div className="flex flex-col gap-1.5 rounded-md bg-muted/40 p-3">
+		<div className="flex flex-col gap-2 rounded-md bg-muted/40 p-4">
 			<div className="flex items-center gap-2">
 				<span
 					aria-hidden

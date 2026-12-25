@@ -17,7 +17,7 @@ import { useTableQuery } from "@/components/data-table/use-table-query";
 import { LocalDay } from "@/components/local-date-time";
 import { downloadText } from "@/lib/download";
 import { t } from "@/lib/i18n";
-import { invoiceTone } from "@/lib/invoice-status";
+import { invoiceIcon, invoiceTone } from "@/lib/invoice-status";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { invoicesSearchParams } from "./invoices-search-params";
@@ -60,7 +60,7 @@ const COLUMNS: DataTableColumn<InvoiceRow>[] = [
 		width: "w-[14%]",
 		hideBelow: "md",
 		cell: (row) => (
-			<span className="tabular-nums">
+			<span className="font-numeric">
 				{formatMoney(row.subtotalCents, row.currency)}
 			</span>
 		),
@@ -71,7 +71,7 @@ const COLUMNS: DataTableColumn<InvoiceRow>[] = [
 		align: "right",
 		width: "w-[14%]",
 		cell: (row) => (
-			<span className="tabular-nums">
+			<span className="font-numeric">
 				{formatMoney(row.totalCents, row.currency)}
 			</span>
 		),
@@ -84,6 +84,7 @@ const COLUMNS: DataTableColumn<InvoiceRow>[] = [
 		cell: (row) => (
 			<StatusIndicator
 				tone={invoiceTone(row.status)}
+				icon={invoiceIcon(row.status)}
 				label={t.billing.statuts[row.status]}
 			/>
 		),
@@ -148,7 +149,7 @@ export function InvoicesTable() {
 			}
 			empty={t.billing.aucune}
 			meta={
-				<span className="flex items-center gap-3">
+				<span className="flex items-center gap-4">
 					{t.billing.compte(invoices.data?.total ?? 0)}
 					<Button
 						variant="outline"

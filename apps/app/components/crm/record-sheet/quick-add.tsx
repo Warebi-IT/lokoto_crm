@@ -27,8 +27,8 @@ export function QuickAddForm({
 	return (
 		<form
 			className={cn(
-				"flex shrink-0 flex-col border-b px-5",
-				density === "compact" ? "gap-3 py-3" : "gap-4 py-4",
+				"flex shrink-0 flex-col border-b px-6",
+				density === "compact" ? "gap-4 py-4" : "gap-4 py-4",
 			)}
 			action={onSubmit}
 		>
@@ -36,7 +36,7 @@ export function QuickAddForm({
 				className={cn(
 					"grid",
 					columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2",
-					density === "compact" ? "gap-3" : "gap-4",
+					density === "compact" ? "gap-4" : "gap-4",
 				)}
 			>
 				{children}

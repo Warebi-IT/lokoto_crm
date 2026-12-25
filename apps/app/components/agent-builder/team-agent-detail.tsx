@@ -609,14 +609,14 @@ function AgentOverview({ agent }: { agent: AgentDetail }) {
 				label="Execution"
 				value={textOf(
 					sandbox.summary,
-					"Isolated sandbox · deny-all network · bounded CRM tools",
+					"Isolated sandbox · deny-all network · bounded Lokoto tools",
 				)}
 			/>
 			<DetailRow
 				label="Scope"
 				value={textOf(
 					recordOf(manifest.dataScope).summary,
-					"Bounded CRM access",
+					"Bounded Lokoto access",
 				)}
 			/>
 			<DetailRow
@@ -635,7 +635,7 @@ function AgentOverview({ agent }: { agent: AgentDetail }) {
 				value={
 					<AgentScopeBadges
 						scopes={access}
-						fallback="Bounded CRM read access"
+						fallback="Bounded Lokoto read access"
 					/>
 				}
 			/>

@@ -1,7 +1,11 @@
+export const PRODUCT_NAME = "Lokoto";
+
+const UNNAMED = "CRM";
+
 export function workspaceLabel(name: string | undefined): string {
 	const trimmed = name?.trim();
 
-	if (!trimmed) return "CRM";
+	if (!trimmed || trimmed === UNNAMED) return PRODUCT_NAME;
 
-	return /\bcrm$/i.test(trimmed) ? trimmed : `${trimmed} CRM`;
+	return trimmed;
 }

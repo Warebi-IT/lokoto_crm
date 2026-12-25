@@ -1,15 +1,34 @@
 "use client";
 
+import ArrowLeft from "@carbon/icons-react/es/ArrowLeft";
 import { Button } from "@crm/ui/components/button";
-import { Spinner } from "@crm/ui/components/spinner";
+import { Icon } from "@crm/ui/components/icon";
+import { Skeleton } from "@crm/ui/components/skeleton";
+import { StatusIndicator } from "@crm/ui/components/status-indicator";
+import { formatMoney } from "@crm/ui/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import type { ReactNode } from "react";
 import { LocalDay } from "@/components/local-date-time";
 import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
-import { PublicShell, StayPicker, useStay } from "./shared";
-import { VehicleCard } from "./vehicle-card";
+import { PublicMessage, PublicShell, StickyStay, useStay } from "./shared";
+import {
+	depositLabel,
+	VehiclePhoto,
+	vehicleDetails,
+	vehicleName,
+} from "./vehicle-card";
+
+function Spec({ label, value }: { label: string; value: ReactNode }) {
+	return (
+		<div className="flex flex-col gap-1">
+			<dt className="text-muted-foreground text-sm">{label}</dt>
+			<dd className="font-medium">{value}</dd>
+		</div>
+	);
+}
 
 export function VehicleDetail() {
 	const trpc = useTRPC();
@@ -24,73 +43,221 @@ export function VehicleDetail() {
 		placeholderData: (previous) => previous,
 		retry: false,
 	});
+	const back = `/a/${slug}${stay.query}`;
 
 	if (query.isPending) {
 		return (
 			<PublicShell>
-				<Spinner />
+				<Skeleton className="aspect-3/2 w-full max-w-2xl" />
+				<Skeleton className="h-8 w-1/2" />
 			</PublicShell>
 		);
 	}
 
 	const data = query.data;
 
-	if (!data && query.error) {
+	if (!data) {
 		return (
 			<PublicShell>
-				<p className="text-muted-foreground">{query.error.message}</p>
-				<Button asChild variant="link" className="self-start">
-					<Link href={`/a/${slug}`}>{t.publicPage.retourCatalogue}</Link>
-				</Button>
+				<PublicMessage
+					title={query.error?.message ?? t.publicPage.introuvable}
+					actions={
+						<Button asChild variant="outline" size="lg">
+							<Link href={`/a/${slug}`}>{t.publicPage.retourCatalogue}</Link>
+						</Button>
+					}
+				/>
 			</PublicShell>
 		);
 	}
 
+	const { vehicle } = data;
+	const name = vehicleName(vehicle);
+	const money = (cents: number) => formatMoney(cents, vehicle.currency);
+	const total = stay.complete ? vehicle.estimateCents : null;
+	const canRequest = stay.complete && data.available === true;
+	const requestHref = `/a/${slug}/demande${stay.query}&vehicule=${vehicle.id}`;
+	const [cover, ...others] = vehicle.photoUrls;
+
+	const requestButton = canRequest ? (
+		<Button asChild size="lg">
+			<Link href={requestHref}>{t.publicPage.demanderCeVehicule}</Link>
+		</Button>
+	) : (
+		<Button size="lg" disabled>
+			{t.publicPage.demanderCeVehicule}
+		</Button>
+	);
+
 	return (
-		<PublicShell agency={data?.agency}>
-			<Button asChild variant="link" className="self-start">
-				<Link href={`/a/${slug}${stay.query}`}>
+		<PublicShell agency={data.agency}>
+			<Button asChild variant="ghost" size="lg" className="self-start">
+				<Link href={back}>
+					<Icon icon={ArrowLeft} data-icon="inline-start" />
 					{t.publicPage.retourCatalogue}
 				</Link>
 			</Button>
-			{query.error ? (
-				<p className="text-destructive">{query.error.message}</p>
-			) : null}
-			{data ? (
-				<>
-					<VehicleCard vehicle={data.vehicle} />
-					<StayPicker />
-					{data.available === null || !stay.complete ? null : data.available ? (
-						<div className="flex flex-col items-start gap-2">
-							<p>{t.publicPage.libre}</p>
-							<Button asChild>
-								<Link
-									href={`/a/${slug}/demande${stay.query}&vehicule=${data.vehicle.id}`}
-								>
-									{t.publicPage.demander}
-								</Link>
-							</Button>
-						</div>
-					) : (
-						<p className="text-destructive">{t.publicPage.pasLibre}</p>
-					)}
-					<h2 className="font-semibold">{t.publicPage.occupe}</h2>
-					{data.busy.length === 0 ? (
-						<p className="text-muted-foreground">
-							{t.publicPage.aucunePeriode}
-						</p>
-					) : (
-						<ul className="flex flex-col gap-1 text-muted-foreground">
-							{data.busy.map((period) => (
-								<li key={`${period.from}-${period.to}`}>
-									<LocalDay date={period.from} /> –{" "}
-									<LocalDay date={period.to} />
+
+			<StickyStay>
+				{query.isError ? (
+					<p role="alert" className="text-sm text-status-error">
+						{query.error.data ? query.error.message : t.publicPage.erreurReseau}
+					</p>
+				) : null}
+			</StickyStay>
+
+			<div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+				<div className="flex min-w-0 flex-col gap-4">
+					<VehiclePhoto
+						src={cover}
+						alt={name}
+						sizes="(min-width: 1024px) 640px, 100vw"
+						priority
+					/>
+					{others.length > 0 ? (
+						<ul className="grid grid-cols-3 gap-2">
+							{others.slice(0, 6).map((src, index) => (
+								<li key={src}>
+									<VehiclePhoto
+										src={src}
+										alt={`${name}, ${t.publicPage.photo(index + 2)}`}
+										sizes="(min-width: 1024px) 200px, 33vw"
+									/>
 								</li>
 							))}
 						</ul>
+					) : null}
+				</div>
+
+				<div className="flex min-w-0 flex-col gap-6">
+					<div className="flex flex-col gap-1">
+						<h2 className="font-semibold text-display">{name}</h2>
+						<p className="text-muted-foreground">{vehicleDetails(vehicle)}</p>
+					</div>
+
+					{stay.complete && data.available !== null ? (
+						data.available ? (
+							<StatusIndicator tone="success" label={t.publicPage.libre} />
+						) : (
+							<StatusIndicator tone="error" label={t.publicPage.pasLibre} />
+						)
+					) : null}
+
+					<section
+						aria-labelledby="prix"
+						className="flex flex-col gap-2 rounded-xl border bg-card p-4"
+					>
+						<h3 id="prix" className="font-semibold">
+							{t.publicPage.detailDuPrix}
+						</h3>
+						<dl className="flex flex-col gap-2 text-sm">
+							<div className="flex justify-between gap-4">
+								<dt className="text-muted-foreground">
+									{t.publicPage.prixParJour}
+								</dt>
+								<dd className="font-numeric">
+									{money(vehicle.dailyRateCents)}
+								</dd>
+							</div>
+							{stay.complete ? (
+								<div className="flex justify-between gap-4">
+									<dt className="text-muted-foreground">
+										{t.publicPage.nombreDeJours}
+									</dt>
+									<dd className="font-numeric">{stay.days}</dd>
+								</div>
+							) : null}
+							{total === null ? null : (
+								<div className="flex justify-between gap-4 border-t pt-2">
+									<dt className="font-semibold">{t.publicPage.total}</dt>
+									<dd className="font-numeric font-semibold text-xl">
+										{money(total)}
+									</dd>
+								</div>
+							)}
+						</dl>
+						<p className="text-muted-foreground text-sm">
+							{depositLabel(vehicle)}
+						</p>
+						{stay.complete ? null : (
+							<p className="text-muted-foreground text-sm">
+								{t.publicPage.choisirDatesPourPrix}
+							</p>
+						)}
+						<div className="hidden pt-2 md:flex">{requestButton}</div>
+					</section>
+
+					<section
+						aria-labelledby="caracteristiques"
+						className="flex flex-col gap-2"
+					>
+						<h3 id="caracteristiques" className="font-semibold">
+							{t.publicPage.caracteristiques}
+						</h3>
+						<dl className="grid grid-cols-2 gap-4">
+							{vehicle.category ? (
+								<Spec label={t.publicPage.categorie} value={vehicle.category} />
+							) : null}
+							{vehicle.seats ? (
+								<Spec
+									label={t.publicPage.placesLibelle}
+									value={vehicle.seats}
+								/>
+							) : null}
+							{vehicle.year ? (
+								<Spec label={t.publicPage.annee} value={vehicle.year} />
+							) : null}
+							<Spec
+								label={t.publicPage.carburant}
+								value={
+									t.publicPage.carburants[vehicle.fuelType] ?? vehicle.fuelType
+								}
+							/>
+						</dl>
+					</section>
+
+					<section aria-labelledby="occupe" className="flex flex-col gap-2">
+						<h3 id="occupe" className="font-semibold">
+							{t.publicPage.occupe}
+						</h3>
+						{data.busy.length === 0 ? (
+							<p className="text-muted-foreground text-sm">
+								{t.publicPage.aucunePeriode}
+							</p>
+						) : (
+							<ul className="flex flex-col gap-1 font-numeric text-sm">
+								{data.busy.map((period) => (
+									<li key={`${period.from}-${period.to}`}>
+										<LocalDay date={period.from} /> –{" "}
+										<LocalDay date={period.to} />
+									</li>
+								))}
+							</ul>
+						)}
+					</section>
+				</div>
+			</div>
+
+			<div className="h-20 md:hidden" aria-hidden="true" />
+			<div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t bg-card px-4 pt-2 pb-safe-footer md:hidden">
+				<div className="flex min-w-0 flex-col">
+					{total === null ? (
+						<span className="font-numeric font-semibold">
+							{t.publicPage.parJour(money(vehicle.dailyRateCents))}
+						</span>
+					) : (
+						<>
+							<span className="font-numeric font-semibold text-xl leading-8">
+								{money(total)}
+							</span>
+							<span className="text-muted-foreground text-xs">
+								{t.publicPage.pourNJours(stay.days)}
+							</span>
+						</>
 					)}
-				</>
-			) : null}
+				</div>
+				{requestButton}
+			</div>
 		</PublicShell>
 	);
 }

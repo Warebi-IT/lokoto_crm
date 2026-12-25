@@ -3,6 +3,7 @@
 import Add from "@carbon/icons-react/es/Add";
 import Calendar from "@carbon/icons-react/es/Calendar";
 import Close from "@carbon/icons-react/es/Close";
+import Currency from "@carbon/icons-react/es/Currency";
 import Edit from "@carbon/icons-react/es/Edit";
 import OverflowMenuVertical from "@carbon/icons-react/es/OverflowMenuVertical";
 import PiggyBank from "@carbon/icons-react/es/PiggyBank";
@@ -103,8 +104,10 @@ import { reportedAmount } from "@/lib/reported-money";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
+import { uploadErrorMessage } from "@/lib/upload-error";
 import { usePermission } from "@/lib/use-permission";
 import { ContractBilling } from "./contract-billing";
+import { NextContractAction } from "./contract-handover";
 import {
 	type Damage,
 	DamageFields,
@@ -163,7 +166,7 @@ const DRIVER_COLUMNS: SimpleTableColumn[] = [
 		id: "name",
 		header: t.contractSheet.nom,
 		width: "w-[36%]",
-		className: "pl-5",
+		className: "pl-6",
 	},
 	{ id: "role", header: t.contractSheet.role, width: "w-[28%]" },
 	{ id: "remove", srLabel: t.contractSheet.retirer, width: "w-10" },
@@ -188,7 +191,7 @@ const INCIDENT_COLUMNS: SimpleTableColumn[] = [
 		id: "type",
 		header: t.contractSheet.type,
 		width: "w-[16%]",
-		className: "pl-5",
+		className: "pl-6",
 	},
 	{ id: "description", header: t.contractSheet.description, width: "w-[40%]" },
 	{ id: "insurance", header: t.contractSheet.assurance, width: "w-[18%]" },
@@ -248,6 +251,10 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 		trpc.rentalContracts.byId.queryOptions({ id: contractId }),
 	);
 	const contract = query.data;
+	const billing = useQuery({
+		...trpc.invoices.forContract.queryOptions({ rentalContractId: contractId }),
+		enabled: Boolean(contract),
+	});
 
 	const tabs: DetailSheetTab[] = contract
 		? [
@@ -255,6 +262,26 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 					value: "overview",
 					label: t.contractSheet.vueDEnsemble,
 					content: <ContractOverview contract={contract} />,
+				},
+				{
+					value: "payments",
+					label: t.contractSheet.paiements,
+					content: <ContractPayments contract={contract} />,
+				},
+				{
+					value: "inspections",
+					label: t.contractSheet.etatsDesLieux,
+					content: <ContractInspections contract={contract} />,
+				},
+				{
+					value: "billing",
+					label: t.billing.facture,
+					content: <ContractBilling contract={contract} />,
+				},
+				{
+					value: "activity",
+					label: t.contractSheet.activite,
+					content: <Timeline anchor={{ rentalContractId: contract.id }} />,
 				},
 				{
 					value: "drivers",
@@ -270,16 +297,6 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 					),
 				},
 				{
-					value: "payments",
-					label: t.contractSheet.paiements,
-					content: <ContractPayments contract={contract} />,
-				},
-				{
-					value: "billing",
-					label: t.billing.facture,
-					content: <ContractBilling contract={contract} />,
-				},
-				{
 					value: "incidents",
 					label: t.contractSheet.incidents,
 					destructive: true,
@@ -290,16 +307,6 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 							depositCurrency={contract.depositCurrency}
 						/>
 					),
-				},
-				{
-					value: "inspections",
-					label: t.contractSheet.etatsDesLieux,
-					content: <ContractInspections contract={contract} />,
-				},
-				{
-					value: "activity",
-					label: t.contractSheet.activite,
-					content: <Timeline anchor={{ rentalContractId: contract.id }} />,
 				},
 				{
 					value: "agent",
@@ -337,6 +344,10 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 			actions={
 				contract ? (
 					<>
+						<NextContractAction
+							contract={contract}
+							onOpenPayments={() => setTab("payments")}
+						/>
 						<RentalStatusMenu
 							contractId={contract.id}
 							status={contract.status}
@@ -353,6 +364,18 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 			stats={
 				contract ? (
 					<DetailSheetStats>
+						<DetailSheetStat label={t.handover.soldeRestantDu} icon={Currency}>
+							{billing.data ? (
+								<span className="font-numeric font-semibold">
+									{formatMoney(
+										billing.data.balanceCents,
+										billing.data.currency,
+									)}
+								</span>
+							) : (
+								<EmptyCellValue />
+							)}
+						</DetailSheetStat>
 						<DetailSheetStat label={t.contractSheet.total} icon={Wallet}>
 							<MoneyAmount
 								{...reportedAmount(
@@ -456,24 +479,24 @@ function MileageTiers({
 					{t.contractSheet.aucuneTrancheLeTarifKilometriqueSimple}
 				</p>
 			) : (
-				<div className="space-y-1.5">
+				<div className="space-y-2">
 					{tiers.map((tier, index) => {
 						const isLast = index === tiers.length - 1;
 						return (
-							<div key={tier.localId} className="flex items-center gap-1.5">
+							<div key={tier.localId} className="flex items-center gap-2">
 								{isLast ? (
 									<span className="w-28 shrink-0 text-muted-foreground text-xs">
 										{t.contractSheet.auDela}
 									</span>
 								) : (
-									<span className="flex shrink-0 items-center gap-1.5 text-muted-foreground text-xs">
+									<span className="flex shrink-0 items-center gap-2 text-muted-foreground text-xs">
 										{t.contractSheet.jusquA}
 										<Input
 											type="number"
 											inputMode="numeric"
 											min={1}
 											defaultValue={tier.kilometers ?? ""}
-											className="h-7 max-w-16 px-1.5 text-xs"
+											className="h-7 max-w-16 px-2 text-xs"
 											onBlur={(event) => {
 												const value = Number.parseInt(event.target.value, 10);
 												if (Number.isFinite(value) && value > 0) {
@@ -490,7 +513,7 @@ function MileageTiers({
 									min={0}
 									step="0.01"
 									defaultValue={tier.pricePerKmCents / 100}
-									className="h-7 max-w-20 px-1.5 text-xs"
+									className="h-7 max-w-20 px-2 text-xs"
 									onBlur={(event) => {
 										const value = parseAmount(event.target.value);
 										if (Number.isFinite(value) && value >= 0) {
@@ -559,14 +582,14 @@ function ContractCostSummary({
 			<span className={muted ? "text-muted-foreground" : "font-medium"}>
 				{label}
 			</span>
-			<span className={cn("tabular-nums", !muted && "font-medium")}>
+			<span className={cn("font-numeric", !muted && "font-medium")}>
 				{formatMoney(amountCents, currency)}
 			</span>
 		</div>
 	);
 
 	return (
-		<div className="space-y-1.5">
+		<div className="space-y-2">
 			<Line
 				label={t.contractSheet.rentalLine(
 					days,
@@ -610,7 +633,7 @@ function ContractCostSummary({
 					amountCents={retainedDepositCents}
 				/>
 			) : null}
-			<div className="border-t pt-1.5">
+			<div className="border-t pt-2">
 				<Line
 					label={t.contractSheet.total}
 					amountCents={contract.totalAmountCents ?? 0}
@@ -622,12 +645,12 @@ function ContractCostSummary({
 					{t.contractSheet.leKilometrageSupplementaireEtLaCaution}
 				</p>
 			) : null}
-			<div className="flex items-center justify-between gap-4 border-t pt-1.5 text-xs">
+			<div className="flex items-center justify-between gap-4 border-t pt-2 text-xs">
 				<span className="text-muted-foreground">
 					{t.contractSheet.caution2}
 					{depositLabel(contract.depositStatus)})
 				</span>
-				<span className="tabular-nums text-muted-foreground">
+				<span className="font-numeric text-muted-foreground">
 					{formatMoney(
 						contract.depositAmountCents ?? 0,
 						contract.depositCurrency,
@@ -639,7 +662,7 @@ function ContractCostSummary({
 					<span className="text-muted-foreground">
 						{t.contractSheet.dontRetenu}
 					</span>
-					<span className="tabular-nums text-muted-foreground">
+					<span className="font-numeric text-muted-foreground">
 						{formatMoney(retainedDepositCents, contract.depositCurrency)}
 					</span>
 				</div>
@@ -902,7 +925,7 @@ function DepositSettleForm({
 	const [amount, setAmount] = useState(String(depositAmountCents / 100));
 
 	return (
-		<div className="flex flex-wrap items-end gap-2 pt-3">
+		<div className="flex flex-wrap items-end gap-2 pt-4">
 			<Field className="w-32">
 				<FieldLabel>{t.contractSheet.restitutionDe}</FieldLabel>
 				<Input
@@ -1000,7 +1023,7 @@ function ContractDrivers({
 						clickable
 						onClick={() => openRecord({ kind: "contact", id: driver.id })}
 					>
-						<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
+						<TableCell className="truncate py-2 pr-4 pl-6 font-medium">
 							<span className="flex min-w-0 items-center gap-2">
 								<PersonAvatar
 									src={driver.imageUrl}
@@ -1011,12 +1034,12 @@ function ContractDrivers({
 								<span className="truncate">{contactName(driver)}</span>
 							</span>
 						</TableCell>
-						<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+						<TableCell className="truncate px-4 py-2 text-muted-foreground">
 							{driver.role === "PRIMARY"
 								? t.contractSheet.client
 								: t.contractSheet.conducteurAdditionnel}
 						</TableCell>
-						<TableCell className="px-3 py-2.5">
+						<TableCell className="px-4 py-2">
 							{driver.role === "PRIMARY" ? null : (
 								<Tooltip>
 									<TooltipTrigger asChild>
@@ -1188,7 +1211,7 @@ function ContractPayments({ contract }: { contract: RentalContract }) {
 									</TableCell>
 									<TableCell
 										className={cn(
-											"text-right tabular-nums",
+											"text-right font-numeric",
 											outgoing && "text-muted-foreground",
 										)}
 									>
@@ -1644,20 +1667,20 @@ function ContractIncidents({
 			<SimpleTable variant="panel" columns={INCIDENT_COLUMNS}>
 				{rows.map((incident) => (
 					<SimpleTableRow key={incident.id}>
-						<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
+						<TableCell className="truncate py-2 pr-4 pl-6 font-medium">
 							{incident.type}
 						</TableCell>
-						<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+						<TableCell className="truncate px-4 py-2 text-muted-foreground">
 							{incident.description}
 						</TableCell>
-						<TableCell className="px-3 py-2.5 text-muted-foreground">
+						<TableCell className="px-4 py-2 text-muted-foreground">
 							{incident.insuranceStatus}
 						</TableCell>
 					</SimpleTableRow>
 				))}
 			</SimpleTable>
 			{adding ? null : (
-				<div className="border-t p-3">
+				<div className="border-t p-4">
 					<Button variant="outline" size="sm" onClick={() => setAdding(true)}>
 						<Icon icon={Add} data-icon="inline-start" />
 						{t.contractSheet.signalerUnIncident}
@@ -1736,7 +1759,12 @@ function ContractIncidentForm({
 				body,
 			});
 			if (!response.ok) {
-				toast.error(t.contractSheet.lIncidentEstEnregistreMaisL);
+				toast.error(
+					(await uploadErrorMessage(response)) ??
+						t.contractSheet.lIncidentEstEnregistreMaisL,
+				);
+			} else if (!((await response.json()) as { stored: boolean }).stored) {
+				toast.error(t.contractSheet.lIncidentEstEnregistreSansStockage);
 			}
 		}
 

@@ -19,7 +19,7 @@ export function SourcedValue({
 	return (
 		<Tooltip>
 			<TooltipTrigger asChild>{children}</TooltipTrigger>
-			<TooltipContent className="block max-w-sm px-3 py-2 text-left">
+			<TooltipContent className="block max-w-sm px-4 py-2 text-left">
 				{source}
 			</TooltipContent>
 		</Tooltip>
@@ -38,11 +38,11 @@ export function Provenance({
 	sourceUrl?: string | null;
 }) {
 	return (
-		<span className="flex flex-col gap-1.5">
+		<span className="flex flex-col gap-2">
 			<span className="font-medium">{claim}</span>
 
 			{reasons.length > 0 ? (
-				<span className="flex flex-col gap-0.5 opacity-80">
+				<span className="flex flex-col gap-1 opacity-80">
 					{reasons.map((reason) => (
 						<span key={reason}>{reason}</span>
 					))}

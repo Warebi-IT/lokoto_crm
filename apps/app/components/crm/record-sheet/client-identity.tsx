@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, AlertDescription, AlertTitle } from "@crm/ui/components/alert";
+import { Alert, AlertDescription } from "@crm/ui/components/alert";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -60,12 +60,6 @@ export function ClientNotices({ contact }: { contact: Contact }) {
 
 	return (
 		<>
-			{contact.status === "SUSPENDED" ? (
-				<Alert variant="critical">
-					<AlertTitle>{t.clients.suspendu}</AlertTitle>
-					<AlertDescription>{contact.suspensionReason}</AlertDescription>
-				</Alert>
-			) : null}
 			{shared ? (
 				<Alert>
 					<AlertDescription>
@@ -177,7 +171,7 @@ export function ClientIdentity({ contact }: { contact: Contact }) {
 					/>
 				</DetailSheetProperty>
 				<DetailSheetProperty label={t.clients.absences}>
-					<span className="tabular-nums">{contact.noShowCount}</span>
+					<span className="font-numeric">{contact.noShowCount}</span>
 				</DetailSheetProperty>
 				{contact.verificationNote ? (
 					<DetailSheetProperty label={t.clients.motif} wide>

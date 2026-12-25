@@ -113,7 +113,7 @@ export function DepositWaiver({ contract }: { contract: RentalContract }) {
 	if (!mayWaive || !isBooking(contract)) return null;
 
 	return (
-		<div className="flex flex-wrap items-end gap-2 pt-3">
+		<div className="flex flex-wrap items-end gap-2 pt-4">
 			<Field className="max-w-md">
 				<FieldLabel htmlFor={reasonId}>{t.bookings.sansCautionAide}</FieldLabel>
 				<Input
