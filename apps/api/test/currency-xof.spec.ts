@@ -107,8 +107,20 @@ const booking = (startDay: number, currency?: string) => ({
 	endDate: `2027-03-${startDay + 3}T08:00:00.000Z`,
 	pricePerDayCents: currency === "EUR" ? 40_00 : 30_000_00,
 	depositAmountCents: 0,
-	currency,
 });
+
+async function asLegacy(id: string, currency: string) {
+	const row = await db.rentalContract.findUniqueOrThrow({
+		where: { id },
+		select: { totalAmount: true },
+	});
+	const fx = await conversion.convertFields(row.totalAmount, currency);
+	await db.rentalContract.update({
+		where: { id },
+		data: { currency, depositCurrency: currency, ...fx },
+	});
+	return { id };
+}
 
 describe("an agency that works in CFA francs", () => {
 	it("starts in XOF without anyone choosing it", async () => {
@@ -127,7 +139,9 @@ describe("an agency that works in CFA francs", () => {
 
 	it("totals its contracts and converts a foreign one to whole francs", async () => {
 		const local = await inAgency(() => contracts.create(booking(10)));
-		const abroad = await inAgency(() => contracts.create(booking(20, "EUR")));
+		const abroad = await inAgency(async () =>
+			asLegacy((await contracts.create(booking(20, "EUR"))).id, "EUR"),
+		);
 
 		const rows = await inAgency(() =>
 			db.rentalContract.findMany({

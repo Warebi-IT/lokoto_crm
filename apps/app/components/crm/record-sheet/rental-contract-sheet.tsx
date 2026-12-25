@@ -1125,8 +1125,6 @@ function PaymentForm({
 					rentalContractId: contract.id,
 					type: type as never,
 					method: method as never,
-					currency:
-						type === "DEPOSIT" ? contract.depositCurrency : contract.currency,
 					amountCents: Math.round(parsed * 100),
 					reference: reference.trim() || undefined,
 				});

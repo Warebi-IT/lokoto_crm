@@ -10,6 +10,8 @@ import {
 	toCents,
 } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
+import { BUSINESS_CURRENCY } from "../currency/currency.contracts";
+import { fcfaFactor, fcfaRates, toFcfa } from "../currency/fcfa";
 import { InjectDatabase } from "../database/database.constants";
 import { assertAllowed } from "../permissions/actor";
 import type { VehicleChargeCreateInput } from "./vehicle-charges.contracts";
@@ -34,6 +36,8 @@ export class VehicleChargesService {
 				amount: true,
 				currency: true,
 				baseAmount: true,
+				baseCurrency: true,
+				fxRate: true,
 				frequency: true,
 				startDate: true,
 				endDate: true,
@@ -41,24 +45,42 @@ export class VehicleChargesService {
 			},
 		});
 
+		const rates = await fcfaRates(
+			this.db,
+			rows.map((row) => row.currency),
+		);
+
 		return rows.map(
-			({ amount, baseAmount, startDate, endDate, createdAt, ...row }) => ({
-				...row,
-				amountCents: toCents(amount),
-				baseAmountCents: toCents(baseAmount),
-				startDate: startDate.toISOString(),
-				endDate: endDate?.toISOString() ?? null,
-				createdAt: createdAt.toISOString(),
-			}),
+			({
+				amount,
+				baseAmount,
+				baseCurrency,
+				fxRate,
+				startDate,
+				endDate,
+				createdAt,
+				...row
+			}) =>
+				toFcfa(
+					{
+						...row,
+						amountCents: toCents(amount),
+						baseAmountCents: toCents(baseAmount),
+						startDate: startDate.toISOString(),
+						endDate: endDate?.toISOString() ?? null,
+						createdAt: createdAt.toISOString(),
+					},
+					"currency",
+					["amountCents"],
+					fcfaFactor({ currency: row.currency, fxRate, baseCurrency }, rates),
+				),
 		);
 	}
 
 	async create(input: VehicleChargeCreateInput) {
 		assertAllowed("vehicle.write");
 
-		const currency = normalizeCurrency(
-			input.currency ?? (await this.conversion.reportingCurrency()),
-		);
+		const currency = normalizeCurrency(input.currency ?? BUSINESS_CURRENCY);
 		assertWholeAmounts(currency, input.amountCents);
 		const fx = await this.conversion.convertFields(
 			decimalFromCents(input.amountCents),

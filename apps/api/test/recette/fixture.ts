@@ -77,7 +77,7 @@ export function recette(name: string) {
 			fields,
 			new VehicleImagesService(db),
 		),
-		categories: new VehicleCategoriesService(db, conversion),
+		categories: new VehicleCategoriesService(db),
 		kpi: new KpiService(db, conversion),
 		catalogue: new PublicCatalogueService(
 			db,

@@ -8,7 +8,7 @@ import {
 import { z } from "zod";
 import { bulkIdsInput } from "../crm/bulk";
 import {
-	currencyCode,
+	businessCurrency,
 	optionalAmountCents,
 } from "../currency/currency.contracts";
 import { recordFieldValues } from "../fields/fields.contracts";
@@ -59,7 +59,7 @@ export const vehicleCreateInput = z.object({
 	vin: z.string().trim().nullable().optional(),
 	color: z.string().trim().nullable().optional(),
 	dailyRateCents: optionalAmountCents,
-	currency: currencyCode.optional(),
+	currency: businessCurrency.optional(),
 	mileage: z.number().int().min(0).optional(),
 	insurancePolicyNumber: z.string().trim().nullable().optional(),
 	insuranceExpiresAt: z.string().nullable().optional(),
@@ -85,7 +85,7 @@ const vehicleUpdateInput = z.object({
 	color: z.string().nullable().optional(),
 	status: vehicleStatusEnum.optional(),
 	dailyRateCents: optionalAmountCents,
-	currency: currencyCode.optional(),
+	currency: businessCurrency.optional(),
 	mileage: z.number().int().min(0).optional(),
 	insurancePolicyNumber: z.string().nullable().optional(),
 	insuranceExpiresAt: z.string().nullable().optional(),
@@ -130,7 +130,7 @@ export const vehicleSetFinancingInput = z
 		type: financingTypeEnum,
 		principalAmountCents: optionalAmountCents,
 		monthlyPaymentCents: optionalAmountCents,
-		currency: currencyCode.optional(),
+		currency: businessCurrency.optional(),
 		interestRate: z.number().min(0).max(100).nullable().optional(),
 		fiscalDepreciationRate: z
 			.number()

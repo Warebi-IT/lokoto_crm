@@ -53,6 +53,9 @@ export const settings = {
 	tauxSupprime: "Taux supprimé.",
 	tauxActualises: "Taux actualisés.",
 	deviseDeReference: "Devise de référence",
+	francCfaSeulement: "Franc CFA (XOF)",
+	anciennesDonneesConverties:
+		"Lokoto travaille en francs CFA. Un montant ancien saisi dans une autre devise s’affiche converti en FCFA avec le taux ci-dessous.",
 	tousLesTotauxGraphiquesEtMoyennes:
 		"Tous les totaux, graphiques et moyennes sont exprimés dans cette devise. Chaque véhicule, contrat et paiement garde la devise dans laquelle il a été saisi.",
 	exprimerLesTotauxEn: "Exprimer les totaux en",

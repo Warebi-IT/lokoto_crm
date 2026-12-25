@@ -1028,7 +1028,6 @@ function FinancingForm({
 				save.mutate({
 					vehicleId: vehicle.id,
 					type,
-					currency: vehicle.currency,
 					monthlyPaymentCents: isPurchase ? null : monthlyPaymentCents,
 					principalAmountCents: isLoan || isPurchase ? principalCents : null,
 					interestRate:

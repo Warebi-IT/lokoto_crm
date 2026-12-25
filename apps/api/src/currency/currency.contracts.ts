@@ -7,6 +7,17 @@ export const currencyCode = z
 	.length(3, "A currency code is three letters, like USD.")
 	.refine(isCurrencyCode, "That is not a currency this CRM can convert.");
 
+export const BUSINESS_CURRENCY = "XOF";
+
+export const businessCurrency = z
+	.string()
+	.trim()
+	.transform((value) => value.toUpperCase())
+	.refine(
+		(value) => value === BUSINESS_CURRENCY,
+		"Lokoto n’accepte que le franc CFA (XOF) pour l’instant.",
+	);
+
 export const MAX_AMOUNT_CENTS = 99_999_999_999_999;
 
 export const amountCents = z
@@ -18,7 +29,7 @@ export const amountCents = z
 export const optionalAmountCents = amountCents.nullable().optional();
 
 export const setReportingCurrencyInput = z.object({
-	currency: currencyCode,
+	currency: businessCurrency,
 });
 
 export type SetReportingCurrencyInput = z.infer<

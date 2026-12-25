@@ -99,11 +99,25 @@ async function makeContract(input: {
 		startDate,
 		endDate,
 		pricePerDayCents: input.amountCents,
-		currency: input.currency,
 		depositAmountCents: 10_000,
 	});
 
-	return contract.id;
+	return legacyCurrency(contract.id, input.currency);
+}
+
+async function legacyCurrency(contractId: string, raw: string) {
+	const currency = normalizeCurrency(raw);
+	if (currency === "XOF") return contractId;
+	const row = await db.rentalContract.findUniqueOrThrow({
+		where: { id: contractId },
+		select: { totalAmount: true },
+	});
+	const fx = await conversion.convertFields(row.totalAmount, currency);
+	await db.rentalContract.update({
+		where: { id: contractId },
+		data: { currency, depositCurrency: currency, ...fx },
+	});
+	return contractId;
 }
 
 beforeAll(async () => {

@@ -1,5 +1,4 @@
 import { AuditAction, type Db, Prisma } from "@crm/db";
-import { normalizeCurrency } from "@crm/db/currency";
 import {
 	BadRequestException,
 	Injectable,
@@ -8,7 +7,8 @@ import {
 } from "@nestjs/common";
 import { changedFields, recordAudit } from "../audit/audit-log";
 import { assertWholeAmounts, fromCents, toCents } from "../crm/values";
-import { ConversionService } from "../currency/conversion.service";
+import { BUSINESS_CURRENCY } from "../currency/currency.contracts";
+import { fcfaFactor, fcfaRates, isFcfa, toFcfa } from "../currency/fcfa";
 import { InjectDatabase } from "../database/database.constants";
 import { assertAllowed } from "../permissions/actor";
 import type {
@@ -32,10 +32,7 @@ const SELECT = {
 export class VehicleCategoriesService {
 	private readonly logger = new Logger(VehicleCategoriesService.name);
 
-	constructor(
-		@InjectDatabase() private readonly db: Db,
-		private readonly conversion: ConversionService,
-	) {}
+	constructor(@InjectDatabase() private readonly db: Db) {}
 
 	async list() {
 		assertAllowed("vehicle.view");
@@ -45,6 +42,11 @@ export class VehicleCategoriesService {
 			select: SELECT,
 		});
 
+		const rates = await fcfaRates(
+			this.db,
+			rows.map((row) => row.currency),
+		);
+
 		return rows.map(
 			({
 				dailyRate,
@@ -52,22 +54,30 @@ export class VehicleCategoriesService {
 				driverDailySupplement,
 				_count,
 				...category
-			}) => ({
-				...category,
-				dailyRateCents: toCents(dailyRate) ?? 0,
-				depositAmountCents: toCents(depositAmount) ?? 0,
-				driverDailySupplementCents: toCents(driverDailySupplement) ?? 0,
-				vehicleCount: _count.vehicles,
-			}),
+			}) =>
+				toFcfa(
+					{
+						...category,
+						dailyRateCents: toCents(dailyRate) ?? 0,
+						depositAmountCents: toCents(depositAmount) ?? 0,
+						driverDailySupplementCents: toCents(driverDailySupplement) ?? 0,
+						vehicleCount: _count.vehicles,
+					},
+					"currency",
+					[
+						"dailyRateCents",
+						"depositAmountCents",
+						"driverDailySupplementCents",
+					],
+					fcfaFactor({ currency: category.currency }, rates),
+				),
 		);
 	}
 
 	async create(input: VehicleCategoryCreateInput) {
 		assertAllowed("tariff.write");
 
-		const currency = normalizeCurrency(
-			await this.conversion.reportingCurrency(),
-		);
+		const currency = BUSINESS_CURRENCY;
 		assertWholeAmounts(
 			currency,
 			input.dailyRateCents,
@@ -117,6 +127,21 @@ export class VehicleCategoriesService {
 
 		if (!current) throw this.missing(id);
 
+		const legacy = !isFcfa(current.currency);
+		const amounts = [
+			input.dailyRateCents,
+			input.depositAmountCents,
+			input.driverDailySupplementCents,
+		];
+		if (legacy && amounts.some((value) => value !== undefined)) {
+			if (amounts.some((value) => value === undefined || value === null)) {
+				throw new BadRequestException(
+					`Cette catégorie est en ${current.currency} : saisissez ses trois montants en FCFA pour la passer en francs.`,
+				);
+			}
+		}
+		const toFrancs = legacy && amounts.every((value) => value !== undefined);
+
 		assertWholeAmounts(
 			current.currency,
 			input.dailyRateCents,
@@ -158,6 +183,7 @@ export class VehicleCategoriesService {
 						driverDailySupplement:
 							fromCents(input.driverDailySupplementCents) ?? undefined,
 						mileageIncludedPerDay: input.mileageIncludedPerDay,
+						...(toFrancs ? { currency: BUSINESS_CURRENCY } : {}),
 					},
 					select: { id: true, name: true },
 				});

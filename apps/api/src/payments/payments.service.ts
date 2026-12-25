@@ -16,6 +16,8 @@ import {
 	toCents,
 } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
+import { BUSINESS_CURRENCY } from "../currency/currency.contracts";
+import { fcfaFactor, fcfaRates, toFcfa } from "../currency/fcfa";
 import { InjectDatabase } from "../database/database.constants";
 import { assertNotInvoiced, syncPaidStatus } from "../invoices/ledger";
 import { assertAllowed } from "../permissions/actor";
@@ -67,6 +69,8 @@ export class PaymentsService {
 				amount: true,
 				currency: true,
 				baseAmount: true,
+				baseCurrency: true,
+				fxRate: true,
 				method: true,
 				status: true,
 				reference: true,
@@ -77,19 +81,38 @@ export class PaymentsService {
 			},
 		});
 
-		return rows.map(({ amount, baseAmount, paidAt, createdAt, ...row }) => ({
-			...row,
-			amountCents: toCents(amount),
-			baseAmountCents: toCents(baseAmount),
-			paidAt: paidAt?.toISOString() ?? null,
-			createdAt: createdAt.toISOString(),
-		}));
+		const rates = await fcfaRates(
+			this.db,
+			rows.map((row) => row.currency),
+		);
+
+		return rows.map(
+			({
+				amount,
+				baseAmount,
+				baseCurrency,
+				fxRate,
+				paidAt,
+				createdAt,
+				...row
+			}) =>
+				toFcfa(
+					{
+						...row,
+						amountCents: toCents(amount),
+						baseAmountCents: toCents(baseAmount),
+						paidAt: paidAt?.toISOString() ?? null,
+						createdAt: createdAt.toISOString(),
+					},
+					"currency",
+					["amountCents"],
+					fcfaFactor({ currency: row.currency, fxRate, baseCurrency }, rates),
+				),
+		);
 	}
 
 	async create(input: PaymentCreateInput, recordedById: string) {
-		const currency = normalizeCurrency(
-			input.currency ?? (await this.conversion.reportingCurrency()),
-		);
+		const currency = normalizeCurrency(input.currency ?? BUSINESS_CURRENCY);
 		assertWholeAmounts(currency, input.amountCents);
 		assertReferenced(input.method, input.reference);
 		await requireOwned(this.db, {

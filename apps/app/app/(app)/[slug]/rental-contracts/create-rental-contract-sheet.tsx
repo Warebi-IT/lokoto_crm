@@ -269,7 +269,6 @@ function CreateRentalContractForm() {
 							pickupTime,
 							returnTime,
 							pricePerDayCents: Math.round(price * 100),
-							currency: chosen?.currency,
 							confirmed,
 							pickupPlace,
 							returnPlace,

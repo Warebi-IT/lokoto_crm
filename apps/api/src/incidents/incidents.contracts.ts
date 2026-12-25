@@ -10,7 +10,7 @@ import {
 } from "@crm/db";
 import { z } from "zod";
 import {
-	currencyCode,
+	businessCurrency,
 	optionalAmountCents,
 } from "../currency/currency.contracts";
 
@@ -107,9 +107,9 @@ export const incidentCreateInput = z.object({
 	insuranceStatus: insuranceStatusEnum.optional(),
 	depositOutcome: depositOutcomeEnum.optional(),
 	depositDeductedAmountCents: optionalAmountCents,
-	depositCurrency: currencyCode.nullable().optional(),
+	depositCurrency: businessCurrency.nullable().optional(),
 	estimatedCostCents: optionalAmountCents,
-	currency: currencyCode.nullable().optional(),
+	currency: businessCurrency.nullable().optional(),
 	policeReportReference: z.string().trim().nullable().optional(),
 	notes: z.string().trim().nullable().optional(),
 });
@@ -125,7 +125,7 @@ const incidentUpdateInput = z.object({
 	insuranceStatus: insuranceStatusEnum.optional(),
 	depositOutcome: depositOutcomeEnum.optional(),
 	depositDeductedAmountCents: optionalAmountCents,
-	depositCurrency: currencyCode.nullable().optional(),
+	depositCurrency: businessCurrency.nullable().optional(),
 	estimatedCostCents: optionalAmountCents,
 	actualCostCents: optionalAmountCents,
 	policeReportReference: z.string().trim().nullable().optional(),
@@ -153,7 +153,7 @@ export const damageAnnotationUpdateArgs = z.object({
 export const incidentDocumentMetaInput = z.object({
 	type: incidentDocumentTypeEnum,
 	amountCents: optionalAmountCents,
-	currency: currencyCode.nullable().optional(),
+	currency: businessCurrency.nullable().optional(),
 	insuranceReimbursedAmountCents: optionalAmountCents,
 });
 

@@ -11,7 +11,7 @@ import {
 	CardTitle,
 } from "@crm/ui/components/card";
 import { CardTableEmpty } from "@crm/ui/components/card-table";
-import { Field, FieldDescription, FieldLabel } from "@crm/ui/components/field";
+import { Field, FieldLabel } from "@crm/ui/components/field";
 import { Input } from "@crm/ui/components/input";
 import {
 	Select,
@@ -66,7 +66,6 @@ export function CurrencySettings() {
 	const trpc = useTRPC();
 	const cache = useCrmCache();
 
-	const baseId = useId();
 	const rateCurrencyId = useId();
 	const rateValueId = useId();
 
@@ -76,16 +75,6 @@ export function CurrencySettings() {
 	const settings = useQuery(trpc.currency.settings.queryOptions());
 
 	const invalidate = () => cache.currency();
-
-	const setBase = useMutation(
-		trpc.currency.setReportingCurrency.mutationOptions({
-			onSuccess: async (next) => {
-				await invalidate();
-				toast.success(t.settings.reportedIn(next.reportingCurrency));
-			},
-			onError: (error) => toast.error(error.message),
-		}),
-	);
 
 	const setRate = useMutation(
 		trpc.currency.setManualRate.mutationOptions({
@@ -132,7 +121,6 @@ export function CurrencySettings() {
 
 	const busy =
 		!canManage ||
-		setBase.isPending ||
 		setRate.isPending ||
 		removeRate.isPending ||
 		refresh.isPending;
@@ -148,32 +136,10 @@ export function CurrencySettings() {
 				</CardHeader>
 
 				<CardContent>
-					<Field>
-						<FieldLabel htmlFor={baseId}>
-							{t.settings.exprimerLesTotauxEn}
-						</FieldLabel>
-						<Select
-							value={reportingCurrency}
-							disabled={busy}
-							onValueChange={(currency) => setBase.mutate({ currency })}
-						>
-							<SelectTrigger id={baseId} className="w-full max-w-sm">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{CURRENCIES.map((entry) => (
-									<SelectItem key={entry.code} value={entry.code}>
-										{entry.code} · {entry.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-						<FieldDescription>
-							{canManage
-								? t.settings.changerDeDeviseReconvertitTousLes
-								: t.settings.seulUnGerantPeutModifierLa}
-						</FieldDescription>
-					</Field>
+					<p className="font-medium">{t.settings.francCfaSeulement}</p>
+					<p className="text-muted-foreground text-sm">
+						{t.settings.anciennesDonneesConverties}
+					</p>
 				</CardContent>
 			</Card>
 

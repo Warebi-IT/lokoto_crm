@@ -1,6 +1,6 @@
 import { PaymentMethod, PaymentStatus, PaymentType } from "@crm/db";
 import { z } from "zod";
-import { amountCents, currencyCode } from "../currency/currency.contracts";
+import { amountCents, businessCurrency } from "../currency/currency.contracts";
 
 const typeEnum = z.enum(
 	Object.values(PaymentType) as [PaymentType, ...PaymentType[]],
@@ -24,7 +24,7 @@ export const paymentCreateInput = z.object({
 		.min(1, "A payment belongs to a rental contract."),
 	type: typeEnum,
 	amountCents,
-	currency: currencyCode.optional(),
+	currency: businessCurrency.optional(),
 	method: methodEnum,
 	status: statusEnum.optional(),
 	reference: z.string().trim().nullable().optional(),

@@ -31,6 +31,8 @@ import {
 	toCents,
 } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
+import { BUSINESS_CURRENCY } from "../currency/currency.contracts";
+import { centsInFcfa, fcfaFactor, fcfaRates, toFcfa } from "../currency/fcfa";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
 import { allowed, assertAllowed } from "../permissions/actor";
@@ -139,6 +141,11 @@ export class VehiclesService {
 			rows.map((row) => row.id),
 		);
 
+		const listRates = await fcfaRates(
+			this.db,
+			rows.flatMap((row) => [row.currency, row.category?.currency]),
+		);
+
 		return {
 			rows: rows.map(
 				({
@@ -150,11 +157,20 @@ export class VehiclesService {
 					...row
 				}) => {
 					const price = effectiveRate({ ...row, dailyRate, category });
+					const shown = toFcfa(
+						{
+							currency: price.currency,
+							dailyRateCents: toCents(price.dailyRate),
+						},
+						"currency",
+						["dailyRateCents"],
+						fcfaFactor({ currency: price.currency }, listRates),
+					);
 
 					return {
 						...row,
-						currency: price.currency,
-						dailyRateCents: toCents(price.dailyRate),
+						currency: shown.currency,
+						dailyRateCents: shown.dailyRateCents,
 						rateInherited: price.rateInherited,
 						categoryName: category?.name ?? null,
 						baseAmountCents: toCents(baseAmount),
@@ -287,8 +303,19 @@ export class VehiclesService {
 			...rest
 		} = vehicle;
 		const price = effectiveRate(vehicle);
+		const rates = await fcfaRates(this.db, [
+			vehicle.currency,
+			price.currency,
+			financing?.currency,
+		]);
+		const ownFactor = fcfaFactor({ currency: vehicle.currency }, rates);
+		const effectiveFactor = fcfaFactor({ currency: price.currency }, rates);
+		const financingFactor = fcfaFactor(
+			{ currency: financing?.currency },
+			rates,
+		);
 
-		return {
+		const output = {
 			...rest,
 			fields: await this.fields.valuesFor("VEHICLE", id),
 			dailyRateCents: toCents(dailyRate),
@@ -326,6 +353,25 @@ export class VehiclesService {
 						termMonths: financing.termMonths,
 						startDate: financing.startDate.toISOString(),
 					}
+				: null,
+		};
+		const own = toFcfa(output, "currency", ["dailyRateCents"], ownFactor);
+		const effective = toFcfa(
+			own,
+			"effectiveCurrency",
+			["effectiveDailyRateCents"],
+			effectiveFactor,
+		);
+
+		return {
+			...effective,
+			financing: effective.financing
+				? toFcfa(
+						effective.financing,
+						"currency",
+						["principalAmountCents", "monthlyPaymentCents"],
+						financingFactor,
+					)
 				: null,
 		};
 	}
@@ -384,17 +430,34 @@ export class VehiclesService {
 			},
 		});
 
+		const availabilityRates = await fcfaRates(
+			this.db,
+			rows.flatMap((row) => [row.currency, row.category?.currency]),
+		);
+
 		return {
 			startDate: startDate.toISOString(),
 			endDate: endDate.toISOString(),
 			rows: rows.map(({ category, dailyRate, ...vehicle }) => {
 				const price = effectiveRate({ ...vehicle, dailyRate, category });
+				const shown = toFcfa(
+					{
+						currency: price.currency,
+						dailyRateCents: toCents(price.dailyRate),
+					},
+					"currency",
+					["dailyRateCents"],
+					fcfaFactor({ currency: price.currency }, availabilityRates),
+				);
 
 				return {
 					...vehicle,
-					currency: price.currency,
-					dailyRateCents: toCents(price.dailyRate),
-					depositAmountCents: toCents(category?.depositAmount ?? null),
+					currency: shown.currency,
+					dailyRateCents: shown.dailyRateCents,
+					depositAmountCents: centsInFcfa(
+						toCents(category?.depositAmount ?? null),
+						fcfaFactor({ currency: category?.currency }, availabilityRates),
+					),
 					mileageIncludedPerDay: category?.mileageIncludedPerDay ?? null,
 				};
 			}),
@@ -460,9 +523,7 @@ export class VehiclesService {
 	async create(input: VehicleCreateInput) {
 		assertAllowed("vehicle.write");
 
-		const currency = normalizeCurrency(
-			input.currency ?? (await this.conversion.reportingCurrency()),
-		);
+		const currency = normalizeCurrency(input.currency ?? BUSINESS_CURRENCY);
 		assertWholeAmounts(currency, input.dailyRateCents);
 		const fx = await this.conversion.convertFields(
 			decimalFromCents(input.dailyRateCents),
@@ -592,8 +653,8 @@ export class VehiclesService {
 		if (input.dailyRateCents !== undefined) {
 			data.dailyRate = fromCents(input.dailyRateCents);
 		}
-		if (input.currency !== undefined) {
-			data.currency = normalizeCurrency(input.currency);
+		if (input.currency !== undefined || input.dailyRateCents !== undefined) {
+			data.currency = BUSINESS_CURRENCY;
 		}
 
 		if (input.dailyRateCents !== undefined || input.currency !== undefined) {
@@ -611,8 +672,8 @@ export class VehiclesService {
 					? decimalFromCents(input.dailyRateCents)
 					: current.dailyRate;
 			const currency =
-				input.currency !== undefined
-					? normalizeCurrency(input.currency)
+				input.currency !== undefined || input.dailyRateCents !== undefined
+					? BUSINESS_CURRENCY
 					: normalizeCurrency(current.currency);
 
 			assertWholeAmounts(currency, input.dailyRateCents);
@@ -764,9 +825,7 @@ export class VehiclesService {
 	async setFinancing(input: VehicleSetFinancingInput) {
 		assertAllowed("vehicle.write");
 
-		const currency = normalizeCurrency(
-			input.currency ?? (await this.conversion.reportingCurrency()),
-		);
+		const currency = normalizeCurrency(input.currency ?? BUSINESS_CURRENCY);
 		assertWholeAmounts(
 			currency,
 			input.principalAmountCents,

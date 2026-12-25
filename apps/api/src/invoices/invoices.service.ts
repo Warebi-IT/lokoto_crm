@@ -16,6 +16,14 @@ import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { recordAudit } from "../audit/audit-log";
 import { BusinessRuleError } from "../crm/business-rule";
 import { toCents } from "../crm/values";
+import {
+	centsInFcfa,
+	type FcfaRates,
+	fcfaFactor,
+	fcfaRates,
+	isFcfa,
+	toFcfa,
+} from "../currency/fcfa";
 import { InjectDatabase } from "../database/database.constants";
 import {
 	type AgencyParty,
@@ -222,8 +230,10 @@ export class InvoicesService {
 			}),
 		]);
 
+		const rates = await this.ratesFor(rows);
+
 		return {
-			rows: rows.map((row) => this.present(row, vatRate)),
+			rows: rows.map((row) => this.present(row, vatRate, rates)),
 			total,
 			facetCounts: { status: countsByKey(statuses, "status") },
 			contacts: contacts.map((contact) => ({
@@ -236,7 +246,7 @@ export class InvoicesService {
 	async byId(id: string) {
 		const row = await this.find(id);
 
-		return this.present(row, await this.vatRate());
+		return this.present(row, await this.vatRate(), await this.ratesFor([row]));
 	}
 
 	async forContract(rentalContractId: string) {
@@ -267,13 +277,26 @@ export class InvoicesService {
 		const due = issued?.total ?? linesTotal(contractLines(contract));
 		const paid = paidAmount(contract);
 
+		const rates = await fcfaRates(this.db, [
+			contract.currency,
+			...rows.map((row) => row.currency),
+		]);
+		const money = toFcfa(
+			{
+				currency: contract.currency,
+				dueCents: toCents(due) ?? 0,
+				paidCents: toCents(paid) ?? 0,
+				balanceCents:
+					toCents(PrismaNamespace.Decimal.max(0, due.minus(paid))) ?? 0,
+			},
+			"currency",
+			["dueCents", "paidCents", "balanceCents"],
+			fcfaFactor(contract, rates),
+		);
+
 		return {
-			invoices: rows.map((row) => this.present(row, vatRate)),
-			currency: contract.currency,
-			dueCents: toCents(due) ?? 0,
-			paidCents: toCents(paid) ?? 0,
-			balanceCents:
-				toCents(PrismaNamespace.Decimal.max(0, due.minus(paid))) ?? 0,
+			invoices: rows.map((row) => this.present(row, vatRate, rates)),
+			...money,
 			canPrepare:
 				contract.status === RentalContractStatus.COMPLETED &&
 				!rows.some(
@@ -310,6 +333,11 @@ export class InvoicesService {
 			}
 		}
 
+		const rates = await fcfaRates(
+			this.db,
+			contracts.map((contract) => contract.currency),
+		);
+
 		return Object.fromEntries(
 			contracts.map((contract) => {
 				const due =
@@ -317,13 +345,18 @@ export class InvoicesService {
 				const paid = paidAmount(contract);
 				return [
 					contract.id,
-					{
-						currency: contract.currency,
-						dueCents: toCents(due) ?? 0,
-						paidCents: toCents(paid) ?? 0,
-						balanceCents:
-							toCents(PrismaNamespace.Decimal.max(0, due.minus(paid))) ?? 0,
-					},
+					toFcfa(
+						{
+							currency: contract.currency,
+							dueCents: toCents(due) ?? 0,
+							paidCents: toCents(paid) ?? 0,
+							balanceCents:
+								toCents(PrismaNamespace.Decimal.max(0, due.minus(paid))) ?? 0,
+						},
+						"currency",
+						["dueCents", "paidCents", "balanceCents"],
+						fcfaFactor(contract, rates),
+					),
 				];
 			}),
 		);
@@ -696,7 +729,18 @@ export class InvoicesService {
 		}
 	}
 
-	private present(row: InvoiceRow, vatRate: PrismaNamespace.Decimal) {
+	private async ratesFor(rows: InvoiceRow[]): Promise<FcfaRates> {
+		return fcfaRates(
+			this.db,
+			rows.flatMap((row) => [row.currency, row.rentalContract.currency]),
+		);
+	}
+
+	private present(
+		row: InvoiceRow,
+		vatRate: PrismaNamespace.Decimal,
+		rates: FcfaRates,
+	) {
 		const draft = row.status === InvoiceStatus.DRAFT;
 		const lines = draft ? contractLines(row.rentalContract) : row.lines;
 		const total = draft
@@ -707,6 +751,15 @@ export class InvoicesService {
 		const amounts = draft
 			? split(total, rate, currency)
 			: { subtotal: row.subtotal, vatAmount: row.vatAmount };
+		const factor = fcfaFactor(
+			currency === row.rentalContract.currency
+				? { ...row.rentalContract, currency }
+				: { currency },
+			rates,
+		);
+		const inFcfa = (cents: number) =>
+			isFcfa(currency) ? cents : centsInFcfa(cents, factor);
+		const shownCurrency = factor === null ? currency : "XOF";
 
 		return {
 			id: row.id,
@@ -715,11 +768,11 @@ export class InvoicesService {
 			number: row.number,
 			issuedAt: row.issuedAt?.toISOString() ?? null,
 			createdAt: row.createdAt.toISOString(),
-			currency,
+			currency: shownCurrency,
 			vatRate: rate.toNumber(),
-			subtotalCents: toCents(amounts.subtotal) ?? 0,
-			vatCents: toCents(amounts.vatAmount) ?? 0,
-			totalCents: toCents(total) ?? 0,
+			subtotalCents: inFcfa(toCents(amounts.subtotal) ?? 0),
+			vatCents: inFcfa(toCents(amounts.vatAmount) ?? 0),
+			totalCents: inFcfa(toCents(total) ?? 0),
 			cancelledReason: row.cancelledReason,
 			rentalContractId: row.rentalContractId,
 			customerName: fullName(row.rentalContract.contact),
@@ -729,8 +782,8 @@ export class InvoicesService {
 				kind: line.kind,
 				label: line.label,
 				quantity: line.quantity,
-				unitPriceCents: toCents(line.unitPrice) ?? 0,
-				totalCents: toCents(line.total) ?? 0,
+				unitPriceCents: inFcfa(toCents(line.unitPrice) ?? 0),
+				totalCents: inFcfa(toCents(line.total) ?? 0),
 			})),
 		};
 	}

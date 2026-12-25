@@ -32,6 +32,8 @@ export const CHARGE_SELECT = {
 	status: true,
 	contactId: true,
 	currency: true,
+	fxRate: true,
+	baseCurrency: true,
 	startDate: true,
 	endDate: true,
 	pricePerDay: true,
@@ -161,15 +163,27 @@ export function linesTotal(lines: Line[]): Decimal {
 export function paidAmount(contract: ChargeRow): Decimal {
 	const payments = sum(
 		contract.payments
-			.filter(
-				(payment) =>
-					SETTLING_TYPES.some((type) => type === payment.type) &&
-					payment.currency === contract.currency,
-			)
-			.map((payment) => payment.amount),
+			.filter((payment) => SETTLING_TYPES.some((type) => type === payment.type))
+			.map((payment) => inContractCurrency(contract, payment))
+			.filter((amount): amount is Decimal => amount !== null),
 	);
 
 	return payments.plus(depositApplied(contract));
+}
+
+function inContractCurrency(
+	contract: ChargeRow,
+	payment: { amount: Decimal; currency: string },
+): Decimal | null {
+	if (payment.currency === contract.currency) return payment.amount;
+	if (
+		payment.currency === contract.baseCurrency &&
+		contract.fxRate !== null &&
+		!contract.fxRate.isZero()
+	) {
+		return payment.amount.dividedBy(contract.fxRate).toDecimalPlaces(2);
+	}
+	return null;
 }
 
 export async function depositHeld(

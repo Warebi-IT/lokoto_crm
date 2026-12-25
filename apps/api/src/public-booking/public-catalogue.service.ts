@@ -27,6 +27,8 @@ import { licenseCovers } from "../contacts/eligibility";
 import { BusinessRuleError } from "../crm/business-rule";
 import { toCents } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
+import { BUSINESS_CURRENCY } from "../currency/currency.contracts";
+import { type FcfaRates, fcfaRates, isFcfa } from "../currency/fcfa";
 import { InjectDatabase } from "../database/database.constants";
 import { daysBetween } from "../invoices/ledger";
 import { NotificationService } from "../notifications/notification.service";
@@ -136,13 +138,68 @@ export function resolveStay(from?: string, to?: string): Stay | null {
 	return { start, end, days };
 }
 
-function publicVehicle(row: PublicVehicleRow, stay: Stay | null) {
+function decimalInFcfa(
+	amount: PrismaNamespace.Decimal | null,
+	currency: string | null | undefined,
+	rates: FcfaRates,
+): PrismaNamespace.Decimal | null {
+	if (amount === null || isFcfa(currency)) return amount;
+	const factor = rates.get(normalizeCurrency(currency));
+	return factor ? amount.times(factor).toDecimalPlaces(0) : null;
+}
+
+function rowRates(db: Db, rows: PublicVehicleRow[]): Promise<FcfaRates> {
+	return fcfaRates(
+		db,
+		rows.flatMap((row) => [row.currency, row.category?.currency]),
+	);
+}
+
+function pricesInFcfa(row: PublicVehicleRow, rates: FcfaRates) {
 	const price = effectiveRate(row);
-	const currency = normalizeCurrency(price.currency);
-	const driver =
-		row.category && normalizeCurrency(row.category.currency) === currency
-			? row.category.driverDailySupplement
-			: new PrismaNamespace.Decimal(0);
+	const daily = decimalInFcfa(price.dailyRate, price.currency, rates);
+	const convertible = daily !== null || price.dailyRate === null;
+	if (!convertible) {
+		const currency = normalizeCurrency(price.currency);
+		return {
+			currency,
+			dailyRate: price.dailyRate,
+			driver:
+				row.category && normalizeCurrency(row.category.currency) === currency
+					? row.category.driverDailySupplement
+					: new PrismaNamespace.Decimal(0),
+			deposit: row.category?.depositAmount ?? null,
+			depositCurrency: normalizeCurrency(row.category?.currency ?? currency),
+			convertible,
+		};
+	}
+	return {
+		currency: BUSINESS_CURRENCY,
+		dailyRate: daily,
+		driver:
+			decimalInFcfa(
+				row.category?.driverDailySupplement ?? null,
+				row.category?.currency,
+				rates,
+			) ?? new PrismaNamespace.Decimal(0),
+		deposit: decimalInFcfa(
+			row.category?.depositAmount ?? null,
+			row.category?.currency,
+			rates,
+		),
+		depositCurrency: BUSINESS_CURRENCY,
+		convertible,
+	};
+}
+
+function publicVehicle(
+	row: PublicVehicleRow,
+	stay: Stay | null,
+	rates: FcfaRates,
+) {
+	const price = pricesInFcfa(row, rates);
+	const currency = price.currency;
+	const driver = price.driver;
 
 	return {
 		id: row.id,
@@ -158,8 +215,8 @@ function publicVehicle(row: PublicVehicleRow, stay: Stay | null) {
 		color: row.color,
 		currency,
 		dailyRateCents: toCents(price.dailyRate) ?? 0,
-		depositCents: toCents(row.category?.depositAmount ?? null),
-		depositCurrency: normalizeCurrency(row.category?.currency ?? currency),
+		depositCents: toCents(price.deposit),
+		depositCurrency: price.depositCurrency,
 		driverDailyCents: toCents(driver) ?? 0,
 		estimateCents:
 			stay && price.dailyRate
@@ -221,7 +278,8 @@ export class PublicCatalogueService {
 				}),
 		);
 
-		return rows.map((row) => publicVehicle(row, stay));
+		const rates = await rowRates(this.db, rows);
+		return rows.map((row) => publicVehicle(row, stay, rates));
 	}
 
 	async vehicle(scope: CatalogueScope, vehicleId: string, stay: Stay | null) {
@@ -260,7 +318,7 @@ export class PublicCatalogueService {
 			]);
 
 			return {
-				vehicle: publicVehicle(row, stay),
+				vehicle: publicVehicle(row, stay, await rowRates(this.db, [row])),
 				available: free === null ? null : free > 0,
 				busy: busy.map((period) => {
 					const from = period.startDate > today ? period.startDate : today;
@@ -329,15 +387,17 @@ export class PublicCatalogueService {
 				throw new NotFoundException("Ce véhicule n’est pas proposé.");
 			}
 
-			const price = effectiveRate(row);
+			const price = pricesInFcfa(row, await rowRates(this.db, [row]));
+			if (!price.convertible) {
+				throw new BadRequestException(
+					"Ce véhicule n’est pas réservable en ligne pour l’instant. Contactez l’agence.",
+				);
+			}
 			const pricePerDay = price.dailyRate ?? new PrismaNamespace.Decimal(0);
-			const currency = normalizeCurrency(price.currency);
-			const driver =
-				input.withDriver &&
-				row.category &&
-				normalizeCurrency(row.category.currency) === currency
-					? row.category.driverDailySupplement
-					: new PrismaNamespace.Decimal(0);
+			const currency = price.currency;
+			const driver = input.withDriver
+				? price.driver
+				: new PrismaNamespace.Decimal(0);
 			const agency = await this.db.organization.findUniqueOrThrow({
 				where: { id: agencyId },
 				select: { airportDeliveryFee: true },
@@ -401,10 +461,8 @@ export class PublicCatalogueService {
 						totalAmount,
 						...fx,
 						mileageIncludedPerDay: row.category?.mileageIncludedPerDay ?? null,
-						depositAmount: row.category?.depositAmount ?? 0,
-						depositCurrency: normalizeCurrency(
-							row.category?.currency ?? currency,
-						),
+						depositAmount: price.deposit ?? 0,
+						depositCurrency: price.depositCurrency,
 						notes: input.note || null,
 						drivers: {
 							create: { contactId, role: DriverRole.PRIMARY },

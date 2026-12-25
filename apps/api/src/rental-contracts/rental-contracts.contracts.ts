@@ -12,7 +12,7 @@ import { z } from "zod";
 import { bulkIdsInput } from "../crm/bulk";
 import {
 	amountCents,
-	currencyCode,
+	businessCurrency,
 	optionalAmountCents,
 } from "../currency/currency.contracts";
 import { recordFieldValues } from "../fields/fields.contracts";
@@ -129,12 +129,12 @@ export const rentalContractCreateInput = z.object({
 	pickupTime: timeValue.optional(),
 	returnTime: timeValue.optional(),
 	pricePerDayCents: amountCents,
-	currency: currencyCode.optional(),
+	currency: businessCurrency.optional(),
 	mileageIncludedPerDay: z.number().int().min(0).nullable().optional(),
 	extraMileageFeePerKmCents: optionalAmountCents,
 	mileagePricingRules: mileagePricingRules.optional(),
 	depositAmountCents: amountCents,
-	depositCurrency: currencyCode.optional(),
+	depositCurrency: businessCurrency.optional(),
 	depositMethod: depositMethodEnum.optional(),
 	notes: z.string().trim().nullable().optional(),
 	confirmed: z.boolean().optional(),
@@ -155,7 +155,7 @@ const rentalContractUpdateInput = z.object({
 	pickupTime: timeValue.nullable().optional(),
 	returnTime: timeValue.nullable().optional(),
 	pricePerDayCents: amountCents.optional(),
-	currency: currencyCode.optional(),
+	currency: businessCurrency.optional(),
 	mileageIncludedPerDay: z.number().int().min(0).nullable().optional(),
 	extraMileageFeePerKmCents: optionalAmountCents,
 	mileagePricingRules: mileagePricingRules.optional(),

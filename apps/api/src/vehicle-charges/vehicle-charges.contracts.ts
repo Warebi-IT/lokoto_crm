@@ -1,6 +1,6 @@
 import { ChargeCategory, ChargeFrequency } from "@crm/db";
 import { z } from "zod";
-import { amountCents, currencyCode } from "../currency/currency.contracts";
+import { amountCents, businessCurrency } from "../currency/currency.contracts";
 
 const frequencyEnum = z.enum(
 	Object.values(ChargeFrequency) as [ChargeFrequency, ...ChargeFrequency[]],
@@ -18,7 +18,7 @@ export const vehicleChargeCreateInput = z.object({
 	vehicleId: z.string().min(1, "A charge belongs to a vehicle."),
 	label: z.string().trim().min(1, "A charge needs a label."),
 	amountCents,
-	currency: currencyCode.optional(),
+	currency: businessCurrency.optional(),
 	frequency: frequencyEnum,
 	category: categoryEnum.optional(),
 	startDate: z.string().min(1, "A charge needs a start date."),

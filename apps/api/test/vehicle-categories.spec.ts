@@ -28,7 +28,7 @@ const agent = {} as AgentTriggerService;
 const stamp = new ActivityStampService(db);
 const conversion = new ConversionService(db);
 const fields = new FieldsService(db, agent);
-const categories = new VehicleCategoriesService(db, conversion);
+const categories = new VehicleCategoriesService(db);
 const vehicles = new VehiclesService(
 	db,
 	stamp,

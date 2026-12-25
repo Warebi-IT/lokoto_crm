@@ -55,6 +55,14 @@ import {
 	ConversionService,
 	type Unconverted,
 } from "../currency/conversion.service";
+import { BUSINESS_CURRENCY } from "../currency/currency.contracts";
+import {
+	centsInFcfa,
+	fcfaFactor,
+	fcfaRates,
+	isFcfa,
+	toFcfa,
+} from "../currency/fcfa";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
 import {
@@ -231,6 +239,31 @@ function requireDate(value: string): Date {
 	return parsed;
 }
 
+function shownInFcfa(
+	row: { currency: string; totalAmountCents: number | null },
+	factor: ReturnType<typeof fcfaFactor>,
+) {
+	return toFcfa(row, "currency", ["totalAmountCents"], factor);
+}
+
+const CONTRACT_PRICE_KEYS = [
+	"pricePerDayCents",
+	"totalAmountCents",
+	"deliveryFeeCents",
+	"driverDailySupplementCents",
+	"lateFeeCents",
+	"damageAmountCents",
+	"extraMileageFeePerKmCents",
+	"extraMileageAmountCents",
+] as const;
+
+const CONTRACT_DEPOSIT_KEYS = [
+	"depositAmountCents",
+	"depositReturnedAmountCents",
+	"depositHeldCents",
+	"depositRetainedAmountCents",
+] as const;
+
 @Injectable()
 export class RentalContractsService {
 	private readonly logger = new Logger(RentalContractsService.name);
@@ -266,6 +299,7 @@ export class RentalContractsService {
 					currency: true,
 					baseAmount: true,
 					baseCurrency: true,
+					fxRate: true,
 					depositStatus: true,
 					pickupPlace: true,
 					returnPlace: true,
@@ -285,12 +319,17 @@ export class RentalContractsService {
 			"RENTAL_CONTRACT",
 			rows.map((row) => row.id),
 		);
+		const rates = await fcfaRates(
+			this.db,
+			rows.map((row) => row.currency),
+		);
 
 		return {
 			rows: rows.map(
 				({
 					totalAmount,
 					baseAmount,
+					fxRate,
 					startDate,
 					endDate,
 					pickupTime,
@@ -310,7 +349,10 @@ export class RentalContractsService {
 					awaitingTooLong:
 						status === RentalContractStatus.DRAFT &&
 						now.getTime() - createdAt.getTime() > PENDING_ALERT_MS,
-					totalAmountCents: toCents(totalAmount),
+					...shownInFcfa(
+						{ currency: row.currency, totalAmountCents: toCents(totalAmount) },
+						fcfaFactor({ ...row, fxRate }, rates),
+					),
 					baseAmountCents: toCents(baseAmount),
 					lastActivityAt: lastActivityAt?.toISOString() ?? null,
 					createdAt: createdAt.toISOString(),
@@ -476,8 +518,17 @@ export class RentalContractsService {
 			(signedTerms as { signerName?: string } | null)?.signerName ?? null;
 
 		const held = await depositHeld(this.db, id, contract.depositCurrency);
+		const rates = await fcfaRates(this.db, [
+			contract.currency,
+			contract.depositCurrency,
+		]);
+		const priceFactor = fcfaFactor(contract, rates);
+		const depositFactor = fcfaFactor(
+			{ currency: contract.depositCurrency },
+			rates,
+		);
 
-		return {
+		const output = {
 			...rest,
 			depositHeldCents: toCents(held) ?? 0,
 			signerName,
@@ -494,7 +545,9 @@ export class RentalContractsService {
 			extraMileageAmountCents: toCents(extraMileageAmount),
 			mileagePricingRules: mileageRules.map((rule) => ({
 				kilometers: rule.kilometers,
-				pricePerKmCents: toCents(rule.pricePerKm) ?? 0,
+				pricePerKmCents: isFcfa(contract.currency)
+					? (toCents(rule.pricePerKm) ?? 0)
+					: centsInFcfa(toCents(rule.pricePerKm) ?? 0, priceFactor),
 			})),
 			depositAmountCents: toCents(depositAmount),
 			depositReturnedAmountCents: toCents(depositReturnedAmount),
@@ -514,6 +567,13 @@ export class RentalContractsService {
 			isLate: this.isLate(contract.status, endDate, returnTime, new Date()),
 			drivers: drivers.map(({ role, contact }) => ({ ...contact, role })),
 		};
+
+		return toFcfa(
+			toFcfa(output, "currency", CONTRACT_PRICE_KEYS, priceFactor),
+			"depositCurrency",
+			CONTRACT_DEPOSIT_KEYS,
+			depositFactor,
+		);
 	}
 
 	async pending() {
@@ -544,11 +604,7 @@ export class RentalContractsService {
 		const imposed = allowed("tariff.write")
 			? null
 			: await this.imposedTariff(input, terms);
-		const currency = normalizeCurrency(
-			imposed?.currency ??
-				input.currency ??
-				(await this.conversion.reportingCurrency()),
-		);
+		const currency = BUSINESS_CURRENCY;
 		const pricePerDay =
 			imposed?.pricePerDay ??
 			decimalFromCents(input.pricePerDayCents) ??
@@ -722,6 +778,17 @@ export class RentalContractsService {
 		let deliveryFee = current.deliveryFee;
 		let currency = normalizeCurrency(current.currency);
 		let recompute = false;
+
+		if (
+			!isFcfa(currency) &&
+			(input.pricePerDayCents !== undefined ||
+				input.extraMileageFeePerKmCents !== undefined ||
+				input.mileagePricingRules !== undefined)
+		) {
+			throw new BadRequestException(
+				`Ce contrat est en ${currency} : ses tarifs ne se modifient plus. Créez un nouveau contrat en FCFA.`,
+			);
+		}
 
 		if (input.startDate !== undefined) {
 			startDate = requireDate(input.startDate);
@@ -1715,6 +1782,22 @@ export class RentalContractsService {
 		return runBulk(ids, (id) => this.delete(id));
 	}
 
+	private async inBusinessCurrency(
+		amount: PrismaNamespace.Decimal,
+		currency: string,
+	): Promise<PrismaNamespace.Decimal> {
+		if (isFcfa(currency)) return amount;
+		const factor = (await fcfaRates(this.db, [currency])).get(
+			normalizeCurrency(currency),
+		);
+		if (!factor) {
+			throw new BadRequestException(
+				"Le tarif de ce véhicule est dans une autre devise et aucun taux vers le franc CFA n’est connu. Mettez le tarif en FCFA.",
+			);
+		}
+		return amount.times(factor).toDecimalPlaces(0);
+	}
+
 	private isLate(
 		status: RentalContractStatus,
 		endDate: Date,
@@ -2170,19 +2253,20 @@ export class RentalContractsService {
 			);
 		}
 
+		const pricePerDay = await this.inBusinessCurrency(
+			price.dailyRate,
+			price.currency,
+		);
 		const asked = decimalFromCents(input.pricePerDayCents);
 		const overridden =
-			(asked !== null && !asked.equals(price.dailyRate)) ||
-			(input.currency !== undefined &&
-				normalizeCurrency(input.currency) !==
-					normalizeCurrency(price.currency)) ||
+			(asked !== null && !asked.equals(pricePerDay)) ||
 			(input.mileageIncludedPerDay ?? null) !== null ||
 			(input.extraMileageFeePerKmCents ?? null) !== null ||
 			(input.mileagePricingRules?.length ?? 0) > 0;
 
 		if (overridden) assertAllowed("tariff.write");
 
-		return { pricePerDay: price.dailyRate, currency: price.currency };
+		return { pricePerDay, currency: BUSINESS_CURRENCY };
 	}
 
 	private async refreshVehicleStatus(

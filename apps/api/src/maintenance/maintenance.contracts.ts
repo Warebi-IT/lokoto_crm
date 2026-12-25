@@ -1,6 +1,9 @@
 import { MaintenanceType } from "@crm/db";
 import { z } from "zod";
-import { optionalAmountCents } from "../currency/currency.contracts";
+import {
+	businessCurrency,
+	optionalAmountCents,
+} from "../currency/currency.contracts";
 
 const typeEnum = z.enum(
 	Object.values(MaintenanceType) as [MaintenanceType, ...MaintenanceType[]],
@@ -17,7 +20,7 @@ export const maintenanceCreateInput = z.object({
 	odometerAtService: z.number().int().min(0).nullable().optional(),
 	mechanic: z.string().trim().nullable().optional(),
 	costCents: optionalAmountCents,
-	currency: z.string().trim().length(3).nullable().optional(),
+	currency: businessCurrency.nullable().optional(),
 	invoiceReference: z.string().trim().nullable().optional(),
 	blocksAvailability: z.boolean().optional(),
 });
