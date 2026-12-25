@@ -810,7 +810,8 @@ function ReturnDialog({
 		{
 			key: "damage",
 			label: t.handover.etapes.degats,
-			state: damageValid ? (damaged ? "done" : "todo") : "todo",
+			state: damageValid ? (damaged ? "done" : "todo") : "blocked",
+			note: damageValid ? undefined : t.handover.dommageIncomplet,
 		},
 		{
 			key: "compare",

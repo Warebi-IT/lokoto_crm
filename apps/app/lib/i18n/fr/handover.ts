@@ -70,6 +70,7 @@ export const handover = {
 	degats: "Dégâts",
 	aucunDegat: "Aucun",
 	dommageConstate: "Dommage constaté au retour",
+	dommageIncomplet: "Décrivez le dommage et indiquez son montant estimé.",
 	nonRenseigne: "Non renseigné",
 	kmParcourus: (km: string) => `${km} km parcourus`,
 	kmInferieur: "Inférieur au départ",
@@ -79,7 +80,7 @@ export const handover = {
 		quarters === 1 ? "1 quart en moins" : `${quarters} quarts en moins`,
 	carburantIdentique: "Identique",
 	carburantPlus: "Plus qu’au départ",
-	nouveauDommage: "Nouveau dommage",
+	nouveauDommage: "Nouveau",
 	quitterTitre: "Quitter sans enregistrer ?",
 	quitterDescription:
 		"Ce que vous avez saisi sera perdu. Le contrat ne change pas.",

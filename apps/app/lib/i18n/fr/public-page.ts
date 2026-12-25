@@ -46,7 +46,7 @@ export const publicPage = {
 	choisirDates:
 		"Choisissez vos dates pour voir les véhicules libres et le montant estimé.",
 	catalogue: "Nos véhicules",
-	aucunVehicule: "Aucun véhicule n’est disponible pour ces critères.",
+	aucunVehicule: "Aucun véhicule n’est proposé en ligne pour l’instant.",
 	sansCategorie: "Autres véhicules",
 	places: (n: number) => `${n} places`,
 	parJour: (montant: string) => `${montant} par jour`,

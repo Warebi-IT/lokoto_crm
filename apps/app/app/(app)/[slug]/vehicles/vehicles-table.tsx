@@ -295,6 +295,7 @@ export function FleetSummary() {
 	const presence = useQuery(trpc.vehicles.presence.queryOptions());
 	if (!presence.data) return null;
 	const { counts } = presence.data;
+	if (counts.total === 0) return <>{t.vehiclePage.flotteVide}</>;
 	return <>{t.vehiclePage.resume(counts.total, presenceSummary(counts))}</>;
 }
 
