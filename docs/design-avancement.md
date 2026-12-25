@@ -15,7 +15,7 @@ utiliser le `.env` du dépôt principal (Neon distant).
 - [x] 3 Marque, navigation, connexion
 - [x] 4 Accueil, contrats, départ, retour
 - [~] 5 Autres écrans (partiel)
-- [ ] 6 Page publique
+- [x] 6 Page publique
 - [ ] 7 Contrôle qualité
 - [ ] 8 Rapport
 
@@ -75,3 +75,15 @@ utiliser le `.env` du dépôt principal (Neon distant).
 - Étape 5 : le planning n'a pas la photo du véhicule (la requête planning ne la
   renvoie pas). Les listes de clients n'affichent aucun numéro de pièce : rien à
   masquer. Factures : déjà conformes (TTC à droite).
+- Étape 6 : page publique toujours claire (forcedTheme), largeur 1152 px. Bouton
+  WhatsApp seulement si le numéro devient un numéro international valide
+  (règles sénégalaises de normalizePhone reprises côté app, testées). Icône
+  « Chat » de Carbon pour WhatsApp : Carbon n'a pas de logo WhatsApp.
+- Étape 6 : images optimisées par next/image seulement pour les hôtes déjà
+  autorisés (Blob, OVH) ; les autres restent « unoptimized » pour ne pas casser
+  l'affichage. Seule la première image est prioritaire, les autres en différé.
+- Étape 6 : titre et description de partage lus côté serveur sans cookie
+  (publicBooking.agency) ; aucune donnée personnelle dans l'URL (dates et id du
+  véhicule seulement, comme avant).
+- Étape 6 : caution nulle côté API (pas de catégorie) affichée « à voir avec
+  l'agence », 0 affiché « Sans caution ».

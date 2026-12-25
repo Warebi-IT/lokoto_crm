@@ -1,16 +1,28 @@
-import { Spinner } from "@crm/ui/components/spinner";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AgencyCatalogue } from "@/components/public-booking/agency-catalogue";
-import { t } from "@/lib/i18n";
+import {
+	AgencyCatalogue,
+	CatalogueSkeleton,
+} from "@/components/public-booking/agency-catalogue";
+import { PublicShell } from "@/components/public-booking/shared";
+import { publicAgencyMetadata } from "@/lib/public-agency-metadata";
 
-export const metadata: Metadata = {
-	title: t.publicPage.titre,
-};
+export async function generateMetadata({
+	params,
+}: PageProps<"/a/[slug]">): Promise<Metadata> {
+	const { slug } = await params;
+	return publicAgencyMetadata(slug);
+}
 
 export default function AgencyPage() {
 	return (
-		<Suspense fallback={<Spinner />}>
+		<Suspense
+			fallback={
+				<PublicShell>
+					<CatalogueSkeleton />
+				</PublicShell>
+			}
+		>
 			<AgencyCatalogue />
 		</Suspense>
 	);
