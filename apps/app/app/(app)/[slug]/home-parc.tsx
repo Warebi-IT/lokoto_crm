@@ -13,7 +13,7 @@ import { VehicleIllustration } from "@crm/ui/components/vehicle-illustration";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
-import { LocalDay } from "@/components/local-date-time";
+import { LocalShortDay } from "@/components/local-date-time";
 import { presenceSummary } from "@/lib/fleet-presence";
 import { t } from "@/lib/i18n";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
@@ -92,7 +92,7 @@ export function HomeParc() {
 							t.home.rentreA(time)
 						) : out ? (
 							<>
-								{t.home.rentreLe} <LocalDay date={out.endDate} />
+								{t.home.rentreLe} <LocalShortDay date={out.endDate} />
 							</>
 						) : (
 							plate
@@ -101,7 +101,7 @@ export function HomeParc() {
 						backToday && time ? (
 							time
 						) : out ? (
-							<LocalDay date={out.endDate} />
+							<LocalShortDay date={out.endDate} />
 						) : (
 							plateShort(plate)
 						),

@@ -62,12 +62,12 @@ function ParkSpot({
 				size="bare"
 				sizes="160px"
 			/>
-			<span className="sr-only w-full min-w-0 truncate font-medium text-sm leading-6 md:not-sr-only md:block md:overflow-hidden md:text-ellipsis md:whitespace-nowrap">
+			<span className="line-clamp-2 w-full min-w-0 wrap-break-word font-medium text-xs leading-4 md:text-sm md:leading-6">
 				{name}
 			</span>
 			<span
 				className={cn(
-					"w-full min-w-0 truncate text-xs leading-4",
+					"line-clamp-2 w-full min-w-0 wrap-break-word text-xs leading-4",
 					NOTE_TONE[tone],
 					shortNote !== undefined && "hidden md:block",
 				)}
@@ -77,7 +77,7 @@ function ParkSpot({
 			{shortNote !== undefined ? (
 				<span
 					className={cn(
-						"w-full min-w-0 truncate text-xs leading-4 md:hidden",
+						"line-clamp-2 w-full min-w-0 wrap-break-word text-xs leading-4 md:hidden",
 						NOTE_TONE[tone],
 					)}
 				>
@@ -93,7 +93,7 @@ function ParkGrid({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="park-grid"
 			className={cn(
-				"grid grid-cols-4 gap-2 md:grid-cols-4 md:gap-4 lg:grid-cols-6",
+				"grid grid-cols-3 gap-2 sm:grid-cols-4 md:gap-4 lg:grid-cols-6",
 				className,
 			)}
 			{...props}

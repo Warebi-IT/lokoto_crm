@@ -29,6 +29,7 @@ import { encryptIdentity } from "../src/identity-crypto";
 import { normalizePhone } from "../src/phone";
 import { settingsId } from "../src/settings";
 import { requireTenant, runInTenant } from "../src/tenant";
+import { markOnboarded } from "../src/workspace";
 
 const DEMO_SLUG = "demo";
 const DEMO_NAME = "Dakar Auto Location (démo)";
@@ -86,6 +87,17 @@ const STAFF = [
 	},
 ] as const;
 
+function withMarker(metadata: string | null): string {
+	let current: Record<string, unknown> = {};
+	try {
+		const parsed: unknown = metadata ? JSON.parse(metadata) : {};
+		if (parsed && typeof parsed === "object") {
+			current = parsed as Record<string, unknown>;
+		}
+	} catch {}
+	return JSON.stringify({ ...current, seed: DEMO_MARKER });
+}
+
 async function resolveDemoAgency(): Promise<string> {
 	const bySlug = await db.organization.findUnique({
 		where: { slug: DEMO_SLUG },
@@ -104,7 +116,7 @@ async function resolveDemoAgency(): Promise<string> {
 
 	const profile = {
 		name: DEMO_NAME,
-		metadata: JSON.stringify({ seed: DEMO_MARKER }),
+		metadata: markOnboarded(withMarker(bySlug?.metadata ?? null), NOW),
 		city: "Dakar",
 		district: "Mermoz",
 		address: "Route de Ouakam, Mermoz",

@@ -378,16 +378,24 @@ function TodayRow({ item, onOpen }: { item: TodayItem; onOpen: () => void }) {
 					</span>
 				</span>
 			</button>
-			<div className="flex gap-2 md:hidden">
+			<div className="flex flex-wrap gap-2 md:hidden">
 				{late && phone ? (
-					<Button asChild variant="secondary" className="flex-1">
+					<Button
+						asChild
+						variant="secondary"
+						className="min-w-0 flex-1 basis-32"
+					>
 						<a href={phone}>
 							<Icon icon={Phone} data-icon="inline-start" />
 							{t.home.appeler}
 						</a>
 					</Button>
 				) : null}
-				<Button variant="ink" className="flex-1" onClick={onOpen}>
+				<Button
+					variant="ink"
+					className="min-w-0 flex-1 basis-48"
+					onClick={onOpen}
+				>
 					{action}
 				</Button>
 			</div>

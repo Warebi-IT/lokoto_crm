@@ -89,6 +89,22 @@ export function LocalDay({ date }: { date: string }) {
 	);
 }
 
+const SHORT_DAY_OPTIONS = { month: "short", day: "numeric" } as const;
+
+export function LocalShortDay({ date }: { date: string }) {
+	const day = date.slice(0, 10);
+	return (
+		<span className="whitespace-nowrap">
+			<LocalTime
+				kind="day"
+				date={day}
+				options={SHORT_DAY_OPTIONS}
+				fallback={getDateTimeFormatter(SHORT_DAY_OPTIONS).format(dayDate(day))}
+			/>
+		</span>
+	);
+}
+
 export function LocalDateTimeHydrator() {
 	return <InlineScript html={LOCAL_DATE_TIME_SCRIPT} />;
 }
