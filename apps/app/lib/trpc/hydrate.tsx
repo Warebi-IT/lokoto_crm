@@ -1,12 +1,22 @@
 import "server-only";
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate } from "@tanstack/react-query";
+import { unstable_rethrow } from "next/navigation";
 import type { ReactNode } from "react";
-import { getServerQueryClient } from "./server";
+import { getServerQueryClient, getServerTrpc } from "./server";
+import { ServerHydrationBoundary } from "./server-hydration-boundary";
 
-export function HydrateClient({ children }: { children: ReactNode }) {
+export async function HydrateClient({ children }: { children: ReactNode }) {
+	const queryClient = getServerQueryClient();
+	await queryClient
+		.fetchQuery(getServerTrpc().workspace.get.queryOptions())
+		.catch((error: unknown) => {
+			unstable_rethrow(error);
+			return null;
+		});
+
 	return (
-		<HydrationBoundary state={dehydrate(getServerQueryClient())}>
+		<ServerHydrationBoundary state={dehydrate(queryClient)}>
 			{children}
-		</HydrationBoundary>
+		</ServerHydrationBoundary>
 	);
 }

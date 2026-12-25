@@ -36,7 +36,11 @@ export default function VehiclesPage({
 					</PageShellDescription>
 				</PageShellHeading>
 				<PageShellActions>
-					<CreateVehicleSheet />
+					<Suspense fallback={null}>
+						<HydrateClient>
+							<CreateVehicleSheet />
+						</HydrateClient>
+					</Suspense>
 				</PageShellActions>
 			</PageShellHeader>
 
@@ -67,6 +71,7 @@ async function Vehicles({
 			trpc.vehicles.list.queryOptions(vehiclesSearchParams.toInput(values)),
 		),
 		queryClient.prefetchQuery(trpc.users.list.queryOptions()),
+		queryClient.prefetchQuery(trpc.vehicles.expiring.queryOptions()),
 	]);
 
 	return (

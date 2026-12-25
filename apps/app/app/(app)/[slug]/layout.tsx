@@ -25,7 +25,9 @@ export default function AppLayout({
 			</a>
 			<div className="isolate flex h-svh">
 				<Suspense fallback={<AppIconRailFallback />}>
-					<AppIconRail />
+					<HydrateClient>
+						<AppIconRail />
+					</HydrateClient>
 				</Suspense>
 
 				<div className="flex min-w-0 flex-1 flex-col">
@@ -40,11 +42,15 @@ export default function AppLayout({
 				</div>
 
 				<Suspense fallback={null}>
-					<RecordSheetHost />
+					<HydrateClient>
+						<RecordSheetHost />
+					</HydrateClient>
 				</Suspense>
 
 				<Suspense fallback={null}>
-					<QuickSwitcher />
+					<HydrateClient>
+						<QuickSwitcher />
+					</HydrateClient>
 				</Suspense>
 			</div>
 		</MobileNavProvider>

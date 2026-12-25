@@ -13,7 +13,6 @@ import {
 } from "@crm/ui/components/empty";
 import type { CarbonIcon } from "@crm/ui/components/icon";
 import { Icon } from "@crm/ui/components/icon";
-import { Separator } from "@crm/ui/components/separator";
 import type { SheetSize } from "@crm/ui/components/sheet";
 import {
 	Tabs,
@@ -101,7 +100,7 @@ export function DetailSheetHeader({
 }) {
 	return (
 		<SheetHeader className={cn("gap-0 border-b py-4", GUTTER)}>
-			<div className="flex items-start gap-4">
+			<div className="flex flex-wrap items-start gap-4">
 				{onBack ? (
 					<Tooltip>
 						<TooltipTrigger asChild>
@@ -116,12 +115,12 @@ export function DetailSheetHeader({
 
 				{media}
 
-				<div className="min-w-0 flex-1 space-y-1 pt-1">
-					<SheetTitle size="lg" className="wrap-anywhere">
+				<div className="order-1 flex min-w-0 flex-1 flex-col gap-1 pt-1">
+					<SheetTitle size="lg" className="wrap-break-word">
 						{title}
 					</SheetTitle>
 					{description ? (
-						<SheetDescription className="wrap-anywhere">
+						<SheetDescription className="wrap-break-word">
 							{description}
 						</SheetDescription>
 					) : null}
@@ -132,16 +131,21 @@ export function DetailSheetHeader({
 					) : null}
 				</div>
 
-				<div className="flex shrink-0 items-center gap-1">
-					{actions}
-					{actions ? (
-						<Separator orientation="vertical" className="mx-1 h-5" />
-					) : null}
-					<Button variant="ghost" size="icon-sm" onClick={onClose}>
-						<Icon icon={Close} />
-						<span className="sr-only">{t.navigation.fermer}</span>
-					</Button>
-				</div>
+				{actions ? (
+					<div className="order-3 flex basis-full flex-wrap items-center gap-2 md:order-2 md:basis-auto">
+						{actions}
+					</div>
+				) : null}
+
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					onClick={onClose}
+					className="order-2 md:order-3"
+				>
+					<Icon icon={Close} />
+					<span className="sr-only">{t.navigation.fermer}</span>
+				</Button>
 			</div>
 		</SheetHeader>
 	);
@@ -149,7 +153,7 @@ export function DetailSheetHeader({
 
 export function DetailSheetStats({ children }: { children: ReactNode }) {
 	return (
-		<dl className="flex shrink-0 divide-x divide-primary-foreground/15 bg-primary">
+		<dl className="grid shrink-0 grid-cols-2 bg-panel text-panel-foreground sm:flex">
 			{children}
 		</dl>
 	);
@@ -166,11 +170,11 @@ export function DetailSheetStat({
 }) {
 	return (
 		<div className={cn("flex min-w-0 flex-1 flex-col gap-1 py-2", GUTTER)}>
-			<dt className="flex items-center gap-2 truncate text-primary-foreground/70 text-xs/5">
-				{icon ? <Icon icon={icon} className="size-3.5" /> : null}
+			<dt className="flex items-center gap-2 truncate text-muted-foreground text-xs/5">
+				{icon ? <Icon icon={icon} className="size-4" /> : null}
 				{label}
 			</dt>
-			<dd className="min-w-0 truncate font-medium text-primary-foreground text-sm/5">
+			<dd className="min-w-0 wrap-break-word font-medium font-numeric text-sm/5">
 				{children}
 			</dd>
 		</div>

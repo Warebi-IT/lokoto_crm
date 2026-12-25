@@ -20,7 +20,7 @@ Maquettes : `docs/maquettes/` (images, ecrans, vehicules). Brief complet : `docs
 ## Étapes
 
 - [x] 0 design.md Système
-- [ ] 1 Corrections
+- [x] 1 Corrections (vu à l’écran : fiches à 360, hydratation accueil/contrats/flotte/paramètres/planning/finance, métadonnées /a)
 - [ ] 2 Accueil
 - [ ] 3 Contrats
 - [ ] 4 Flotte et clients
@@ -29,5 +29,11 @@ Maquettes : `docs/maquettes/` (images, ecrans, vehicules). Brief complet : `docs
 - [ ] 7 Contrôle et rapport
 
 ## Décisions
+
+- Hydratation : `HydrateClient` attend `workspace.get` et hydrate le cache tout de suite côté serveur (`server-hydration-boundary.tsx`) ; barre latérale, fiche et recherche rapide enveloppées ; requêtes `rentalContracts.pending` et `vehicles.expiring` préchargées.
+- Métadonnées de la page publique en `"use cache"` (quelques minutes).
+- Suppression d’un document : erreur 503 « Le document est conservé » si une copie résiste ; la copie privée déjà effacée n’est pas restaurée.
+- Bandeau de chiffres des fiches : `--panel` au lieu du vert (une seule carte forte par écran).
+- Tests API : une fois 2 échecs passagers en exécution parallèle, puis 0 sur deux relances.
 
 ## Écarts avec les maquettes

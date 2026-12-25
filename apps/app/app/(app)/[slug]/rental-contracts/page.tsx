@@ -44,7 +44,7 @@ export default function RentalContractsPage({
 
 			<PageShellContent className="min-h-0">
 				<Suspense fallback={null}>
-					<PendingRequests />
+					<PendingRequestsSection />
 				</Suspense>
 				<Suspense fallback={<PageShellLoading />}>
 					<RentalContracts searchParams={searchParams} />
@@ -87,6 +87,19 @@ async function RentalContracts({
 	return (
 		<HydrateClient>
 			<RentalContractsTable />
+		</HydrateClient>
+	);
+}
+
+async function PendingRequestsSection() {
+	await requireSession();
+	await getServerQueryClient().prefetchQuery(
+		getServerTrpc().rentalContracts.pending.queryOptions(),
+	);
+
+	return (
+		<HydrateClient>
+			<PendingRequests />
 		</HydrateClient>
 	);
 }

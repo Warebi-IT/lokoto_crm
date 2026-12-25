@@ -389,11 +389,10 @@ export function RentalContractSheet({ contractId }: { contractId: string }) {
 							<StatusIndicator
 								tone={depositTone(contract.depositStatus)}
 								label={depositLabel(contract.depositStatus)}
-								className="text-primary-foreground"
 							/>
 						</DetailSheetStat>
 						<DetailSheetStat label={t.contractSheet.dates} icon={Calendar}>
-							<span className="text-primary-foreground/80">
+							<span>
 								<LocalDay date={contract.startDate} /> –{" "}
 								<LocalDay date={contract.endDate} />
 							</span>
