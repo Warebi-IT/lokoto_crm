@@ -367,7 +367,7 @@ function Failure({ message }: { message: string }) {
 
 	return (
 		<div className="border-t px-4 py-4 text-xs sm:px-6">
-			<p className="wrap-break-word text-destructive">{message}</p>
+			<p className="wrap-break-word text-destructive-text">{message}</p>
 			{hint ? (
 				<p className="wrap-break-word text-muted-foreground text-xs">{hint}</p>
 			) : null}

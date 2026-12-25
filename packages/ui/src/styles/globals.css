@@ -36,6 +36,7 @@
 	--tag: #ffffff;
 	--tag-foreground: #121414;
 	--destructive: #b42318;
+	--destructive-text: #b42318;
 	--destructive-foreground: #ffffff;
 	--success: #005c26;
 	--success-foreground: #ffffff;
@@ -124,6 +125,7 @@
 	--tag: #2a2d2d;
 	--tag-foreground: #f5f7f5;
 	--destructive: #b42318;
+	--destructive-text: #ff8a80;
 	--destructive-foreground: #ffffff;
 	--success: #6ddd81;
 	--success-foreground: #121414;
@@ -204,6 +206,7 @@
 	--color-tag: var(--tag);
 	--color-tag-foreground: var(--tag-foreground);
 	--color-destructive: var(--destructive);
+	--color-destructive-text: var(--destructive-text);
 	--color-destructive-foreground: var(--destructive-foreground);
 	--color-success: var(--success);
 	--color-success-foreground: var(--success-foreground);

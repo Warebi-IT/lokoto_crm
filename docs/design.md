@@ -90,6 +90,7 @@ sont dérivées pour l'interface.
 | `--brand` (nouveau) | `#008b3a` | `#008b3a` | Logo et grands aplats de marque |
 | `--ring` | `#007a33` | `#6ddd81` | Contour de focus |
 | `--destructive` | `#b42318` | `#b42318` | Action irréversible, avec texte blanc |
+| `--destructive-text` (nouveau) | `#b42318` | `#ff8a80` | Texte rouge (montant négatif, erreur) : le rouge plein ne fait que 2,49 sur une carte sombre |
 | `--chart-1` à `--chart-5` | `#008b3a`, `#1d4ed8`, `#b45309`, `#6d28d9`, `#0e7490` | `#31a550`, `#8ab4ff`, `#ffb84d`, `#c4a7ff`, `#4cc3d9` | Graphiques |
 
 Pourquoi `--primary` n'est pas exactement le vert de la charte : du texte blanc sur

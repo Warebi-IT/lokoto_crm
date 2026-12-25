@@ -50,7 +50,7 @@ function Kpi({ picker }: { picker: boolean }) {
 					{t.indicators.choisirDates}
 				</p>
 			) : query.error ? (
-				<p className="text-destructive text-sm">{query.error.message}</p>
+				<p className="text-destructive-text text-sm">{query.error.message}</p>
 			) : data ? (
 				<Figures data={data} />
 			) : (

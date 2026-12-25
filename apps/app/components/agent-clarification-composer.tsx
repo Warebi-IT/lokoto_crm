@@ -116,7 +116,7 @@ export function AgentClarificationComposer({
 				<QuestionnaireError />
 			</QuestionnaireItem>
 			{transportError ? (
-				<p role="alert" className="text-destructive text-xs">
+				<p role="alert" className="text-destructive-text text-xs">
 					{transportError}
 				</p>
 			) : null}

@@ -344,7 +344,7 @@ function CreateRentalContractForm() {
 								</SelectContent>
 							</Select>
 							{renter?.status === "SUSPENDED" ? (
-								<p className="text-destructive text-xs">
+								<p className="text-destructive-text text-xs">
 									{t.clients.suspenduReservation}
 								</p>
 							) : renter && renter.verification !== "VERIFIED" ? (

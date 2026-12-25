@@ -11,7 +11,7 @@ type StatDelta = {
 
 const TREND_COLOR: Record<TrendDirection, string> = {
 	up: "text-success",
-	down: "text-destructive",
+	down: "text-destructive-text",
 	neutral: "text-muted-foreground",
 };
 

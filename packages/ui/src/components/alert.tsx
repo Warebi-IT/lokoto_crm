@@ -11,7 +11,7 @@ const alertVariants = cva(
 				destructive:
 					"bg-muted text-foreground *:[svg]:text-current *:data-[slot=alert-description]:text-foreground/80",
 				critical:
-					"border-destructive bg-destructive/10 text-destructive *:data-[slot=alert-description]:text-foreground",
+					"border-destructive bg-destructive/10 text-destructive-text *:data-[slot=alert-description]:text-foreground",
 			},
 		},
 		defaultVariants: {

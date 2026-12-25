@@ -146,7 +146,7 @@ function NetCard({
 			</StrongCardTag>
 			<StrongCardFigure
 				data-negative={negative || undefined}
-				className="data-negative:text-destructive"
+				className="data-negative:text-destructive-text"
 			>
 				{money(net)}
 			</StrongCardFigure>
@@ -320,7 +320,7 @@ function CascadeRow({
 				className={cn(
 					"col-start-2 row-start-1 min-w-0 text-right font-numeric wrap-break-word lg:col-start-auto lg:row-start-auto",
 					strong ? "font-semibold" : "font-medium",
-					negative && "text-destructive",
+					negative && "text-destructive-text",
 				)}
 			>
 				{amount}
@@ -439,7 +439,7 @@ function VehicleTable({ rows, currency }: { rows: Row[]; currency: string }) {
 								<td
 									className={cn(
 										"px-4 py-2 text-right font-numeric font-semibold md:px-6",
-										row.netCents < 0 && "text-destructive",
+										row.netCents < 0 && "text-destructive-text",
 									)}
 								>
 									{amount(row.netCents)}

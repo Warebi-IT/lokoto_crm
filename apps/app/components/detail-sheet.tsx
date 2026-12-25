@@ -218,7 +218,7 @@ export function DetailSheetTabs({
 						value={tab.value}
 						className={
 							tab.destructive
-								? "group-data-[variant=line]/tabs-list:data-active:text-destructive after:bg-destructive"
+								? "group-data-[variant=line]/tabs-list:data-active:text-destructive-text after:bg-destructive"
 								: undefined
 						}
 					>
@@ -228,7 +228,7 @@ export function DetailSheetTabs({
 								className={cn(
 									"font-numeric",
 									tab.destructive
-										? "text-destructive"
+										? "text-destructive-text"
 										: "text-muted-foreground",
 								)}
 							>
