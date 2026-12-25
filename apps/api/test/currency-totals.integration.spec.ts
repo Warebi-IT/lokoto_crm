@@ -26,6 +26,7 @@ const dashboard = new DashboardService(db, conversion);
 let renterId: string;
 let vehicleCounter = 0;
 let previousReportingCurrency: string | null = null;
+let settingExisted = false;
 
 const MILLION = 100_000_000;
 const HALF_MILLION = 50_000_000;
@@ -126,6 +127,7 @@ beforeAll(async () => {
 		select: { reportingCurrency: true },
 	});
 	previousReportingCurrency = existing?.reportingCurrency ?? null;
+	settingExisted = existing !== null;
 
 	await writeReportingCurrency(db, "USD");
 	await clearRates();
@@ -195,8 +197,13 @@ afterAll(async () => {
 
 	if (previousReportingCurrency) {
 		await writeReportingCurrency(db, previousReportingCurrency);
+	} else if (settingExisted) {
+		await db.appSetting.updateMany({
+			where: { id: settingsId() },
+			data: { reportingCurrency: null },
+		});
 	} else {
-		await db.appSetting.updateMany({ data: { reportingCurrency: null } });
+		await db.appSetting.deleteMany({ where: { id: settingsId() } });
 	}
 
 	await conversion.rerateAll("rentalContract");
