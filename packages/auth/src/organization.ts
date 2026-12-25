@@ -59,6 +59,27 @@ export async function activeOrganizationOf(
 	return member?.organizationId;
 }
 
+export async function resolveRequestMembership(
+	userId: string,
+	activeOrganizationId: string | null | undefined,
+): Promise<{ organizationId: string; role: string | null } | undefined> {
+	if (activeOrganizationId) {
+		const member = await db.member.findUnique({
+			where: {
+				organizationId_userId: { organizationId: activeOrganizationId, userId },
+			},
+			select: { organizationId: true, role: true },
+		});
+
+		if (member) return member;
+	}
+
+	const organizationId = await activeOrganizationOf(userId);
+	if (!organizationId) return undefined;
+
+	return { organizationId, role: await memberRoleOf(userId, organizationId) };
+}
+
 export async function resolveRequestOrganization(
 	userId: string,
 	activeOrganizationId: string | null | undefined,

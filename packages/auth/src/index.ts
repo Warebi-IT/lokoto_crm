@@ -14,6 +14,7 @@ export {
 	joinOrganizationByCode,
 	memberRoleOf,
 	resolveActiveOrganization,
+	resolveRequestMembership,
 	resolveRequestOrganization,
 	WORKSPACE_ID,
 	WORKSPACE_ROLES,

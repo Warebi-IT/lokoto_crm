@@ -1,4 +1,4 @@
-import { memberRoleOf, resolveRequestOrganization } from "@crm/auth";
+import { resolveRequestMembership } from "@crm/auth";
 import { runInTenant } from "@crm/db/tenant";
 import { Injectable } from "@nestjs/common";
 import { TRPCError } from "@trpc/server";
@@ -45,12 +45,12 @@ export class AuthMiddleware implements TRPCMiddleware {
 			throw new TRPCError({ code: "UNAUTHORIZED" });
 		}
 
-		const organizationId = await resolveRequestOrganization(
+		const membership = await resolveRequestMembership(
 			user.id,
 			ctx.session?.session.activeOrganizationId,
 		);
 
-		if (!organizationId) {
+		if (!membership) {
 			throw new TRPCError({
 				code: "FORBIDDEN",
 				message: ORGANIZATION_REQUIRED_MESSAGE,
@@ -59,8 +59,8 @@ export class AuthMiddleware implements TRPCMiddleware {
 
 		setRequestUserId(user.id);
 
+		const { organizationId, role } = membership;
 		const nextCtx: AuthedTrpcContext = { ...ctx, user, organizationId };
-		const role = await memberRoleOf(user.id, organizationId);
 
 		return runInTenant(organizationId, () =>
 			runAsRole(role, () => opts.next({ ctx: nextCtx }), {

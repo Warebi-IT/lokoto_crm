@@ -56,7 +56,7 @@ const logDefinitions: Prisma.LogDefinition[] = [
 
 const createPrismaClient = () => {
 	const client = new PrismaClient({
-		adapter: new PrismaPg({ connectionString }),
+		adapter: new PrismaPg({ connectionString, idleTimeoutMillis: 300_000 }),
 		log: logDefinitions,
 	});
 
