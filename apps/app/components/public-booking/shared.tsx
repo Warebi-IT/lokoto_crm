@@ -13,6 +13,7 @@ import { type ReactNode, useId } from "react";
 import { t } from "@/lib/i18n";
 import { isOptimizedImage } from "@/lib/image-host";
 import { stayParsers } from "@/lib/public-booking-params";
+import { stayInput } from "@/lib/public-stay";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { telLink, whatsappLink } from "@/lib/whatsapp";
 
@@ -30,7 +31,7 @@ export function useStay() {
 		from,
 		to,
 		setStay,
-		input: complete ? { from, to } : {},
+		input: stayInput(from, to),
 		complete,
 		days: complete ? stayDays(from, to) : 0,
 		query: complete ? `?from=${from}&to=${to}` : "",
