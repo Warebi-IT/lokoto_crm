@@ -33,6 +33,7 @@ interface Stored {
 
 const blobs = new Map<string, Stored>();
 const puts: { pathname: string; access: string; token?: string }[] = [];
+const failingDeletes = new Set<string>();
 
 mock.module("@vercel/blob", () => ({
 	put: async (
@@ -62,6 +63,8 @@ mock.module("@vercel/blob", () => ({
 		};
 	},
 	del: async (pathname: string) => {
+		if (failingDeletes.has(pathname))
+			throw new Error("BlobServiceNotAvailable");
 		blobs.delete(pathname);
 	},
 	head: async () => null,
@@ -324,5 +327,85 @@ describe("private customer files", () => {
 		);
 
 		expect((error as { status?: number }).status).toBe(404);
+	});
+});
+
+describe("deleting a customer document", () => {
+	const legacyUrl = (name: string) =>
+		`https://store.public.blob.vercel-storage.com/${name}`;
+
+	async function documentWithTwoCopies(name: string) {
+		const storagePath = `contact-documents/${name}.png`;
+		const url = legacyUrl(`${name}.png`);
+		blobs.set(storagePath, {
+			bytes: PNG,
+			contentType: "image/png",
+			access: "private",
+		});
+		blobs.set(url, { bytes: PNG, contentType: "image/png", access: "public" });
+		const document = await asA(() =>
+			db.contactDocument.create({
+				data: {
+					organizationId: orgA,
+					contactId,
+					type: "ID_CARD",
+					storagePath,
+					url,
+					fileName: `${name}.png`,
+					contentType: "image/png",
+				},
+			}),
+		);
+		return { id: document.id, storagePath, url };
+	}
+
+	it("removes both the private copy and the old public copy", async () => {
+		process.env[PRIVATE] = "vercel_blob_rw_private_test";
+		process.env[PUBLIC] = "vercel_blob_rw_public_test";
+		const document = await documentWithTwoCopies("both");
+
+		await asA(() => contacts.deleteDocument(contactId, document.id));
+
+		expect(blobs.has(document.storagePath)).toBe(false);
+		expect(blobs.has(document.url)).toBe(false);
+		const row = await asA(() =>
+			db.contactDocument.findFirst({ where: { id: document.id } }),
+		);
+		expect(row).toBeNull();
+	});
+
+	it("keeps the row and says so when a copy cannot be removed", async () => {
+		process.env[PRIVATE] = "vercel_blob_rw_private_test";
+		process.env[PUBLIC] = "vercel_blob_rw_public_test";
+		const document = await documentWithTwoCopies("stuck");
+		failingDeletes.add(document.url);
+
+		const error = await rejectionOf(
+			asA(() => contacts.deleteDocument(contactId, document.id)),
+		);
+		failingDeletes.clear();
+
+		expect((error as { status?: number }).status).toBe(503);
+		expect(error.message).toContain("Le document est conservé");
+		const row = await asA(() =>
+			db.contactDocument.findFirst({ where: { id: document.id } }),
+		);
+		expect(row?.id).toBe(document.id);
+	});
+
+	it("keeps the row when the old public copy cannot be reached without its token", async () => {
+		process.env[PRIVATE] = "vercel_blob_rw_private_test";
+		delete process.env[PUBLIC];
+		const document = await documentWithTwoCopies("no-token");
+
+		const error = await rejectionOf(
+			asA(() => contacts.deleteDocument(contactId, document.id)),
+		);
+
+		expect((error as { status?: number }).status).toBe(503);
+		const row = await asA(() =>
+			db.contactDocument.findFirst({ where: { id: document.id } }),
+		);
+		expect(row?.id).toBe(document.id);
 	});
 });

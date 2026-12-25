@@ -28,6 +28,7 @@ import {
 	Injectable,
 	Logger,
 	NotFoundException,
+	ServiceUnavailableException,
 } from "@nestjs/common";
 import { AgentQueueService } from "../agent/agent-queue.service";
 import { AgentTriggerService } from "../agent/agent-trigger.service";
@@ -1083,29 +1084,53 @@ export class ContactsService {
 			);
 		}
 
-		if (document.storagePath && privateStorageEnabled()) {
+		const failures: string[] = [];
+
+		if (document.storagePath) {
 			try {
+				if (!privateStorageEnabled()) throw new Error("PrivateStorageDisabled");
 				await deletePrivate(document.storagePath);
 			} catch (error) {
+				failures.push("private");
 				this.logger.warn({
 					message: "Failed to delete private contact document",
 					contactId,
 					documentId,
-					reason: error instanceof Error ? error.name : "unknown",
+					reason:
+						error instanceof Error && error.message.endsWith("StorageDisabled")
+							? error.message
+							: error instanceof Error
+								? error.name
+								: "unknown",
 				});
 			}
-		} else if (document.url && blobEnabled()) {
+		}
+
+		if (document.url) {
 			try {
+				if (!blobEnabled()) throw new Error("PublicStorageDisabled");
 				const { del } = await import("@vercel/blob");
 				await del(document.url);
 			} catch (error) {
+				failures.push("public");
 				this.logger.warn({
-					message: "Failed to delete contact document blob",
+					message: "Failed to delete legacy public contact document",
 					contactId,
 					documentId,
-					reason: error instanceof Error ? error.name : "unknown",
+					reason:
+						error instanceof Error && error.message.endsWith("StorageDisabled")
+							? error.message
+							: error instanceof Error
+								? error.name
+								: "unknown",
 				});
 			}
+		}
+
+		if (failures.length > 0) {
+			throw new ServiceUnavailableException(
+				"Le fichier n’a pas pu être effacé du stockage. Le document est conservé : réessayez dans un instant.",
+			);
 		}
 
 		await this.db.contactDocument.delete({ where: { id: documentId } });
