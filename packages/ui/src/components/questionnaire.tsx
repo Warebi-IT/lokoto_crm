@@ -44,7 +44,7 @@ function QuestionnaireItem({
 		<QuestionnairePrimitive.Item
 			data-slot="questionnaire-item"
 			className={cn(
-				"flex min-w-0 flex-col gap-4 border-0 p-0 outline-none",
+				"flex min-w-0 flex-col gap-4 border-0 p-0 outline-hidden",
 				className,
 			)}
 			{...props}
@@ -106,7 +106,7 @@ function QuestionnaireChoice({
 		<QuestionnairePrimitive.Choice
 			data-slot="questionnaire-choice"
 			className={cn(
-				"group/questionnaire-choice relative flex min-h-11 cursor-pointer select-none items-start gap-2 rounded-md border border-input bg-transparent px-4 py-2 text-start text-sm outline-none transition-colors hover:bg-muted/50 has-[>input:focus-visible]:border-ring has-[>input:focus-visible]:ring-3 has-[>input:focus-visible]:ring-ring/50 data-checked:border-primary/40 data-checked:bg-muted data-invalid:border-destructive data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:bg-input/20 dark:data-checked:bg-muted",
+				"group/questionnaire-choice relative flex min-h-11 cursor-pointer select-none items-start gap-2 rounded-md border border-input bg-transparent px-4 py-2 text-start text-sm outline-hidden transition-colors hover:bg-muted/50 has-[>input:focus-visible]:border-ring has-[>input:focus-visible]:ring-3 has-[>input:focus-visible]:ring-ring/50 data-checked:border-primary/40 data-checked:bg-muted data-invalid:border-destructive data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:bg-input/20 dark:data-checked:bg-muted",
 				className,
 			)}
 			{...props}
@@ -157,7 +157,7 @@ function QuestionnaireInput({
 			<QuestionnairePrimitive.Input
 				data-slot="questionnaire-input"
 				className={cn(
-					"h-8 min-h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-2 py-1 text-base outline-none transition-[color,box-shadow,background-color] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 sm:min-h-0 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+					"h-8 min-h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-2 py-1 text-base outline-hidden transition-[color,box-shadow,background-color] focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 sm:min-h-0 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
 					"selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground",
 					className,
 				)}

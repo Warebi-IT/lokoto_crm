@@ -246,7 +246,7 @@ export function DetailSheetTabs({
 					forceMount={
 						tab.keepMounted && opened.has(tab.value) ? true : undefined
 					}
-					className="flex min-h-0 flex-1 flex-col overflow-hidden outline-none data-[state=inactive]:hidden"
+					className="flex min-h-0 flex-1 flex-col overflow-hidden outline-hidden data-[state=inactive]:hidden"
 				>
 					{tab.content}
 				</TabsContent>

@@ -15,7 +15,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 				<Link
 					href="/"
 					aria-label={t.navigation.accueil}
-					className="flex w-fit rounded-md outline-none focus-visible:outline-2 focus-visible:outline-sidebar focus-visible:outline-offset-2"
+					className="flex w-fit rounded-md outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-sidebar focus-visible:outline-offset-2"
 				>
 					<Wordmark tone="onBrand" className="text-4xl" />
 				</Link>
@@ -50,7 +50,7 @@ export function AuthHeading({
 			<Link
 				href="/"
 				aria-label={t.navigation.accueil}
-				className="flex w-fit rounded-md outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden"
+				className="flex w-fit rounded-md outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden"
 			>
 				<LogoLockup markClassName="size-8" wordmarkClassName="text-2xl" />
 			</Link>

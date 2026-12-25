@@ -341,7 +341,7 @@ function TodayRow({ item, onOpen }: { item: TodayItem; onOpen: () => void }) {
 			<button
 				type="button"
 				onClick={onOpen}
-				className="flex min-w-0 items-center gap-4 rounded-lg text-left outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+				className="flex min-w-0 items-center gap-4 rounded-lg text-left outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 			>
 				<VehicleImage
 					vehicle={item.vehicle}

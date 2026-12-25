@@ -106,7 +106,7 @@ export function DayListView() {
 							<li key={contract.id}>
 								<button
 									type="button"
-									className="w-full text-left outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 rounded-xl"
+									className="w-full text-left outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 rounded-xl"
 									onClick={() =>
 										openRecord({ kind: "rentalContract", id: contract.id })
 									}

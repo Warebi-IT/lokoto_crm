@@ -222,7 +222,7 @@ function RailLink({
 			aria-label={countLabel(item, count)}
 			transitionTypes={["nav-lateral"]}
 			className={cn(
-				"relative flex min-h-16 w-full shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-sidebar-foreground outline-none transition-colors duration-150 hover:bg-sidebar-accent/60 focus-visible:outline-2 focus-visible:outline-sidebar-ring focus-visible:outline-offset-2",
+				"relative flex min-h-16 w-full shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-sidebar-foreground outline-hidden transition-colors duration-150 hover:bg-sidebar-accent/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-sidebar-ring focus-visible:outline-offset-2",
 				"xl:min-h-12 xl:flex-row xl:justify-start xl:gap-4 xl:rounded-full xl:px-4",
 				active && "bg-sidebar-accent font-semibold hover:bg-sidebar-accent",
 			)}
@@ -246,7 +246,7 @@ function RailLink({
 }
 
 const BOTTOM_ITEM =
-	"group/bottom relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-expanded:text-foreground";
+	"group/bottom relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-muted-foreground outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2 aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-expanded:text-foreground";
 
 const BOTTOM_ICON =
 	"relative flex h-8 w-14 items-center justify-center rounded-full group-aria-[current=page]/bottom:bg-highlight group-aria-[current=page]/bottom:text-highlight-foreground";
@@ -297,7 +297,7 @@ function MoreLink({
 			aria-current={active ? "page" : undefined}
 			onClick={onNavigate}
 			className={cn(
-				"flex h-12 items-center gap-4 rounded-md px-4 text-foreground text-sm outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+				"flex h-12 items-center gap-4 rounded-md px-4 text-foreground text-sm outline-hidden hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
 				active && "bg-muted font-medium",
 			)}
 		>

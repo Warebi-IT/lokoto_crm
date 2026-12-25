@@ -16,7 +16,7 @@ const NOTE_TONE = {
 export type ParkSpotTone = keyof typeof NOTE_TONE;
 
 const parkSpotVariants = cva(
-	"flex min-w-0 flex-col items-center gap-1 rounded-xl p-2 text-center outline-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 md:gap-2 md:p-4",
+	"flex min-w-0 flex-col items-center gap-1 rounded-xl p-2 text-center outline-hidden transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 md:gap-2 md:p-4",
 	{
 		variants: {
 			absent: {

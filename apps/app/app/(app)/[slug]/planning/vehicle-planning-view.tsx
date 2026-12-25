@@ -294,7 +294,7 @@ export function VehiclePlanningView({
 										openRecord({ kind: "rentalContract", id: contract.id })
 									}
 									className={cn(
-										"relative z-1 mx-1 flex h-10 self-center items-center gap-2 truncate rounded-full px-4 text-left text-xs leading-4 outline-none transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+										"relative z-1 mx-1 flex h-10 self-center items-center gap-2 truncate rounded-full px-4 text-left text-xs leading-4 outline-hidden transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
 										TONE_CLASS[presentation.tone],
 									)}
 									style={{
@@ -339,7 +339,7 @@ function VehicleRow({
 			<button
 				type="button"
 				onClick={onOpen}
-				className="sticky left-0 z-10 flex min-w-0 items-center gap-4 border-b bg-card px-4 py-2 text-left outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+				className="sticky left-0 z-10 flex min-w-0 items-center gap-4 border-b bg-card px-4 py-2 text-left outline-hidden hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2"
 				style={{ gridColumn: 1, gridRow: row }}
 			>
 				<VehicleImage

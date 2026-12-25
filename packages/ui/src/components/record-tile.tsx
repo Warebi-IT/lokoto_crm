@@ -71,7 +71,7 @@ function RecordTileMedia({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const recordTileLinkClassName =
-	"outline-none after:absolute after:inset-0 after:rounded-xl";
+	"outline-hidden after:absolute after:inset-0 after:rounded-xl";
 
 export {
 	recordTileLinkClassName,

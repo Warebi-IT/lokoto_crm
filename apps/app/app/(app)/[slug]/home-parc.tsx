@@ -196,7 +196,7 @@ export function HomeParc() {
 				{spots.length > 0 ? (
 					<Link
 						href={workspaceUrl("/vehicles")}
-						className="inline-flex min-h-12 items-center gap-2 rounded-full font-medium text-primary-text outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+						className="inline-flex min-h-12 items-center gap-2 rounded-full font-medium text-primary-text outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 					>
 						{t.home.voirLaFlotte}
 						<Icon icon={ArrowRight} className="size-4" />

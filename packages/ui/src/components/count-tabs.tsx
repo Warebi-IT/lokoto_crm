@@ -42,7 +42,7 @@ function CountTabs({
 						aria-pressed={active}
 						onClick={() => onValueChange(tab.value)}
 						className={cn(
-							"flex min-w-28 shrink-0 flex-col items-start gap-1 rounded-xl bg-card p-4 text-left outline-none transition-colors duration-150 hover:bg-card/80 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+							"flex min-w-28 shrink-0 flex-col items-start gap-1 rounded-xl bg-card p-4 text-left outline-hidden transition-colors duration-150 hover:bg-card/80 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
 							active && "bg-ink text-ink-foreground hover:bg-ink",
 						)}
 					>

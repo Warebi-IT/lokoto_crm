@@ -93,7 +93,7 @@ function Step({
 					type="button"
 					onClick={onSelect}
 					className={cn(
-						"flex min-h-12 w-full items-start gap-2 rounded-md px-2 py-2 outline-none transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+						"flex min-h-12 w-full items-start gap-2 rounded-md px-2 py-2 outline-hidden transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
 						state === "current" && "bg-muted",
 					)}
 				>

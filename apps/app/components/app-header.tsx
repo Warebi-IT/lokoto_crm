@@ -48,7 +48,7 @@ export function AppHeader({ user }: { user: AppUser }) {
 			<Link
 				href={workspaceUrl()}
 				aria-label={t.navigation.accueil}
-				className="flex min-w-0 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+				className="flex min-w-0 rounded-md outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 			>
 				<LogoLockup />
 			</Link>
@@ -104,7 +104,7 @@ export function AccountPanel({ user }: { user: AppUser }) {
 			<button
 				type="button"
 				aria-label={t.navigation.menuDuCompte}
-				className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-panel p-2 text-left text-panel-foreground outline-none transition-colors duration-150 hover:bg-card focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 xl:justify-start xl:p-4"
+				className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-panel p-2 text-left text-panel-foreground outline-hidden transition-colors duration-150 hover:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 xl:justify-start xl:p-4"
 			>
 				<Avatar className="size-10 shrink-0">
 					{user.image && <AvatarImage alt="" src={user.image} />}

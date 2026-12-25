@@ -414,7 +414,7 @@ function VehicleTable({ rows, currency }: { rows: Row[]; currency: string }) {
 								<td className="px-4 py-2 md:px-6">
 									<Link
 										href={workspaceUrl(`/vehicles/${row.vehicleId}`)}
-										className="flex min-w-0 items-center gap-4 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+										className="flex min-w-0 items-center gap-4 rounded-lg outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 									>
 										<VehicleImage
 											vehicle={row.visual}

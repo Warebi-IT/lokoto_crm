@@ -34,7 +34,7 @@ function SectionLink({
 	return (
 		<Link
 			href={href}
-			className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full font-medium text-primary-text outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+			className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full font-medium text-primary-text outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 		>
 			{children}
 			<Icon icon={ArrowRight} className="size-4" />
@@ -77,7 +77,7 @@ export function HomePapers() {
 								onClick={() =>
 									openRecord({ kind: "vehicle", id: item.vehicleId })
 								}
-								className="flex w-full min-w-0 items-center gap-4 rounded-lg py-2 text-left outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+								className="flex w-full min-w-0 items-center gap-4 rounded-lg py-2 text-left outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 							>
 								<VehicleImage
 									vehicle={item.visual}

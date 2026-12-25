@@ -375,7 +375,7 @@ function ContactRentals({ contact }: { contact: Contact }) {
 									onClick={() =>
 										openRecord({ kind: "rentalContract", id: contract.id })
 									}
-									className="flex w-full min-w-0 items-center gap-4 rounded-lg py-4 text-left outline-none hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+									className="flex w-full min-w-0 items-center gap-4 rounded-lg py-4 text-left outline-hidden hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 								>
 									<VehicleImage
 										vehicle={contract.vehicle}

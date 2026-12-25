@@ -190,7 +190,7 @@ export function RentalContractPage({ contractId }: { contractId: string }) {
 		<div className="flex flex-col gap-6 pb-32 lg:pb-0">
 			<Link
 				href={workspaceUrl("/rental-contracts")}
-				className="inline-flex min-h-12 w-fit items-center gap-2 rounded-full font-medium outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+				className="inline-flex min-h-12 w-fit items-center gap-2 rounded-full font-medium outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 			>
 				<Icon icon={ArrowLeft} className="size-4" />
 				{t.contractPage.tousLesContrats}
@@ -294,7 +294,7 @@ function ContractHero({ contract }: { contract: RentalContract }) {
 							onClick={() =>
 								openRecord({ kind: "contact", id: contract.contact.id })
 							}
-							className="rounded-lg text-left outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+							className="rounded-lg text-left outline-hidden hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 						>
 							{client}
 						</button>

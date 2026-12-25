@@ -30,7 +30,7 @@ function ChoiceCard({
 		<RadioGroupPrimitive.Item
 			data-slot="choice-card"
 			className={cn(
-				"flex min-h-18 min-w-0 flex-col items-start justify-center gap-1 rounded-xl bg-card px-4 py-2 text-left text-foreground outline-none transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:bg-ink data-[state=checked]:text-ink-foreground motion-reduce:transition-none",
+				"flex min-h-18 min-w-0 flex-col items-start justify-center gap-1 rounded-xl bg-card px-4 py-2 text-left text-foreground outline-hidden transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:bg-ink data-[state=checked]:text-ink-foreground motion-reduce:transition-none",
 				className,
 			)}
 			{...props}

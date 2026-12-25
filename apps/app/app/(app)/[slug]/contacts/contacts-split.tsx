@@ -110,7 +110,7 @@ export function ContactsSplit({ selectedId }: { selectedId?: string }) {
 										href={href(`/contacts/${row.id}`)}
 										aria-current={row.id === selectedId ? "page" : undefined}
 										className={cn(
-											"flex min-h-16 min-w-0 items-center gap-4 rounded-xl px-2 py-2 outline-none transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 md:px-4",
+											"flex min-h-16 min-w-0 items-center gap-4 rounded-xl px-2 py-2 outline-hidden transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 md:px-4",
 											active && "lg:bg-panel lg:hover:bg-panel",
 										)}
 									>
@@ -156,7 +156,7 @@ export function ContactsSplit({ selectedId }: { selectedId?: string }) {
 				{selectedId ? (
 					<Link
 						href={href("/contacts")}
-						className="mb-4 inline-flex min-h-12 w-fit items-center gap-2 rounded-full font-medium outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden"
+						className="mb-4 inline-flex min-h-12 w-fit items-center gap-2 rounded-full font-medium outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden"
 					>
 						<Icon icon={ArrowLeft} className="size-4" />
 						{t.contactPage.retourListe}

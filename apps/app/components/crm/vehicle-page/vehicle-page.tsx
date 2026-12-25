@@ -99,7 +99,7 @@ export function VehiclePage({ vehicleId }: { vehicleId: string }) {
 		<div className="flex flex-col gap-6">
 			<Link
 				href={workspaceUrl("/vehicles")}
-				className="inline-flex min-h-12 w-fit items-center gap-2 rounded-full font-medium outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+				className="inline-flex min-h-12 w-fit items-center gap-2 rounded-full font-medium outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 			>
 				<Icon icon={ArrowLeft} className="size-4" />
 				{t.vehiclePage.touteLaFlotte}
@@ -358,7 +358,7 @@ function PapersCard({
 							<button
 								type="button"
 								onClick={() => onShowTab("overview")}
-								className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg py-2 text-left outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+								className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg py-2 text-left outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2"
 							>
 								<span className="text-muted-foreground">
 									{t.fleet.echeance[field]}
