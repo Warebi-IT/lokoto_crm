@@ -4,6 +4,7 @@ import ChevronLeft from "@carbon/icons-react/es/ChevronLeft";
 import ChevronRight from "@carbon/icons-react/es/ChevronRight";
 import { Button } from "@crm/ui/components/button";
 import { Spinner } from "@crm/ui/components/spinner";
+import { StatusIndicator } from "@crm/ui/components/status-indicator";
 import { dayInAppZone } from "@crm/ui/lib/format";
 import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -29,12 +30,24 @@ type Contract = Planning["contracts"][number];
 type Scale = "week" | "month";
 
 const TONE_CLASS: Record<string, string> = {
-	neutral: "bg-muted-foreground text-background",
-	info: "bg-info text-info-foreground",
-	warning: "bg-warning text-warning-foreground",
-	success: "bg-success text-success-foreground",
-	error: "bg-destructive text-destructive-foreground",
+	neutral: "bg-status-neutral-surface text-status-neutral",
+	primary: "bg-status-success-surface text-status-success",
+	info: "bg-status-info-surface text-status-info",
+	warning: "bg-status-warning-surface text-status-warning",
+	success: "bg-status-success-surface text-status-success",
+	error: "bg-status-error-surface text-status-error",
+	dispute: "bg-status-dispute-surface text-status-dispute",
 };
+
+const LEGEND = [
+	"DRAFT",
+	"RESERVED",
+	"ACTIVE",
+	"LATE",
+	"RETURN_CHECK",
+	"DISPUTE",
+	"COMPLETED",
+] as const;
 
 const DAY_LABEL = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
 const DAY_NUMBER = new Intl.DateTimeFormat("fr-FR", {
@@ -167,6 +180,24 @@ export function VehiclePlanningView({
 				</div>
 			</div>
 
+			<ul
+				aria-label={t.planning.legende}
+				className="flex flex-wrap items-center gap-2"
+			>
+				{LEGEND.map((status) => {
+					const presentation = rentalStatusPresentation(status);
+					return (
+						<li key={status}>
+							<StatusIndicator
+								tone={presentation.tone}
+								icon={presentation.icon}
+								label={presentation.label}
+							/>
+						</li>
+					);
+				})}
+			</ul>
+
 			<div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card">
 				<div className="grid min-w-max" style={{ gridTemplateColumns }}>
 					<div
@@ -179,9 +210,9 @@ export function VehiclePlanningView({
 						<div
 							key={day}
 							className={cn(
-								"sticky top-0 z-10 border-b border-l bg-muted px-1 py-2 text-center text-[10px]",
+								"sticky top-0 z-10 border-b border-l bg-muted px-1 py-2 text-center text-xs",
 								day === today
-									? "font-semibold text-foreground"
+									? "border-l-2 border-l-primary font-semibold text-primary-text"
 									: "text-muted-foreground",
 							)}
 							style={{ gridColumn: index + 2, gridRow: 1 }}
@@ -256,7 +287,7 @@ export function VehiclePlanningView({
 										openRecord({ kind: "rentalContract", id: contract.id })
 									}
 									className={cn(
-										"m-1 flex items-center truncate rounded-md px-2 py-1 text-left text-xs transition-[filter] hover:brightness-95",
+										"relative z-1 mx-1 my-2 flex h-8 items-center gap-1 truncate rounded-md px-2 text-left text-xs transition-[filter] hover:brightness-95",
 										TONE_CLASS[presentation.tone],
 									)}
 									style={{
@@ -264,6 +295,10 @@ export function VehiclePlanningView({
 										gridRow: row,
 									}}
 								>
+									<presentation.icon
+										aria-hidden="true"
+										className="size-4 shrink-0"
+									/>
 									{scale === "week" && (
 										<span className="truncate font-medium">
 											{renterName || t.planning.sansNom}
@@ -310,7 +345,10 @@ function VehicleRow({
 			{days.map((day, index) => (
 				<div
 					key={day}
-					className={cn("h-12 border-b", day === today && "bg-primary/[0.04]")}
+					className={cn(
+						"h-12 border-b border-l",
+						day === today && "border-l-2 border-l-primary",
+					)}
 					style={{ gridColumn: index + 2, gridRow: row }}
 				/>
 			))}

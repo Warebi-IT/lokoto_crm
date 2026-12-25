@@ -10,6 +10,7 @@ import {
 	AccordionItem,
 	AccordionTrigger,
 } from "@crm/ui/components/accordion";
+import { Alert, AlertDescription, AlertTitle } from "@crm/ui/components/alert";
 import { Button } from "@crm/ui/components/button";
 import { EmptyCellValue } from "@crm/ui/components/empty-cell";
 import { Icon } from "@crm/ui/components/icon";
@@ -142,6 +143,16 @@ export function ContactSheet({ contactId }: { contactId: string }) {
 			loading={query.isPending}
 			error={query.error?.message ?? null}
 			title={contact ? contactName(contact) : t.contactSheet.client}
+			banner={
+				contact?.status === "SUSPENDED" ? (
+					<Alert variant="critical">
+						<AlertTitle>{t.clients.suspendu}</AlertTitle>
+						<AlertDescription>
+							{contact.suspensionReason ?? t.clients.aucunMotif}
+						</AlertDescription>
+					</Alert>
+				) : null
+			}
 			note={
 				contact && contact.enrichmentStatus !== "COMPLETE" ? (
 					<EnrichmentIndicator

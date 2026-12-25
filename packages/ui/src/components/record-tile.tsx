@@ -57,8 +57,22 @@ function RecordTileAmount({ className, ...props }: React.ComponentProps<"span">)
 	);
 }
 
+function RecordTileMedia({ className, ...props }: React.ComponentProps<"div">) {
+	return (
+		<div
+			data-slot="record-tile-media"
+			className={cn(
+				"relative -mx-4 -mt-4 mb-2 flex aspect-3/2 items-center justify-center overflow-hidden rounded-t-xl bg-muted text-muted-foreground",
+				className,
+			)}
+			{...props}
+		/>
+	);
+}
+
 export {
 	RecordTile,
+	RecordTileMedia,
 	RecordTileAmount,
 	RecordTileHeader,
 	RecordTileLine,

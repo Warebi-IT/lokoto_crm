@@ -14,7 +14,7 @@ utiliser le `.env` du dépôt principal (Neon distant).
 - [x] 2 Fondations
 - [x] 3 Marque, navigation, connexion
 - [x] 4 Accueil, contrats, départ, retour
-- [ ] 5 Autres écrans
+- [~] 5 Autres écrans (partiel)
 - [ ] 6 Page publique
 - [ ] 7 Contrôle qualité
 - [ ] 8 Rapport
@@ -66,3 +66,12 @@ utiliser le `.env` du dépôt principal (Neon distant).
   maximum avec la caution de la catégorie, d'où un refus possible affiché tel quel.
 - Étape 4 : départ et retour passent par vehicleInspections.create (comme avant),
   dans une fenêtre en étapes plein écran sous 768 px, bouton fixe en bas.
+- Étape 5 (partielle) : planning (vue par véhicule par défaut, barres de 32 px avec
+  icône d'état, trait vert du jour, légende, liste du jour sous 768 px), flotte
+  (grille ou tableau au choix, photo 3:2, icône du type sans photo, échéance la plus
+  proche sur la carte), bandeau de suspension en tête de la fiche client, réglages
+  en colonne de 640 px avec adresse de la page publique et « Copier le lien ».
+  Non faits : finance (tableau des graphiques), disponibilité, fiche véhicule.
+- Étape 5 : le planning n'a pas la photo du véhicule (la requête planning ne la
+  renvoie pas). Les listes de clients n'affichent aucun numéro de pièce : rien à
+  masquer. Factures : déjà conformes (TTC à droite).

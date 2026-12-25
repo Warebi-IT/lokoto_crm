@@ -26,6 +26,7 @@ export function RecordSheetFrame({
 	media,
 	actions,
 	stats,
+	banner,
 	tabs,
 	tab,
 	onTabChange,
@@ -38,6 +39,7 @@ export function RecordSheetFrame({
 	media?: ReactNode;
 	actions?: ReactNode;
 	stats?: ReactNode;
+	banner?: ReactNode;
 	tabs: DetailSheetTab[];
 	tab: string;
 	onTabChange: (tab: string) => void;
@@ -67,6 +69,7 @@ export function RecordSheetFrame({
 				</div>
 			) : (
 				<>
+					{banner ? <div className="px-4 pb-4 md:px-6">{banner}</div> : null}
 					{stats}
 					<DetailSheetTabs
 						tabs={tabs}

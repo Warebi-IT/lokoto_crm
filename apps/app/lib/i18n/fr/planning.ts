@@ -1,4 +1,9 @@
 export const planning = {
+	legende: "Légende des états",
+	jour: "Jour",
+	jourPrecedent: "Jour précédent",
+	jourSuivant: "Jour suivant",
+	aucuneLocationCeJour: "Aucune location ce jour-là.",
 	depart: "Départ",
 	retour: "Retour",
 	semainePrecedente: "Semaine précédente",

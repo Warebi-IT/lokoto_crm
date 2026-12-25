@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, AlertDescription, AlertTitle } from "@crm/ui/components/alert";
+import { Alert, AlertDescription } from "@crm/ui/components/alert";
 import { Button } from "@crm/ui/components/button";
 import { DatePicker } from "@crm/ui/components/date-picker";
 import {
@@ -50,12 +50,6 @@ export function ClientNotices({ contact }: { contact: Contact }) {
 
 	return (
 		<>
-			{contact.status === "SUSPENDED" ? (
-				<Alert variant="critical">
-					<AlertTitle>{t.clients.suspendu}</AlertTitle>
-					<AlertDescription>{contact.suspensionReason}</AlertDescription>
-				</Alert>
-			) : null}
 			{shared ? (
 				<Alert>
 					<AlertDescription>
