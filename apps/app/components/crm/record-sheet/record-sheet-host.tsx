@@ -13,7 +13,6 @@ import {
 	recordPagePath,
 	useRecordStack,
 } from "./record-stack";
-import { VehicleSheet } from "./vehicle-sheet";
 
 export function RecordSheetHost() {
 	const { stack, top, closeAll } = useRecordStack();
@@ -40,10 +39,6 @@ export function RecordSheetHost() {
 			>
 				{shown?.kind === "contact" ? (
 					<ContactSheet key={recordKey(shown)} contactId={shown.id} />
-				) : null}
-
-				{shown?.kind === "vehicle" ? (
-					<VehicleSheet key={recordKey(shown)} vehicleId={shown.id} />
 				) : null}
 			</DetailSheet>
 

@@ -150,7 +150,7 @@ const VEHICLE_FUEL_OPTIONS = [
 	},
 ];
 
-const VEHICLE_STATUS_OPTIONS = [
+export const VEHICLE_STATUS_OPTIONS = [
 	{ value: "AVAILABLE", label: t.vehicleSheet.disponible },
 	{ value: "RESERVED", label: t.vehicleSheet.reservee },
 	{ value: "RENTED", label: t.vehicleSheet.louee },
@@ -376,140 +376,9 @@ function VehicleExpiryBanner({ vehicleId }: { vehicleId: string }) {
 	);
 }
 
-export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
-	const trpc = useTRPC();
-	const { tab, setTab } = useRecordSheetView("overview");
-
-	const query = useQuery({
-		...trpc.vehicles.byId.queryOptions({ id: vehicleId }),
-		refetchInterval: (current) => {
-			const record = current.state.data;
-			return record && isAwaitingPhoto(record.photoUrls, record.createdAt)
-				? VEHICLE_PHOTO_POLL_MS
-				: false;
-		},
-	});
-	const vehicle = query.data;
-	const seesRevenue = usePermission("revenue.view");
-	const mayWrite = usePermission("vehicle.write");
-
-	const tabs: DetailSheetTab[] = vehicle
-		? [
-				{
-					value: "overview",
-					label: t.vehicleSheet.vueDEnsemble,
-					content: <VehicleOverview vehicle={vehicle} />,
-				},
-				{
-					value: "history",
-					label: t.vehicleSheet.historiqueDesLocations,
-					content: <VehicleRentalHistory vehicleId={vehicle.id} />,
-				},
-				{
-					value: "maintenance",
-					label: t.vehicleSheet.entretien,
-					content: <VehicleMaintenance vehicleId={vehicle.id} />,
-				},
-				{
-					value: "financing",
-					label: t.vehicleSheet.financement,
-					content: <VehicleFinancing vehicle={vehicle} />,
-				},
-				{
-					value: "incidents",
-					label: t.vehicleSheet.incidents,
-					destructive: true,
-					content: (
-						<VehicleIncidents
-							vehicleId={vehicle.id}
-							vehicleStatus={vehicle.status}
-						/>
-					),
-				},
-				{
-					value: "activity",
-					label: t.vehicleSheet.activite,
-					content: <Timeline anchor={{ vehicleId: vehicle.id }} />,
-				},
-				{
-					value: "agent",
-					label: t.vehicleSheet.agent,
-					content: <AgentPanel record={{ kind: "vehicle", id: vehicle.id }} />,
-					keepMounted: true,
-				},
-			]
-		: [];
-
-	const visibleTabs = tabs.filter(
-		(item) => item.value !== "financing" || (mayWrite && seesRevenue),
-	);
-
-	return (
-		<RecordSheetFrame
-			loading={query.isPending}
-			error={query.error?.message ?? null}
-			media={vehicle ? <VehicleMedia vehicle={vehicle} /> : null}
-			title={
-				vehicle ? `${vehicle.make} ${vehicle.model}` : t.vehicleSheet.vehicule
-			}
-			description={vehicle?.plateNumber}
-			banner={vehicle ? <VehicleExpiryBanner vehicleId={vehicle.id} /> : null}
-			actions={
-				vehicle ? (
-					<RecordActions
-						record={{ kind: "vehicle", id: vehicle.id }}
-						name={`${vehicle.make} ${vehicle.model}`}
-						consequence={t.vehicleSheet.sonHistoriqueDeLocationSesEntretiens}
-					/>
-				) : null
-			}
-			stats={
-				vehicle ? (
-					<DetailSheetStats>
-						<DetailSheetStat label={t.vehicleSheet.statut}>
-							<StatusIndicator
-								tone={vehicleStatusTone(vehicle.status)}
-								icon={vehicleStatusIcon(vehicle.status)}
-								label={
-									VEHICLE_STATUS_OPTIONS.find((o) => o.value === vehicle.status)
-										?.label ?? vehicle.status
-								}
-							/>
-						</DetailSheetStat>
-						<DetailSheetStat
-							label={t.vehicleSheet.tarifJournalier}
-							icon={Currency}
-						>
-							{vehicle.effectiveDailyRateCents === null ? (
-								<EmptyCellValue />
-							) : (
-								<span className="font-numeric">
-									{formatReported(
-										vehicle,
-										vehicle.effectiveDailyRateCents,
-										vehicle.effectiveCurrency,
-									)}
-								</span>
-							)}
-						</DetailSheetStat>
-						<DetailSheetStat label={t.vehicleSheet.kilometrage} icon={Meter}>
-							<span className="font-numeric">
-								{vehicle.mileage.toLocaleString("fr-FR")} {t.vehicleSheet.km}
-							</span>
-						</DetailSheetStat>
-					</DetailSheetStats>
-				) : null
-			}
-			tabs={visibleTabs}
-			tab={tab}
-			onTabChange={setTab}
-		/>
-	);
-}
-
 const NO_CATEGORY = "__none";
 
-function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
+export function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 	const trpc = useTRPC();
 	const cache = useCrmCache();
 	const update = useMutation(
@@ -781,7 +650,7 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 	);
 }
 
-function VehicleRentalHistory({ vehicleId }: { vehicleId: string }) {
+export function VehicleRentalHistory({ vehicleId }: { vehicleId: string }) {
 	const trpc = useTRPC();
 	const openRecord = useOpenRecord();
 
@@ -847,7 +716,7 @@ function VehicleRentalHistory({ vehicleId }: { vehicleId: string }) {
 	);
 }
 
-function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
+export function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
 	const trpc = useTRPC();
 	const [adding, setAdding] = useState(false);
 
@@ -993,7 +862,7 @@ function MaintenanceForm({
 	);
 }
 
-function VehicleFinancing({ vehicle }: { vehicle: Vehicle }) {
+export function VehicleFinancing({ vehicle }: { vehicle: Vehicle }) {
 	return (
 		<DetailSheetBody>
 			<FinancingSection vehicle={vehicle} />
@@ -1731,7 +1600,7 @@ function parseAmountCents(value: string): number | null {
 	return Math.round(parsed * 100);
 }
 
-function VehicleIncidents({
+export function VehicleIncidents({
 	vehicleId,
 	vehicleStatus,
 }: {

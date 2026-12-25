@@ -168,7 +168,7 @@ describe("the record sheet", () => {
 	it("keeps the agent tab mounted behind the others", () => {
 		for (const path of [
 			"record-sheet/contact-sheet.tsx",
-			"record-sheet/vehicle-sheet.tsx",
+			"vehicle-page/vehicle-page.tsx",
 			"contract-page/rental-contract-page.tsx",
 		]) {
 			const source = readFileSync(

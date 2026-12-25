@@ -57,9 +57,9 @@ const FUEL_OPTIONS = [
 
 function AddButton(props: ComponentProps<typeof Button>) {
 	return (
-		<Button {...props}>
+		<Button variant="ink" {...props}>
 			<Icon icon={Add} data-icon="inline-start" />
-			{t.vehicles.nouveauVehicule}
+			{t.vehiclePage.ajouter}
 		</Button>
 	);
 }

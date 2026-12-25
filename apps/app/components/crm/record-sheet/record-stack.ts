@@ -41,6 +41,7 @@ const params = {
 
 const PAGE_PATH: Partial<Record<RecordKind, string>> = {
 	rentalContract: "/rental-contracts",
+	vehicle: "/vehicles",
 };
 
 export function recordPagePath(ref: RecordRef): string | null {

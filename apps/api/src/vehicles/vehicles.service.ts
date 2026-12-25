@@ -115,6 +115,8 @@ export class VehiclesService {
 					photoUrls: true,
 					plateNumber: true,
 					status: true,
+					marketCategory: true,
+					color: true,
 					dailyRate: true,
 					currency: true,
 					baseAmount: true,

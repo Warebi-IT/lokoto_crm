@@ -321,8 +321,10 @@ export function DetailSheetProperties({
 	columns?: 1 | 2;
 }) {
 	return (
-		<div className={cn("grid gap-x-8", columns === 2 && "sm:grid-cols-2")}>
-			{children}
+		<div className="@container">
+			<div className={cn("grid gap-x-8", columns === 2 && "@xl:grid-cols-2")}>
+				{children}
+			</div>
 		</div>
 	);
 }

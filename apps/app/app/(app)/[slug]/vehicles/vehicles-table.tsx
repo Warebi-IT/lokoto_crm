@@ -2,6 +2,7 @@
 
 import Grid from "@carbon/icons-react/es/Grid";
 import List from "@carbon/icons-react/es/List";
+import WarningAlt from "@carbon/icons-react/es/WarningAlt";
 import {
 	DataTable,
 	type DataTableColumn,
@@ -20,7 +21,14 @@ import {
 import { Spinner } from "@crm/ui/components/spinner";
 import { StatusIndicator } from "@crm/ui/components/status-indicator";
 import { ToggleGroup, ToggleGroupItem } from "@crm/ui/components/toggle-group";
+import type { VehicleDrawing } from "@crm/ui/components/vehicle-illustration";
+import { VehicleImage } from "@crm/ui/components/vehicle-image";
+import {
+	type VehicleTypeChip,
+	VehicleTypeChips,
+} from "@crm/ui/components/vehicle-type-chips";
 import { useTableSelection } from "@crm/ui/hooks/use-table-selection";
+import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
@@ -160,85 +168,141 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 ];
 
 type Expiry = RouterOutputs["vehicles"]["expiring"][number];
+type LateInfo = { endDate: string; returnTime: string | null };
+
+const TYPE_DRAWING: Record<string, VehicleDrawing> = {
+	CAR: "sedan",
+	MOTORCYCLE: "motorcycle",
+	SCOOTER: "scooter",
+	TRUCK: "truck",
+	MINIBUS: "minibus",
+};
 
 function VehicleCard({
 	vehicle,
 	expiry,
+	late,
 	priority,
 }: {
 	vehicle: VehicleRow;
 	expiry: Expiry | undefined;
+	late: LateInfo | undefined;
 	priority: boolean;
 }) {
-	const [broken, setBroken] = useState(false);
-	const photo = vehicle.photoUrls[0];
-	const TypeIcon = vehicleTypeIcon(vehicle.type);
+	const name = `${vehicle.make} ${vehicle.model}`;
+	const blocked = expiry?.expired && expiry.field === "insuranceExpiresAt";
+	const badge = blocked ? (
+		<StatusIndicator
+			tone="error"
+			icon={WarningAlt}
+			label={t.vehiclePage.nonLouable}
+		/>
+	) : late ? (
+		<StatusIndicator
+			tone="error"
+			icon={WarningAlt}
+			label={t.vehiclePage.enRetard}
+		/>
+	) : (
+		<StatusIndicator
+			tone={vehicleStatusTone(vehicle.status)}
+			icon={vehicleStatusIcon(vehicle.status)}
+			label={STATUS_LABEL[vehicle.status] ?? vehicle.status}
+		/>
+	);
+	const alert = late ? (
+		<>
+			{t.vehiclePage.attenduLe} <LocalDay date={late.endDate} />
+			{late.returnTime ? ` à ${late.returnTime}` : ""}
+		</>
+	) : expiry ? (
+		<>
+			{expiry.expired
+				? t.vehiclePage.echueAlerte(t.fleet.echeance[expiry.field])
+				: t.vehiclePage.aRenouvelerLe(t.fleet.echeance[expiry.field])}{" "}
+			<LocalDay date={expiry.expiresAt} />
+		</>
+	) : null;
+	const alertTone =
+		late || expiry?.expired ? "text-status-error" : "text-status-warning";
 
 	return (
-		<RecordTile className="h-full">
-			<RecordTileMedia>
-				{photo && !broken ? (
-					<Image
-						src={photo}
-						alt={`${vehicle.make} ${vehicle.model}`}
-						fill
-						sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
-						priority={priority}
-						className="object-cover"
-						onError={() => setBroken(true)}
-					/>
-				) : isAwaitingPhoto(vehicle.photoUrls, vehicle.createdAt) ? (
-					<span className="flex flex-col items-center gap-2 text-xs">
-						<Spinner />
-						{t.vehicles.imageBientotDisponible}
-					</span>
-				) : (
-					<Icon icon={TypeIcon} className="size-12" aria-hidden="true" />
-				)}
-			</RecordTileMedia>
-			<RecordTileHeader>
-				<RecordTileTitle>
-					{vehicle.make} {vehicle.model}
-				</RecordTileTitle>
-				<StatusIndicator
-					tone={vehicleStatusTone(vehicle.status)}
-					icon={vehicleStatusIcon(vehicle.status)}
-					label={STATUS_LABEL[vehicle.status] ?? vehicle.status}
+		<article className="flex h-full min-w-0 flex-col gap-4 rounded-xl bg-card p-2 pb-4">
+			{isAwaitingPhoto(vehicle.photoUrls, vehicle.createdAt) ? (
+				<div className="flex aspect-3/2 w-full flex-col items-center justify-center gap-2 rounded-lg bg-panel text-xs">
+					<Spinner />
+					{t.vehicles.imageBientotDisponible}
+				</div>
+			) : (
+				<VehicleImage
+					vehicle={vehicle}
+					name={name}
+					size="tile"
+					priority={priority}
+					badge={badge}
+					sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
 				/>
-			</RecordTileHeader>
-			<RecordTileLine>
-				<span className="truncate">
-					<span className="font-numeric">{vehicle.plateNumber}</span>
-					{" · "}
-					{vehicle.categoryName ?? TYPE_LABEL[vehicle.type] ?? vehicle.type}
-				</span>
-				{vehicle.dailyRateCents === null ? null : (
-					<span className="shrink-0">
-						<RecordTileAmount>
-							{formatReported(
-								vehicle,
-								vehicle.dailyRateCents,
-								vehicle.currency,
-							)}
-						</RecordTileAmount>{" "}
-						{t.vehicles.jour}
-					</span>
-				)}
-			</RecordTileLine>
-			{expiry ? (
-				<StatusIndicator
-					tone={expiry.expired ? "error" : "warning"}
-					label={
-						<>
-							{t.fleet.echeance[expiry.field]}{" "}
-							{expiry.expired ? t.fleet.echue : t.fleet.expireLe}{" "}
-							<LocalDay date={expiry.expiresAt} />
-						</>
-					}
-				/>
-			) : null}
-		</RecordTile>
+			)}
+			<div className="flex min-w-0 flex-col gap-2 px-2">
+				<div className="flex min-w-0 items-start justify-between gap-4">
+					<div className="flex min-w-0 flex-col">
+						<span className="truncate font-semibold text-base leading-6">
+							{name}
+						</span>
+						<span className="truncate font-numeric text-muted-foreground text-xs leading-4">
+							{vehicle.plateNumber}
+							{vehicle.categoryName ? ` · ${vehicle.categoryName}` : ""}
+						</span>
+					</div>
+					{vehicle.dailyRateCents === null ? null : (
+						<div className="flex shrink-0 flex-col items-end">
+							<span className="font-numeric font-semibold text-base leading-6">
+								{formatReported(
+									vehicle,
+									vehicle.dailyRateCents,
+									vehicle.currency,
+								)}
+							</span>
+							<span className="text-muted-foreground text-xs leading-4">
+								{t.vehiclePage.parJourCourt}
+							</span>
+						</div>
+					)}
+				</div>
+				{alert ? (
+					<p
+						className={cn(
+							"flex items-start gap-2 text-xs leading-4",
+							alertTone,
+						)}
+					>
+						<Icon icon={WarningAlt} className="size-4 shrink-0" />
+						<span className="min-w-0">{alert}</span>
+					</p>
+				) : null}
+			</div>
+		</article>
 	);
+}
+
+export function useFleetCounts() {
+	const trpc = useTRPC();
+	const { input } = useTableQuery(vehiclesSearchParams);
+	const vehicles = useQuery({
+		...trpc.vehicles.list.queryOptions(input),
+		placeholderData: (previous) => previous,
+	});
+	const status = vehicles.data?.facetCounts?.status ?? {};
+	const type = vehicles.data?.facetCounts?.type ?? {};
+	const total = Object.values(type).reduce((sum, count) => sum + count, 0);
+	const present = total - (status.RENTED ?? 0) - (status.STOLEN ?? 0);
+	return { ready: Boolean(vehicles.data), total, present, type };
+}
+
+export function FleetSummary() {
+	const { ready, total, present } = useFleetCounts();
+	if (!ready) return null;
+	return <>{t.vehiclePage.resume(total, Math.max(0, present))}</>;
 }
 
 export function VehiclesTable() {
@@ -272,6 +336,45 @@ export function VehiclesTable() {
 		}
 		return byVehicle;
 	}, [expiring.data]);
+	const late = useQuery(
+		trpc.rentalContracts.list.queryOptions({
+			q: "",
+			sort: "endDate",
+			dir: "asc",
+			page: 1,
+			pageSize: 100,
+			status: "LATE",
+			owner: "all",
+			vehicle: "all",
+			channel: "all",
+		}),
+	);
+	const lateByVehicle = useMemo(
+		() =>
+			new Map(
+				(late.data?.rows ?? []).map((row) => [
+					row.vehicle.id,
+					{ endDate: row.endDate, returnTime: row.returnTime },
+				]),
+			),
+		[late.data],
+	);
+	const { total: fleetTotal, type: typeCounts } = useFleetCounts();
+	const chips: VehicleTypeChip[] = [
+		{ value: "all", label: t.vehiclePage.tous, count: fleetTotal },
+		...Object.entries(t.vehiclePage.typesPluriel).flatMap(([value, label]) =>
+			(typeCounts[value] ?? 0) > 0
+				? [
+						{
+							value,
+							label,
+							count: typeCounts[value] ?? 0,
+							drawing: TYPE_DRAWING[value],
+						},
+					]
+				: [],
+		),
+	];
 	const firstId = rows[0]?.id;
 	const selection = useTableSelection(
 		useMemo(() => rows.map((row) => row.id), [rows]),
@@ -287,13 +390,6 @@ export function VehiclesTable() {
 				(facetCounts?.status?.[value] ?? 0) > 0 ? [{ value, label }] : [],
 			),
 		},
-		{
-			id: "type",
-			label: t.vehicles.type,
-			options: Object.entries(TYPE_LABEL).flatMap(([value, label]) =>
-				(facetCounts?.type?.[value] ?? 0) > 0 ? [{ value, label }] : [],
-			),
-		},
 	];
 
 	const unconverted = vehicles.data?.unconverted;
@@ -302,70 +398,79 @@ export function VehiclesTable() {
 	const columns = useMemo(() => [...COLUMNS, ...fieldColumns], [fieldColumns]);
 
 	return (
-		<DataTable
-			query={query}
-			search={
-				<ListSearch placeholder={t.vehicles.chercherLeVehiculeParPlaque} />
-			}
-			columns={columns}
-			renderCard={
-				view === "grid"
-					? (row) => (
-							<VehicleCard
-								vehicle={row}
-								expiry={nextExpiry.get(row.id)}
-								priority={row.id === firstId}
-							/>
-						)
-					: undefined
-			}
-			actions={
-				<ToggleGroup
-					type="single"
-					variant="outline"
-					value={view}
-					aria-label={t.vehicles.affichage}
-					onValueChange={(next) => {
-						if (next === "grid" || next === "table") void setView(next);
-					}}
-				>
-					<ToggleGroupItem value="grid" aria-label={t.vehicles.grille}>
-						<Icon icon={Grid} />
-					</ToggleGroupItem>
-					<ToggleGroupItem value="table" aria-label={t.vehicles.tableau}>
-						<Icon icon={List} />
-					</ToggleGroupItem>
-				</ToggleGroup>
-			}
-			rows={rows}
-			total={vehicles.data?.total ?? 0}
-			facetCounts={facetCounts}
-			facets={facets}
-			selection={{
-				state: selection,
-				actions: (
-					<VehiclesBulkActions ids={selection.ids} onDone={selection.clear} />
-				),
-				rowLabel: (row) => `${row.make} ${row.model}`,
-			}}
-			getRowId={(row) => row.id}
-			loading={vehicles.isFetching}
-			onRowHover={(row) => prefetchRecord({ kind: "vehicle", id: row.id })}
-			onRowClick={(row) => openRecord({ kind: "vehicle", id: row.id })}
-			empty={t.vehicles.aucunVehiculeNeCorrespondACette}
-			meta={
-				unconverted && unconverted.count > 0 ? (
-					<span className="text-muted-foreground">
-						{vehicles.data?.total ?? 0} {t.vehicles.vehicules}{" "}
-						{unconverted.count} {t.vehicles.nonComptabiliseSAucunTauxPour}{" "}
-						{unconverted.currencies.join(", ")} {t.vehicles.n}
-					</span>
-				) : (
-					<span>
-						{vehicles.data?.total ?? 0} {t.vehicles.vehicules2}
-					</span>
-				)
-			}
-		/>
+		<div className="flex flex-col gap-6 md:min-h-0 md:flex-1">
+			<VehicleTypeChips
+				chips={chips}
+				value={query.filters.type ?? "all"}
+				onValueChange={(value) => query.setFilter("type", value)}
+				label={t.vehiclePage.types}
+			/>
+			<DataTable
+				query={query}
+				search={<ListSearch placeholder={t.vehiclePage.rechercher} />}
+				compactFilters
+				selectionMode="toggle"
+				columns={columns}
+				renderCard={
+					view === "grid"
+						? (row) => (
+								<VehicleCard
+									vehicle={row}
+									expiry={nextExpiry.get(row.id)}
+									late={lateByVehicle.get(row.id)}
+									priority={row.id === firstId}
+								/>
+							)
+						: undefined
+				}
+				actions={
+					<ToggleGroup
+						type="single"
+						variant="outline"
+						value={view}
+						aria-label={t.vehicles.affichage}
+						onValueChange={(next) => {
+							if (next === "grid" || next === "table") void setView(next);
+						}}
+					>
+						<ToggleGroupItem value="grid" aria-label={t.vehicles.grille}>
+							<Icon icon={Grid} />
+						</ToggleGroupItem>
+						<ToggleGroupItem value="table" aria-label={t.vehicles.tableau}>
+							<Icon icon={List} />
+						</ToggleGroupItem>
+					</ToggleGroup>
+				}
+				rows={rows}
+				total={vehicles.data?.total ?? 0}
+				facetCounts={facetCounts}
+				facets={facets}
+				selection={{
+					state: selection,
+					actions: (
+						<VehiclesBulkActions ids={selection.ids} onDone={selection.clear} />
+					),
+					rowLabel: (row) => `${row.make} ${row.model}`,
+				}}
+				getRowId={(row) => row.id}
+				loading={vehicles.isFetching}
+				onRowHover={(row) => prefetchRecord({ kind: "vehicle", id: row.id })}
+				onRowClick={(row) => openRecord({ kind: "vehicle", id: row.id })}
+				empty={t.vehicles.aucunVehiculeNeCorrespondACette}
+				meta={
+					unconverted && unconverted.count > 0 ? (
+						<span className="text-muted-foreground">
+							{vehicles.data?.total ?? 0} {t.vehicles.vehicules}{" "}
+							{unconverted.count} {t.vehicles.nonComptabiliseSAucunTauxPour}{" "}
+							{unconverted.currencies.join(", ")} {t.vehicles.n}
+						</span>
+					) : (
+						<span>
+							{vehicles.data?.total ?? 0} {t.vehicles.vehicules2}
+						</span>
+					)
+				}
+			/>
+		</div>
 	);
 }

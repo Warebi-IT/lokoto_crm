@@ -17,7 +17,7 @@ import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
 import { CreateVehicleSheet } from "./create-vehicle-sheet";
 import { FleetTabs } from "./fleet-tabs";
 import { vehiclesSearchParams } from "./vehicles-search-params";
-import { VehiclesTable } from "./vehicles-table";
+import { FleetSummary, VehiclesTable } from "./vehicles-table";
 
 export const metadata: Metadata = {
 	title: t.vehicles.vehicules3,
@@ -32,7 +32,9 @@ export default function VehiclesPage({
 				<PageShellHeading>
 					<PageShellTitle>{t.fleet.flotte}</PageShellTitle>
 					<PageShellDescription>
-						{t.vehicles.laFlotteVoituresMotosScootersCamions}
+						<Suspense fallback={null}>
+							<Summary searchParams={searchParams} />
+						</Suspense>
 					</PageShellDescription>
 				</PageShellHeading>
 				<PageShellActions>
@@ -77,6 +79,25 @@ async function Vehicles({
 	return (
 		<HydrateClient>
 			<VehiclesTable />
+		</HydrateClient>
+	);
+}
+
+async function Summary({
+	searchParams,
+}: Pick<PageProps<"/[slug]/vehicles">, "searchParams">) {
+	const [, values] = await Promise.all([
+		requireSession(),
+		vehiclesSearchParams.load(searchParams),
+	]);
+	await getServerQueryClient().prefetchQuery(
+		getServerTrpc().vehicles.list.queryOptions(
+			vehiclesSearchParams.toInput(values),
+		),
+	);
+	return (
+		<HydrateClient>
+			<FleetSummary />
 		</HydrateClient>
 	);
 }

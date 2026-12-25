@@ -27,6 +27,7 @@ import { rentalContracts } from "./fr/rental-contracts";
 import { settings } from "./fr/settings";
 import { sso } from "./fr/sso";
 import { timeline } from "./fr/timeline";
+import { vehiclePage } from "./fr/vehicle-page";
 import { vehicleSheet } from "./fr/vehicle-sheet";
 import { vehicles } from "./fr/vehicles";
 
@@ -60,6 +61,7 @@ export const fr = {
 	settings,
 	sso,
 	timeline,
+	vehiclePage,
 	vehicleSheet,
 	vehicles,
 } as const;
