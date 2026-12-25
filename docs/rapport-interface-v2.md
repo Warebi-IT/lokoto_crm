@@ -1,28 +1,63 @@
-# Rapport : interface v2 de Lokoto
+# Rapport : interface v2 de Lokoto, avec les finitions
 
-Branche `feat/lokoto-interface-v2`, partie de `feat/lokoto-v1-design` (`e86732c`).
+Branche `fix/lokoto-interface-v2-finitions`. Elle part de `feat/lokoto-interface-v2`, dans laquelle j'ai fusionné `origin/feat/lokoto-v1-design` (`c17624a`) sans conflit.
 
 ## 1. Prêt ou non
 
-**Oui, prêt à être testé sur les données de démonstration.** Tous les écrans des maquettes sont refaits et vus à l'écran à 360, 768 et 1280 px. Les contrôles passent sans nouvel échec, le contraste est mesuré et le clavier vérifié. Trois limites : rien n'a été essayé sur un vrai téléphone, le temps de chargement sur réseau lent n'est pas mesuré, et quelques éléments des maquettes manquent parce que la donnée n'existe pas (section 3).
+**Oui, prêt à être testé en local sur la démonstration.** Les dix points des finitions sont faits et vus à l'écran, sauf deux limites :
+
+- la connexion Google réelle suivie de `demo:access` n'a pas été essayée : je l'ai vérifiée avec un compte Google simulé en base ;
+- rien n'a été essayé sur un vrai téléphone.
+
+Les contrôles passent : types, lint et les 806 tests.
 
 ## 2. Ce que vous devez faire à la main
 
-1. **Voir l'interface en local.** Depuis le dossier de la branche, avec une base locale (jamais la base Neon) :
+1. **Créer la démo sur une base locale vide.** Ce sont les commandes que j'ai lancées, depuis une base vide, dans le dossier de la branche. Mettez `BDD_URL` sur votre Postgres local, jamais sur Neon :
    ```
    bun install
-   bun run db:migrate
-   bun run db:seed
-   bun run dev
+   psql -h localhost -U postgres -c "create database lokoto_demo"
+   BDD_URL="postgresql://postgres@localhost:5432/lokoto_demo" bun run db:deploy
+   BDD_URL="postgresql://postgres@localhost:5432/lokoto_demo" bun run db:seed
    ```
-   Ouvrez `http://localhost:3000/demo` (Gérant : `gerant@demo.lokoto`, Employé : `employe@demo.lokoto`) et `http://localhost:3000/a/demo` pour la page publique.
-2. **Relire la pull request** de `feat/lokoto-interface-v2`, puis la fusionner vous-même si elle vous convient. Je n'ai rien fusionné.
-3. **Remplacer le logo provisoire.** Le « L » blanc sur carré vert est encore là. Un seul fichier à changer : `packages/ui/src/components/logo.tsx`, plus les icônes dans `apps/app/public/`.
-4. **Essayer sur un vrai téléphone Android d'entrée de gamme**, en 3G lente : la page publique (`/a/demo`), une demande complète, puis un départ et un retour au comptoir sur tablette.
-5. **Rester attentif aux dates de démonstration.** Elles sont calées autour du 28 décembre 2026 : une demande peut s'afficher « reçue dans 5 j ». C'est un effet des données, pas de l'écran.
-6. **Les tâches de l'étape « fichiers privés » restent à faire** (voir `docs/rapport-design.md`, point 2) : espace de stockage privé et script de copie. Cette branche n'y touche pas.
+   Le seed peut être relancé : il remet la démo au jour du lancement et ne touche à aucune autre agence. Il refuse de tourner si `NODE_ENV=production`.
+2. **Lancer l'application** avec la même `BDD_URL`. Je l'ai lancée en deux commandes, l'API (`cd apps/api && bun src/main.ts`) et l'application (`cd apps/app && bunx next dev`). Je n'ai pas essayé `bun run dev` en une seule commande.
+3. **Vous connecter une fois avec Google** sur `http://localhost:3000` : le compte doit être autorisé par `ALLOWED_SIGN_IN`.
+4. **Vous donner un rôle dans la démo :**
+   ```
+   BDD_URL="postgresql://postgres@localhost:5432/lokoto_demo" bun run demo:access votre.email@gmail.com gerant
+   ```
+   Mettez `employe` à la place de `gerant` pour voir l'écran de l'Employé. Rechargez ensuite `http://localhost:3000/demo`. Le script refuse une base qui n'est pas sur `localhost` ou `127.0.0.1`, et un compte qui appartient déjà à une autre agence.
+5. **Ouvrir la page publique** : `http://localhost:3000/a/demo`.
+6. **Relire la pull request** de `fix/lokoto-interface-v2-finitions` et la fusionner vous-même si elle vous convient. Je n'ai rien fusionné.
+7. **Remplacer le logo provisoire** : `packages/ui/src/components/logo.tsx` et les icônes de `apps/app/public/`.
+8. **Essayer sur un vrai téléphone Android** en 3G : une demande complète sur `/a/demo`.
+9. **L'espace de stockage privé et le script de copie** restent à faire (`docs/rapport-design.md`, point 2).
 
-## 3. Écarts avec les maquettes, et pourquoi
+## 3. Les finitions, point par point
+
+| Point | État | Ce qui a été vu |
+| --- | --- | --- |
+| 1. FCFA seulement | Fait | Plus de choix de devise à l'écran. L'API refuse toute autre devise que XOF à la création et à la modification. Un ancien montant dans une autre devise est converti à l'affichage, le même dans la liste, la fiche et la finance. 7 tests dans `currency-fcfa-only.spec.ts` |
+| 2. Démonstration | Fait | « Dakar Auto Location (démo) », adresse `demo`, Mermoz, Dakar, téléphone, horaires, page publique active. 12 véhicules avec un type précis, 14 clients, 14 contrats datés par rapport au jour du lancement : une demande, un départ et un retour aujourd'hui, un retard. Montants ronds en FCFA, textes en français. Relancé deux fois sans erreur. Refus vérifié quand l'adresse `demo` appartient à une autre agence |
+| 3. `demo:access` | Fait, avec une limite | 7 cas essayés : les deux rôles, et les refus prévus (base qui n'est pas locale, `NODE_ENV=production`, compte sans connexion Google, compte d'une autre agence). Le compte Google était simulé en base. Aucune connexion par mot de passe ni route de secours ajoutée |
+| 4. Véhicules sur place | Fait | Un seul calcul, `vehicles.presence` côté API, pour l'accueil et la flotte. Loué, en entretien, hors service et volé sont comptés à part : « 6 véhicules sur place, 4 chez des clients, 1 en entretien, 1 hors service ». 2 tests |
+| 5. Dossier client | Fait | Pièces demandées : identité et permis. Le justificatif de domicile est « Facultatif » et ne compte pas comme manquant. Un client vérifié sans photo affiche « Numéro vérifié, photo absente ». 3 tests |
+| 6. Ordre des clients | Fait | Retards, puis départs et retours du jour, demandes, locations en cours, réservations, puis les autres par nom. 2 tests |
+| 7. Type de voiture | Fait | Citadine, berline, SUV, pick-up, avec les dessins, obligatoire pour une voiture. Une voiture sans type affiche « Type à préciser » sur sa fiche. 1 test |
+| 8. Le parc | Fait | Vu à 360, 768 et 1280 px avec « Mercedes-Benz Sprinter » : deux lignes, ou coupé proprement par « … » à 360. Dates courtes (« 29 déc. ») jamais coupées |
+| 9. Parcours de bout en bout | Fait | Dans Chrome, sur la base locale, en Employé : départ (signature, kilométrage), retour avec un dégât (le contrat passe en litige, règle existante), demande en ligne à 360 px avec aéroport et numéro de vol. Agence sans véhicule : accueil, flotte, planning et page publique s'affichent sans erreur |
+| 9. Vitesse de la page publique | Fait sur 4G lente | Version de production, 360 px, processeur ralenti 4 fois. 4G lente (150 ms, 1,6 Mbit/s) : contenu principal en 1,5 à 2,2 s, objectif tenu. 3G lente (400 ms, 400 kbit/s) : environ 4,7 s. Aucun saut de mise en page. Environ 448 ko transférés |
+| 10. Contrôles et captures | Fait | Voir sections 6 et 8 |
+
+Corrigé en chemin, avec un test quand c'est de la logique :
+
+- **Fiche client :** chaque location s'affichait deux fois. L'API crée une ligne « conducteur principal » à chaque contrat, et la fiche la comptait en plus du contrat lui-même. La lecture retire le doublon ; un test le vérifie.
+- **Pastilles coupées :** « Numéro vérifié, photo absente » et « Nouveau » (dégât au retour) passent à la ligne au lieu d'être coupées, grâce à une option `wrap` de `StatusIndicator` dans `packages/ui`.
+- **Page publique :** le catalogue est préchargé côté serveur. Sur 4G lente, le contenu principal arrivait en 4,6 s, il arrive maintenant en 2 s environ.
+- **Parcours de retour :** l'étape des dégâts dit ce qui la bloque (description manquante).
+
+## 4. Écarts avec les maquettes, et pourquoi
 
 | Écran | Écart | Raison |
 | --- | --- | --- |
@@ -30,25 +65,36 @@ Branche `feat/lokoto-interface-v2`, partie de `feat/lokoto-v1-design` (`e86732c`
 | Contrats | Le reste dû d'une demande peut dépasser le montant affiché | Le solde suit les lignes de facture, options comprises : c'est le même chiffre que la fiche |
 | Accueil, en-tête | « Nouvelle réservation » en noir, pas en vert | Le prompt : la carte forte prime sur le bouton vert |
 | Clients | Pas de tuile « Selfie » | La donnée n'existe pas |
-| Clients | Pas de total « dépensés » | Des montants en plusieurs devises ne s'additionnent pas sans conversion (`docs/currency.md`) |
+| Clients | Pas de total « dépensés » | Pas de lecture de ce total dans l'API |
 | Finance | Pas de « Jours loués » par véhicule | Absent du résultat par véhicule |
 | Finance | « À encaisser » ouvre un menu des contrats, pas la liste filtrée | La liste des contrats n'a pas de filtre « non soldé » |
 | Page publique | Les deux lieux (départ et retour) sont deux questions | L'API distingue le lieu de départ et le lieu de retour ; la maquette n'en montre qu'un |
-| Page publique | Pas de quartier sous « À l'agence » pour la démo | L'agence de démo n'a pas de quartier renseigné ; il s'affiche s'il existe |
 | Planning, disponibilité | Phrase générale sous le titre | Pas de résumé simple sans nouvelle lecture |
 | Paramètres | Système actuel conservé | Pas de maquette |
 | Sombre | Voiture noire éclaircie | Sinon invisible sur un panneau sombre |
 
-## 4. Décisions prises sans vous
+## 5. Décisions prises sans vous
 
-Celles que vous pourriez contester d'abord :
+Pour les finitions, celles que vous pourriez contester d'abord :
+
+- **Anciens montants convertis à l'affichage**, au taux figé sur la ligne s'il existe, sinon au taux du jour. Les colonnes de devise restent. Un ancien contrat dans une autre devise ne peut plus être retarifé ; une ancienne catégorie doit recevoir ses trois montants en FCFA à la modification ; un ancien véhicule passe en FCFA quand on change son tarif. Pour revenir en arrière : commit `d6474ec`.
+- **La démo est reconnue par une marque dans ses réglages** (`seed: lokoto-demo`) et par son nom. Si l'adresse `demo` appartient à une autre agence, le seed s'arrête sans rien modifier. Relancer le seed remet les contrats de démonstration au jour du lancement.
+- **`demo:access` donne le rôle Gérant par défaut** et refuse un compte déjà membre d'une autre agence, pour ne jamais déplacer un vrai compte.
+- **Ordre de priorité de la présence** : volé, puis loué (contrat en cours ou état), entretien, hors service, et enfin sur place.
+- **Ordre des clients calculé en mémoire** pour la pagination. C'est suffisant pour quelques milliers de clients par agence ; au-delà, il faudra une lecture SQL dédiée.
+- **Citadine et berline partagent le même dessin** : il n'y a que 7 silhouettes.
+- **Le parc passe à 3 colonnes sur téléphone**, et les dates y sont courtes (« 28 déc. ») comme demandé, au lieu du JJ/MM/AAAA de `docs/design.md`.
+- **Le dégât au retour s'appelle « Nouveau »** dans la colonne Écart, plus court que « Nouveau dommage ».
+- **Le test `currency-totals` ne supprime plus que sa propre ligne de réglages** au lieu de modifier toutes les lignes. Il ne vérifie rien de moins.
+
+Pour l'interface v2, celles que vous pourriez contester d'abord :
 
 - **Fiches en pages entières** pour les contrats, les véhicules et les clients (`/rental-contracts/[id]`, `/vehicles/[id]`, `/contacts/[id]`). Les anciens volets sont supprimés ; un ancien lien `?record=` redirige vers la page. Pour revenir en arrière : `PAGE_PATH` dans `record-stack.ts` et les commits `2502abe`, `ba2b507` et `e372411`.
 - **Actions groupées sur les clients retirées** (enrichir ou supprimer en lot) avec l'ancien tableau. La suppression reste dans le menu du dossier.
 - **Anciens blocs de l'accueil retirés** (contrats actifs, tâches, tendances, bascule Moi/Équipe). Les indicateurs détaillés sont rangés sous « Analyses » dans la finance.
 - **Pièce « qui bloque »** : une pièce d'identité ou un permis manquant pour un client qui a une réservation. C'est une aide à l'écran : l'API n'impose toujours aucune pièce au départ.
 - **« Refuser » une demande** ouvre la fenêtre d'annulation existante, motif obligatoire. **« Clore le litige »** (Gérant) ouvre la section Litige existante.
-- **« À partir de »** sur la page publique : le plus petit tarif journalier des véhicules affichés, dans la devise la plus fréquente du catalogue.
+- **« À partir de »** sur la page publique : le plus petit tarif journalier des véhicules affichés, en FCFA.
 - **Sur téléphone, la page publique montre 3 véhicules puis « Voir les N autres »**, comme la maquette.
 - **Contour de focus corrigé partout.** En Tailwind 4, `outline-none` annulait le contour de 2 px : le focus était presque invisible dans toute l'application. Remplacé par `outline-hidden` et `focus-visible:outline-solid`. Commit `aa84693`.
 - **Nouveau jeton `--destructive-text`** (#ff8a80 en sombre) : le rouge plein ne donnait que 2,49 de contraste sur une carte sombre. Ajouté dans `docs/design.md`.
@@ -58,56 +104,54 @@ Celles que vous pourriez contester d'abord :
 
 Lectures ajoutées à l'API, toutes filtrées par agence :
 
+- `vehicles.presence` (finitions), avec son test ;
 - `contacts.situations` et `invoices.balances`, chacune avec son test d'isolation ;
 - des champs en plus dans des lectures existantes : catégorie, couleur et photos du véhicule, liste des impayés ;
 - la page publique renvoie le type, la catégorie et la couleur du véhicule pour choisir le dessin. Le test « returns public fields and nothing else » est mis à jour et reste une liste exacte : la plaque et le numéro de série restent cachés.
 
 Aucune table, aucune migration, aucune règle de gestion modifiée.
 
-## 5. Contrôles
+## 6. Contrôles
 
-| | Avant (`e86732c`) | Après |
+| | Avant les finitions (`bb65a4c`) | Après |
 | --- | --- | --- |
 | check-types | 13/13 | 13/13 |
-| lint | 9/9 | 9/9 |
-| tests (9 paquets) | 949, 0 échec | 954, 0 échec |
-| tests app | | 138, 0 échec (dont la grille de 8) |
-| tests API | | 443, 0 échec |
+| lint | 9/9 (avertissements déjà présents) | 9/9 (mêmes avertissements) |
+| tests (9 paquets) | 9/9 | 9/9 |
+| tests API | | 456, 0 échec |
+| tests app | | 141, 0 échec (dont la grille de 8) |
+| tests agent | | 209, 0 échec |
 
-Vu à l'écran, avec Chrome sans interface sur les données de démonstration :
+**Test fragile, déjà présent avant mon travail.** Le test de l'agent « keeps one row… » partage la base de test avec les autres paquets. Lancé en même temps qu'eux, il a échoué une fois sur deux pendant mes essais ; seul, il passe à chaque fois. Je ne l'ai pas modifié.
 
-- **Écrans de l'application** (accueil, contrats, deux fiches contrat, planning, disponibilité, flotte, fiche véhicule, clients, dossier, factures, finance, paramètres) :
-  - à 360, 768 et 1280 px ;
-  - en Gérant clair et en Employé sombre.
-- **Page publique** (accueil, fiche véhicule, demande) à 360, 768 et 1280 px. Elle reste claire quand le téléphone est en sombre.
-- **Débordement horizontal :** aucun. Seuls défilent sur le côté :
-  - la grille du planning (permis) ;
-  - les bandes de puces (onglets de contrats, types de véhicules, menu des paramètres, onglets des fiches sur téléphone), voulu.
-- **Cas limites :**
-  - 60 véhicules : l'accueil montre d'abord ceux qui ont un événement, puis « Voir la flotte » ;
-  - nom de client de 40 caractères : coupé proprement, sans débordement ;
-  - agence sans ville ni logo : « Votre voiture vous attend » et initiales.
+Vu à l'écran, dans Chrome sans interface, sur la démo recréée depuis une base vide :
 
-  Les données ajoutées pour ces essais sont retirées.
-- **Montant de 125 000 000 FCFA :** reste dans sa carte en finance.
-- **Contrastes mesurés** sur les jetons, en clair et en sombre :
-  - texte : 4,5 au moins partout ;
-  - contours de champ : 3,22 au moins ;
-  - pastilles d'état : 6,29 au moins.
-- **Clavier seul :**
-  - ordre du focus et contour visible sur la connexion, la liste des contrats (lien « Aller au contenu » en premier), l'accueil public et le formulaire de demande en entier ;
-  - les parcours de départ et de retour s'ouvrent et affichent leurs étapes.
-- **Erreurs console :** aucune sur ces écrans après correction.
+- **En Gérant, en clair :** accueil, contrats, fiche contrat, flotte, formulaire véhicule, fiche véhicule, clients, dossier client, client suspendu, finance, planning, disponibilité, factures, page publique.
+- **Aussi :** l'Employé en sombre sur l'accueil, l'Employé sur la finance (refusé), la fiche contrat en sombre.
+- **Débordement horizontal :** aucun sur la page. Seuls défilent sur le côté la grille du planning et les bandes d'onglets ou de puces, ce qui est voulu.
+- **Erreurs console :** aucune sur ces écrans après la correction du doublon de la fiche client.
 
-## 6. Ce qui n'a pas été vérifié
+Défauts vus, déjà là avant les finitions, non corrigés :
 
-- Un vrai téléphone, le toucher et le zoom à 200 %.
-- Le temps de chargement sur réseau mobile lent (objectif : 3 s). La page publique dessine tout en SVG, sans image à télécharger, mais rien n'est mesuré.
-- Un départ ou un retour enregistré de bout en bout au clavier : l'outil de capture ne remplit pas de formulaire. Seuls l'ouverture des parcours et l'ordre du focus sont vérifiés.
-- L'état « aucun véhicule » d'une agence vide : pas d'agence vide dans la démo.
-- L'ouverture du repli « Analyses » en finance.
-- Le Gérant en sombre et l'Employé en clair sur chaque écran : chaque écran est vu dans une seule des deux combinaisons (Gérant clair, Employé sombre).
+- **Détails du contrat :** le mode de caution s'affiche brut (« MOBILE_MONEY ») et le prix par jour est coupé (« 50 00… ») dans la colonne étroite.
+- **Accueil :** la démo n'a pas de facture, donc l'accueil affiche « Facturé 0 FCFA » et « Reste à encaisser 0 FCFA ».
+- **Parcours de retour :** l'étape « Dégâts » reste « à faire » quand on la passe sans dégât.
+- **Catalogue public :** le sous-titre des cartes montre le nom de la catégorie de l'agence, pas le type de véhicule.
 
-## 7. Captures
+## 7. Ce qui n'a pas été vérifié
 
-`docs/captures-interface-v2/` : 39 captures, données de démonstration uniquement. Elles couvrent l'accueil, les contrats, la fiche contrat, la flotte, les clients, la finance et le planning à 360, 768 et 1280 px, plus le sombre, l'Employé, la connexion, la page publique, la demande, et les parcours de départ et de retour.
+- **Connexion Google :** une vraie connexion suivie de `demo:access`.
+- **Démarrage :** `bun run dev` en une seule commande, et `bun run db:migrate` (j'ai utilisé `db:deploy`, qui applique les migrations existantes sans en créer).
+- **Vrai téléphone :** le toucher, le zoom à 200 %, la 3G réelle.
+- **Objectif de 3 s :** tenu sur 4G lente, pas sur 3G lente (environ 4,7 s).
+- **Sombre et rôles :** le Gérant en sombre et l'Employé en clair sur chaque écran.
+
+## 8. Captures
+
+`docs/captures-interface-v2/` : 64 captures, données de démonstration uniquement, refaites sur la nouvelle démo.
+
+- Écrans 01 à 13 : à 360, 768 et 1280 px selon l'écran.
+- 17 et 18 : dossier client et client suspendu.
+- 19 : formulaire véhicule avec le type de voiture.
+- 20 : le parc avec « Mercedes-Benz Sprinter » aux trois largeurs.
+- 21 : les parcours de départ, de retour, de demande en ligne, et l'agence sans véhicule.
