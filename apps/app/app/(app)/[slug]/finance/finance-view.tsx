@@ -22,11 +22,9 @@ import { AreaTrend, DonutStat } from "@/components/dashboard-charts";
 import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
-import {
-	FinancePeriodBar,
-	PeriodFigures,
-	VehicleResults,
-} from "./vehicle-results";
+import { KpiSection } from "../kpi-section";
+import { FinanceAnalyses, FinanceBoard } from "./finance-board";
+import { PeriodFigures, VehicleResults } from "./vehicle-results";
 
 type TopVehicle = RouterOutputs["profitability"]["topVehicles"][number];
 type TopClient = RouterOutputs["profitability"]["topClients"][number];
@@ -196,272 +194,283 @@ export function FinanceView() {
 
 	return (
 		<div className="flex flex-col gap-8">
-			<FinancePeriodBar />
+			<FinanceBoard />
 
-			<PeriodFigures />
+			<FinanceAnalyses>
+				<PeriodFigures />
 
-			<DashboardSection
-				title={t.finance.chiffreDAffaires}
-				description={t.finance.depuisLeDebutDeLActivite}
-			>
-				<StatGroup>
-					<StatCard
-						label={t.finance.caDepuisLeDebut}
-						value={money(data.lifetime.revenueCents)}
-						description={exact(data.lifetime.revenueCents)}
-					/>
-					<StatCard
-						label={t.finance.depensesDepuisLeDebut}
-						value={money(data.lifetime.expensesCents)}
-						description={exact(data.lifetime.expensesCents)}
-					/>
-					<StatCard
-						label={t.finance.seuilDeRentabilite}
-						value={money(data.lifetime.minimumRevenueToBeProfitableCents)}
-						description={t.finance.revenusMinimumPourCouvrirTousLes}
-					/>
-					<StatCard
-						label={t.finance.net}
-						value={money(data.lifetime.netCents)}
-						description={t.finance.marginOf(
-							ratio(data.lifetime.netCents, data.lifetime.revenueCents),
-						)}
-					/>
-					<StatCard
-						label={t.finance.ceMoisCiVsLAn}
-						value={money(data.monthly.revenueCents)}
-						delta={changeDelta(
-							data.monthly.revenueCents,
-							data.previousYearMonth.revenueCents,
-							t.finance.sameMonthLastYear(
-								money(data.previousYearMonth.revenueCents),
-							),
-						)}
-					/>
-				</StatGroup>
-			</DashboardSection>
+				<KpiSection picker={false} />
 
-			<DashboardSection
-				title={t.finance.poidsDuFinancement}
-				description={t.finance.partDuCreditDuLeasingEt}
-			>
-				<StatGroup>
-					<StatCard
-						label={t.finance.credit}
-						value={money(expenses.loanCents)}
-						description={t.finance.shareOfCharges(
-							ratio(expenses.loanCents, data.lifetime.expensesCents),
-						)}
-					/>
-					<StatCard
-						label={t.finance.leasing}
-						value={money(expenses.leasingCents)}
-						description={t.finance.shareOfCharges(
-							ratio(expenses.leasingCents, data.lifetime.expensesCents),
-						)}
-					/>
-					<StatCard
-						label={t.finance.achatsComptants}
-						value={money(expenses.purchaseCents)}
-						description={t.finance.shareOfCharges(
-							ratio(expenses.purchaseCents, data.lifetime.expensesCents),
-						)}
-					/>
-					<StatCard
-						label={t.finance.amortissementCredit}
-						value={money(expenses.amortizationCents)}
-						description={t.finance.shareOfCharges(
-							ratio(expenses.amortizationCents, data.lifetime.expensesCents),
-						)}
-					/>
-					<StatCard
-						label={t.finance.financementTotal}
-						value={money(expenses.financingCents)}
-						description={t.finance.shareOfCharges(
-							ratio(expenses.financingCents, data.lifetime.expensesCents),
-						)}
-					/>
-					<StatCard
-						label={t.finance.resteChargesEntretienIncidents}
-						value={money(data.lifetime.expensesCents - expenses.financingCents)}
-						description={t.finance.shareOfCharges(
-							ratio(
+				<DashboardSection
+					title={t.finance.chiffreDAffaires}
+					description={t.finance.depuisLeDebutDeLActivite}
+				>
+					<StatGroup>
+						<StatCard
+							label={t.finance.caDepuisLeDebut}
+							value={money(data.lifetime.revenueCents)}
+							description={exact(data.lifetime.revenueCents)}
+						/>
+						<StatCard
+							label={t.finance.depensesDepuisLeDebut}
+							value={money(data.lifetime.expensesCents)}
+							description={exact(data.lifetime.expensesCents)}
+						/>
+						<StatCard
+							label={t.finance.seuilDeRentabilite}
+							value={money(data.lifetime.minimumRevenueToBeProfitableCents)}
+							description={t.finance.revenusMinimumPourCouvrirTousLes}
+						/>
+						<StatCard
+							label={t.finance.net}
+							value={money(data.lifetime.netCents)}
+							description={t.finance.marginOf(
+								ratio(data.lifetime.netCents, data.lifetime.revenueCents),
+							)}
+						/>
+						<StatCard
+							label={t.finance.ceMoisCiVsLAn}
+							value={money(data.monthly.revenueCents)}
+							delta={changeDelta(
+								data.monthly.revenueCents,
+								data.previousYearMonth.revenueCents,
+								t.finance.sameMonthLastYear(
+									money(data.previousYearMonth.revenueCents),
+								),
+							)}
+						/>
+					</StatGroup>
+				</DashboardSection>
+
+				<DashboardSection
+					title={t.finance.poidsDuFinancement}
+					description={t.finance.partDuCreditDuLeasingEt}
+				>
+					<StatGroup>
+						<StatCard
+							label={t.finance.credit}
+							value={money(expenses.loanCents)}
+							description={t.finance.shareOfCharges(
+								ratio(expenses.loanCents, data.lifetime.expensesCents),
+							)}
+						/>
+						<StatCard
+							label={t.finance.leasing}
+							value={money(expenses.leasingCents)}
+							description={t.finance.shareOfCharges(
+								ratio(expenses.leasingCents, data.lifetime.expensesCents),
+							)}
+						/>
+						<StatCard
+							label={t.finance.achatsComptants}
+							value={money(expenses.purchaseCents)}
+							description={t.finance.shareOfCharges(
+								ratio(expenses.purchaseCents, data.lifetime.expensesCents),
+							)}
+						/>
+						<StatCard
+							label={t.finance.amortissementCredit}
+							value={money(expenses.amortizationCents)}
+							description={t.finance.shareOfCharges(
+								ratio(expenses.amortizationCents, data.lifetime.expensesCents),
+							)}
+						/>
+						<StatCard
+							label={t.finance.financementTotal}
+							value={money(expenses.financingCents)}
+							description={t.finance.shareOfCharges(
+								ratio(expenses.financingCents, data.lifetime.expensesCents),
+							)}
+						/>
+						<StatCard
+							label={t.finance.resteChargesEntretienIncidents}
+							value={money(
 								data.lifetime.expensesCents - expenses.financingCents,
-								data.lifetime.expensesCents,
-							),
-						)}
-					/>
-				</StatGroup>
-			</DashboardSection>
+							)}
+							description={t.finance.shareOfCharges(
+								ratio(
+									data.lifetime.expensesCents - expenses.financingCents,
+									data.lifetime.expensesCents,
+								),
+							)}
+						/>
+					</StatGroup>
+				</DashboardSection>
 
-			<DashboardSection
-				title={t.finance.graphiques}
-				description={t.finance.graphiquesAide}
-			>
-				<DashboardRow split="even">
-					<ChartViewCard
-						className="min-w-0"
-						title={t.finance.revenusEtDepenses}
-						description={`${t.finance.sixDerniersMoisSurLEnsemble}. ${unit}`}
-						labels={VIEW_LABELS}
-						chart={
-							hasTrend ? (
-								<div className="flex flex-1 flex-col justify-center py-4">
-									<AreaTrend
-										data={data.trend}
-										config={TREND_CONFIG}
-										xKey="month"
-										height={220}
-										variant="gradient"
-										showLegend
-										formatValue={exact}
+				<DashboardSection
+					title={t.finance.graphiques}
+					description={t.finance.graphiquesAide}
+				>
+					<DashboardRow split="even">
+						<ChartViewCard
+							className="min-w-0"
+							title={t.finance.revenusEtDepenses}
+							description={`${t.finance.sixDerniersMoisSurLEnsemble}. ${unit}`}
+							labels={VIEW_LABELS}
+							chart={
+								hasTrend ? (
+									<div className="flex flex-1 flex-col justify-center py-4">
+										<AreaTrend
+											data={data.trend}
+											config={TREND_CONFIG}
+											xKey="month"
+											height={220}
+											variant="gradient"
+											showLegend
+											formatValue={exact}
+										/>
+									</div>
+								) : (
+									<EmptyChart
+										label={t.finance.aucunRevenuOuCoutEnregistrePour}
 									/>
-								</div>
-							) : (
-								<EmptyChart label={t.finance.aucunRevenuOuCoutEnregistrePour} />
-							)
-						}
-						table={<TrendTable trend={data.trend} money={exact} />}
-					/>
+								)
+							}
+							table={<TrendTable trend={data.trend} money={exact} />}
+						/>
 
-					<ChartViewCard
-						className="min-w-0"
-						title={t.finance.compositionDesCharges}
-						description={`${t.finance.creditLeasingChargesEntretienEtIncidents}, ${t.finance.depuisLeDebutDeLActivite.toLowerCase()}. ${unit}`}
-						labels={VIEW_LABELS}
-						chart={
-							expenseSlices.length > 0 ? (
-								<DonutWithLegend
+						<ChartViewCard
+							className="min-w-0"
+							title={t.finance.compositionDesCharges}
+							description={`${t.finance.creditLeasingChargesEntretienEtIncidents}, ${t.finance.depuisLeDebutDeLActivite.toLowerCase()}. ${unit}`}
+							labels={VIEW_LABELS}
+							chart={
+								expenseSlices.length > 0 ? (
+									<DonutWithLegend
+										slices={expenseSlices}
+										centerValue={money(data.lifetime.expensesCents)}
+										centerLabel={t.finance.depenses2}
+										money={money}
+										exact={exact}
+									/>
+								) : (
+									<EmptyChart
+										label={t.finance.aucuneChargeEnregistreePourLeMoment}
+									/>
+								)
+							}
+							table={
+								<SliceTable
 									slices={expenseSlices}
-									centerValue={money(data.lifetime.expensesCents)}
-									centerLabel={t.finance.depenses2}
-									money={money}
-									exact={exact}
+									header={t.finance.poste}
+									money={exact}
+									ratio={ratio}
+									empty={t.finance.aucuneChargeEnregistreePourLeMoment}
 								/>
-							) : (
-								<EmptyChart
-									label={t.finance.aucuneChargeEnregistreePourLeMoment}
-								/>
-							)
-						}
-						table={
-							<SliceTable
-								slices={expenseSlices}
-								header={t.finance.poste}
-								money={exact}
-								ratio={ratio}
-								empty={t.finance.aucuneChargeEnregistreePourLeMoment}
-							/>
-						}
-					/>
-				</DashboardRow>
+							}
+						/>
+					</DashboardRow>
 
-				<DashboardRow split="even">
-					<ChartViewCard
-						className="min-w-0"
-						title={t.finance.evolutionDeLaMarge}
-						description={`${t.finance.margeNetteNetRevenusSixDerniers}. ${t.finance.enPourcentage}`}
-						labels={VIEW_LABELS}
-						chart={
-							hasMarginTrend ? (
-								<div className="flex flex-1 flex-col justify-center py-4">
-									<AreaTrend
-										data={marginTrend}
-										config={MARGIN_CONFIG}
-										xKey="month"
-										height={180}
-										variant="gradient"
-										formatValue={(value) => formatPercent(Number(value))}
+					<DashboardRow split="even">
+						<ChartViewCard
+							className="min-w-0"
+							title={t.finance.evolutionDeLaMarge}
+							description={`${t.finance.margeNetteNetRevenusSixDerniers}. ${t.finance.enPourcentage}`}
+							labels={VIEW_LABELS}
+							chart={
+								hasMarginTrend ? (
+									<div className="flex flex-1 flex-col justify-center py-4">
+										<AreaTrend
+											data={marginTrend}
+											config={MARGIN_CONFIG}
+											xKey="month"
+											height={180}
+											variant="gradient"
+											formatValue={(value) => formatPercent(Number(value))}
+										/>
+									</div>
+								) : (
+									<EmptyChart
+										label={t.finance.aucunRevenuEnregistrePourLeMoment}
 									/>
-								</div>
-							) : (
-								<EmptyChart
-									label={t.finance.aucunRevenuEnregistrePourLeMoment}
-								/>
-							)
-						}
-						table={<MarginTable trend={marginTrend} />}
-					/>
+								)
+							}
+							table={<MarginTable trend={marginTrend} />}
+						/>
+
+						<ChartViewCard
+							className="min-w-0"
+							title={t.finance.repartitionDuCaParType}
+							description={`${t.finance.revenusEtMargeNetteParType}. ${unit}`}
+							labels={VIEW_LABELS}
+							chart={
+								segmentSlices.length > 0 ? (
+									<DonutWithLegend
+										slices={segmentSlices}
+										centerValue={money(data.lifetime.revenueCents)}
+										centerLabel={t.finance.caTotal}
+										money={money}
+										exact={exact}
+									/>
+								) : (
+									<EmptyChart label={t.finance.aucunRevenuParTypePourLe} />
+								)
+							}
+							table={
+								<SegmentTable segments={segments} money={exact} ratio={ratio} />
+							}
+						/>
+					</DashboardRow>
 
 					<ChartViewCard
 						className="min-w-0"
-						title={t.finance.repartitionDuCaParType}
-						description={`${t.finance.revenusEtMargeNetteParType}. ${unit}`}
+						title={t.finance.repartitionDuCaParClient}
+						description={`${t.finance.chiffreDAffairesCumuleParClient}. ${unit}`}
 						labels={VIEW_LABELS}
 						chart={
-							segmentSlices.length > 0 ? (
+							clientSlices.length > 0 ? (
 								<DonutWithLegend
-									slices={segmentSlices}
-									centerValue={money(data.lifetime.revenueCents)}
-									centerLabel={t.finance.caTotal}
+									slices={clientSlices}
+									centerValue={money(
+										clientSlices.reduce(
+											(total, slice) => total + slice.value,
+											0,
+										),
+									)}
+									centerLabel={t.finance.topClients2}
 									money={money}
 									exact={exact}
 								/>
 							) : (
-								<EmptyChart label={t.finance.aucunRevenuParTypePourLe} />
+								<EmptyChart
+									label={t.finance.aucunClientAvecDesPaiementsEnregistres}
+								/>
 							)
 						}
-						table={
-							<SegmentTable segments={segments} money={exact} ratio={ratio} />
-						}
+						table={<ClientTable clients={clients} money={exact} />}
 					/>
-				</DashboardRow>
+				</DashboardSection>
 
-				<ChartViewCard
-					className="min-w-0"
-					title={t.finance.repartitionDuCaParClient}
-					description={`${t.finance.chiffreDAffairesCumuleParClient}. ${unit}`}
-					labels={VIEW_LABELS}
-					chart={
-						clientSlices.length > 0 ? (
-							<DonutWithLegend
-								slices={clientSlices}
-								centerValue={money(
-									clientSlices.reduce((total, slice) => total + slice.value, 0),
-								)}
-								centerLabel={t.finance.topClients2}
-								money={money}
-								exact={exact}
+				<VehicleResults />
+
+				<DashboardSection
+					title={t.finance.classement}
+					description={`${t.finance.depuisLeDebutDeLActivite}. ${unit}`}
+				>
+					<DashboardRow split="even">
+						<div className="flex min-w-0 flex-col gap-2">
+							<h3 className="font-semibold text-base">
+								{t.finance.vehiculesLesPlusRentables}
+							</h3>
+							<VehicleTable
+								vehicles={mostProfitable}
+								money={exact}
+								metric="net"
 							/>
-						) : (
-							<EmptyChart
-								label={t.finance.aucunClientAvecDesPaiementsEnregistres}
+						</div>
+						<div className="flex min-w-0 flex-col gap-2">
+							<h3 className="font-semibold text-base">
+								{t.finance.vehiculesQuiRapportentLePlus}
+							</h3>
+							<VehicleTable
+								vehicles={mostRevenue}
+								money={exact}
+								metric="revenue"
 							/>
-						)
-					}
-					table={<ClientTable clients={clients} money={exact} />}
-				/>
-			</DashboardSection>
-
-			<VehicleResults />
-
-			<DashboardSection
-				title={t.finance.classement}
-				description={`${t.finance.depuisLeDebutDeLActivite}. ${unit}`}
-			>
-				<DashboardRow split="even">
-					<div className="flex min-w-0 flex-col gap-2">
-						<h3 className="font-semibold text-base">
-							{t.finance.vehiculesLesPlusRentables}
-						</h3>
-						<VehicleTable
-							vehicles={mostProfitable}
-							money={exact}
-							metric="net"
-						/>
-					</div>
-					<div className="flex min-w-0 flex-col gap-2">
-						<h3 className="font-semibold text-base">
-							{t.finance.vehiculesQuiRapportentLePlus}
-						</h3>
-						<VehicleTable
-							vehicles={mostRevenue}
-							money={exact}
-							metric="revenue"
-						/>
-					</div>
-				</DashboardRow>
-			</DashboardSection>
+						</div>
+					</DashboardRow>
+				</DashboardSection>
+			</FinanceAnalyses>
 		</div>
 	);
 }

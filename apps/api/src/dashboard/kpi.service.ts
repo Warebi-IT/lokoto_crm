@@ -91,6 +91,8 @@ export function occupiedDays(
 	return count;
 }
 
+const UNPAID_LIST_LIMIT = 20;
+
 @Injectable()
 export class KpiService {
 	constructor(
@@ -382,8 +384,12 @@ export class KpiService {
 					none: { kind: InvoiceKind.INVOICE, status: InvoiceStatus.PAID },
 				},
 			},
+			orderBy: { endDate: "asc" },
 			select: {
 				...CHARGE_SELECT,
+				id: true,
+				endDate: true,
+				contact: { select: { firstName: true, lastName: true } },
 				invoices: {
 					where: {
 						kind: InvoiceKind.INVOICE,
@@ -396,6 +402,12 @@ export class KpiService {
 
 		let count = 0;
 		let cents = 0;
+		const items: {
+			id: string;
+			name: string;
+			endDate: string;
+			balanceCents: number;
+		}[] = [];
 		for (const contract of contracts) {
 			const due =
 				contract.invoices[0]?.total ?? linesTotal(contractLines(contract));
@@ -403,8 +415,18 @@ export class KpiService {
 			if (balance <= 0) continue;
 			count += 1;
 			cents += balance;
+			if (items.length < UNPAID_LIST_LIMIT) {
+				items.push({
+					id: contract.id,
+					name: [contract.contact.firstName, contract.contact.lastName]
+						.filter(Boolean)
+						.join(" "),
+					endDate: contract.endDate.toISOString(),
+					balanceCents: balance,
+				});
+			}
 		}
 
-		return { count, cents };
+		return { count, cents, contracts: items };
 	}
 }

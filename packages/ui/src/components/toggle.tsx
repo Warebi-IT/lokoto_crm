@@ -13,12 +13,15 @@ const toggleVariants = cva(
 				default: "bg-transparent",
 				outline:
 					"border border-input bg-transparent hover:bg-muted data-[state=on]:border-ring data-[state=on]:bg-background data-[state=on]:ring-1 data-[state=on]:ring-ring/30",
+				segmented:
+					"rounded-full text-foreground text-sm data-[state=on]:bg-ink data-[state=on]:text-ink-foreground data-[state=on]:hover:bg-ink data-[state=on]:hover:text-ink-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 focus-visible:ring-0",
 			},
 			size: {
 				default:
 					"h-8 min-w-8 px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
 				sm: "h-7 min-w-7 rounded-md px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
 				lg: "h-9 min-w-9 px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+				segment: "h-10 min-w-10 px-2 pointer-coarse:h-12 sm:px-4",
 			},
 		},
 		defaultVariants: {

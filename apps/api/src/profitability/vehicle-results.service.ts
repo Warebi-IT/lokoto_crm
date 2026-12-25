@@ -92,6 +92,10 @@ export class VehicleResultsService {
 						make: true,
 						model: true,
 						plateNumber: true,
+						type: true,
+						marketCategory: true,
+						color: true,
+						photoUrls: true,
 						category: { select: { name: true } },
 					},
 				}),
@@ -252,6 +256,12 @@ export class VehicleResultsService {
 					plateNumber: vehicle.plateNumber,
 					name: `${vehicle.make} ${vehicle.model}`,
 					category: vehicle.category?.name ?? null,
+					visual: {
+						type: vehicle.type,
+						marketCategory: vehicle.marketCategory,
+						color: vehicle.color,
+						photoUrls: vehicle.photoUrls,
+					},
 					...values,
 					resultCents,
 					netCents:

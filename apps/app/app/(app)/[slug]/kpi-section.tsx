@@ -23,13 +23,13 @@ const CELL = "px-4 py-2 align-middle";
 const percent = (value: number | null) =>
 	value === null ? "—" : formatPercent(value);
 
-export function KpiSection() {
+export function KpiSection({ picker = true }: { picker?: boolean }) {
 	const mayView = usePermission("revenue.view");
 
-	return mayView ? <Kpi /> : null;
+	return mayView ? <Kpi picker={picker} /> : null;
 }
 
-function Kpi() {
+function Kpi({ picker }: { picker: boolean }) {
 	const trpc = useTRPC();
 	const { input, ready } = usePeriod();
 	const query = useQuery({
@@ -43,7 +43,7 @@ function Kpi() {
 		<DashboardSection
 			title={t.indicators.titre}
 			description={t.indicators.description}
-			action={<PeriodPicker />}
+			action={picker ? <PeriodPicker /> : undefined}
 		>
 			{!ready ? (
 				<p className="text-muted-foreground text-sm">

@@ -98,4 +98,33 @@ export const finance = {
 	montant: "Montant",
 	part: "Part",
 	classement: "Classement des véhicules",
+	ceQuIlVousReste: "Ce qu’il vous reste",
+	resteTexte: (collected: string) =>
+		`Sur ${collected} encaissés, une fois payés l’entretien, les assurances, les charges et les crédits.`,
+	resteNegatif: "Les dépenses de la période dépassent ce qui a été encaissé.",
+	aEncaisser: "À encaisser",
+	nonSoldes: (count: number) =>
+		count === 0
+			? "Tous les contrats terminés sont soldés."
+			: `${count} ${count > 1 ? "contrats terminés ne sont pas soldés" : "contrat terminé n’est pas soldé"}.`,
+	voirLesContrats: (count: number) =>
+		count > 1 ? `Voir les ${count} contrats` : "Voir le contrat",
+	ouEstPasseLArgent: "Où est passé l’argent",
+	encaisse: "Encaissé",
+	encaisseAide: "Paiements reçus, hors cautions",
+	entretienAssurances: "Entretien, assurances et taxes",
+	autresCharges: "Autres charges et incidents",
+	creditsLeasings: "Crédits et leasings",
+	reste: "Reste",
+	resteAide: (share: string) => `${share} de l’encaissé`,
+	parVehicule: "Ce que rapporte chaque véhicule",
+	charges: "Charges",
+	resteUnite: (unit: string) => `Reste (${unit})`,
+	analyses: "Analyses",
+	analysesAide:
+		"Indicateurs de la période, chiffre d’affaires depuis le début, financement et graphiques.",
+	afficherAnalyses: "Afficher les analyses",
+	masquerAnalyses: "Masquer les analyses",
+	colonneVehicule: "Véhicule",
+	aucunVehicule: "Aucun véhicule sur cette période.",
 } as const;

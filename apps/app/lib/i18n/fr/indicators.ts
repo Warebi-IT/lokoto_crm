@@ -5,8 +5,8 @@ export const indicators = {
 	periodes: {
 		today: "Aujourd’hui",
 		week: "7 jours",
-		month: "Mois en cours",
-		custom: "Personnalisée",
+		month: "Ce mois",
+		custom: "Choisir",
 	},
 	du: "Du",
 	au: "Au",

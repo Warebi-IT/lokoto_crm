@@ -326,7 +326,12 @@ describe("indicators, checked by hand on three contracts", () => {
 
 		expect(data.collectedCents).toBe(14_000_000);
 		expect(data.billedCents).toBe(30_000_000);
-		expect(data.unpaid).toEqual({ count: 2, cents: 24_000_000 });
+		expect(data.unpaid.count).toBe(2);
+		expect(data.unpaid.cents).toBe(24_000_000);
+		expect(data.unpaid.contracts).toHaveLength(2);
+		expect(
+			data.unpaid.contracts.reduce((sum, row) => sum + row.balanceCents, 0),
+		).toBe(24_000_000);
 		expect(data.topVehicles.map((row) => row.billedCents)).toEqual([
 			21_000_000, 9_000_000,
 		]);

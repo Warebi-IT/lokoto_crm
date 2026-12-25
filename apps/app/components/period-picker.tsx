@@ -24,12 +24,12 @@ export function PeriodPicker() {
 	const [{ period, from, to }, setPeriod] = useQueryStates(periodParsers);
 
 	return (
-		<div className="flex flex-wrap items-center gap-2">
+		<div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
 			<ToggleGroup
 				type="single"
-				variant="outline"
-				size="sm"
-				spacing={0}
+				variant="segmented"
+				size="segment"
+				spacing={1}
 				value={period}
 				onValueChange={(next) => {
 					if (isPreset(next)) void setPeriod({ period: next });

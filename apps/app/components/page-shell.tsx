@@ -39,7 +39,7 @@ function PageShellHeader({
 			)}
 			{...props}
 		>
-			<div className="grid grid-cols-1 items-center gap-x-4 gap-y-1 md:grid-cols-[minmax(0,1fr)_auto]">
+			<div className="grid grid-cols-1 items-center gap-x-4 gap-y-1 lg:grid-cols-[minmax(16rem,1fr)_auto]">
 				{children}
 			</div>
 		</header>
@@ -80,7 +80,7 @@ function PageShellDescription({
 		<p
 			data-slot="page-shell-description"
 			className={cn(
-				"col-span-full row-start-2 text-balance text-base text-muted-foreground leading-6 md:col-span-1",
+				"col-span-full row-start-2 text-balance text-base text-muted-foreground leading-6 lg:col-span-1",
 				className,
 			)}
 			{...props}
@@ -96,7 +96,7 @@ function PageShellActions({
 		<div
 			data-slot="page-shell-actions"
 			className={cn(
-				"col-span-full row-start-3 flex flex-wrap items-center gap-2 md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:self-center md:justify-self-end",
+				"col-span-full row-start-3 flex min-w-0 flex-wrap items-center gap-2 pt-2 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:justify-end lg:self-center lg:justify-self-end lg:pt-0",
 				className,
 			)}
 			{...props}

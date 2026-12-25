@@ -26,7 +26,7 @@ import {
 	LocalRelativeTime,
 } from "@/components/local-date-time";
 import { t } from "@/lib/i18n";
-import { formatReported } from "@/lib/reported-money";
+import { reportedAmount } from "@/lib/reported-money";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { RentalContractsBulkActions } from "./rental-contracts-bulk-actions";
@@ -168,17 +168,22 @@ function AmountCell({ row }: { row: ContractRow }) {
 	const balances = useContext(BalancesContext);
 	const balance = balances[row.id];
 	if (row.totalAmountCents === null) return <EmptyCellValue />;
+	const shown = reportedAmount(row, row.totalAmountCents, row.currency);
+	const remaining =
+		balance && balance.currency !== shown.currency && row.totalAmountCents > 0
+			? Math.round(
+					(balance.balanceCents * shown.amountCents) / row.totalAmountCents,
+				)
+			: (balance?.balanceCents ?? 0);
 	return (
 		<span className="flex min-w-0 flex-col items-end">
 			<span className="truncate font-numeric font-semibold">
-				{formatReported(row, row.totalAmountCents, row.currency)}
+				{formatMoney(shown.amountCents, shown.currency)}
 			</span>
 			{balance ? (
 				<span className="truncate text-muted-foreground text-xs leading-4">
-					{balance.balanceCents > 0
-						? t.rentalContracts.reste(
-								formatMoney(balance.balanceCents, balance.currency),
-							)
+					{remaining > 0
+						? t.rentalContracts.reste(formatMoney(remaining, shown.currency))
 						: t.rentalContracts.paye}
 				</span>
 			) : null}
@@ -224,6 +229,7 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 		sortable: true,
 		hideable: false,
 		width: "w-[24%]",
+		hideBelow: "lg",
 		cell: (row) => <PeriodCell row={row} />,
 	},
 	{
@@ -231,7 +237,7 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 		header: t.rentalContracts.etat,
 		sortable: true,
 		hideable: false,
-		width: "w-[16%]",
+		width: "w-[20%]",
 		cell: (row) => <RentalStatusIndicator status={row.status} />,
 	},
 	{
