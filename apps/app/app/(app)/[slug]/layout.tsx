@@ -25,9 +25,7 @@ export default function AppLayout({
 			</a>
 			<div className="isolate flex h-svh">
 				<Suspense fallback={<AppIconRailFallback />}>
-					<HydrateClient>
-						<AppIconRail />
-					</HydrateClient>
+					<Rail />
 				</Suspense>
 
 				<div className="flex min-w-0 flex-1 flex-col">
@@ -83,6 +81,25 @@ async function WorkspaceHeader({
 					email: user.email,
 					image: user.image ?? null,
 				}}
+			/>
+		</HydrateClient>
+	);
+}
+
+async function Rail() {
+	await connection();
+	const { user } = await requireMailboxAccess();
+	await getServerQueryClient()
+		.fetchQuery(getServerTrpc().rentalContracts.pending.queryOptions())
+		.catch((error: unknown) => {
+			unstable_rethrow(error);
+			return null;
+		});
+
+	return (
+		<HydrateClient>
+			<AppIconRail
+				user={{ name: user.name, email: user.email, image: user.image ?? null }}
 			/>
 		</HydrateClient>
 	);

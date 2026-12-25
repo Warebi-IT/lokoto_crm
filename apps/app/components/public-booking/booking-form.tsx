@@ -231,7 +231,7 @@ export function BookingForm() {
 	const summary = (
 		<section
 			aria-labelledby={`${id}-summary`}
-			className="flex flex-col gap-4 rounded-xl border bg-card p-4"
+			className="flex flex-col gap-4 rounded-xl bg-card p-4"
 		>
 			<h2 id={`${id}-summary`} className="font-semibold">
 				{t.publicPage.recapitulatif}
@@ -556,7 +556,7 @@ function Confirmation({
 					<p className="text-muted-foreground">{t.publicPage.aucunPaiement}</p>
 				</div>
 
-				<div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+				<div className="flex flex-col gap-2 rounded-xl bg-card p-4">
 					<p className="text-muted-foreground text-sm">{t.publicPage.code}</p>
 					<div className="flex flex-wrap items-center gap-4">
 						<p className="font-numeric font-semibold text-display tracking-normal">
@@ -590,7 +590,7 @@ function Confirmation({
 					</ol>
 				</div>
 
-				<dl className="flex flex-col gap-2 rounded-xl border bg-card p-4 text-sm">
+				<dl className="flex flex-col gap-2 rounded-xl bg-card p-4 text-sm">
 					<SummaryRow label={t.publicPage.vehicule} value={vehicle} />
 					{from && to ? (
 						<SummaryRow

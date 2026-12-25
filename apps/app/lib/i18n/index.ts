@@ -16,6 +16,7 @@ import { fields } from "./fr/fields";
 import { finance } from "./fr/finance";
 import { fleet } from "./fr/fleet";
 import { handover } from "./fr/handover";
+import { home } from "./fr/home";
 import { indicators } from "./fr/indicators";
 import { marketplace } from "./fr/marketplace";
 import { navigation } from "./fr/navigation";
@@ -46,6 +47,7 @@ export const fr = {
 	finance,
 	fleet,
 	handover,
+	home,
 	indicators,
 	marketplace,
 	navigation,

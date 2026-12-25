@@ -23,6 +23,7 @@ export const navigation = {
 	laDeconnexionAEchoue: "La déconnexion a échoué.",
 	chargementDeLEnTete: "Chargement de l’en-tête…",
 	menuDuCompte: "Menu du compte",
+	rechercher: "Rechercher",
 	modeClair: "Mode clair",
 	modeSombre: "Mode sombre",
 	seDeconnecter: "Se déconnecter",

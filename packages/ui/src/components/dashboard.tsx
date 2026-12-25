@@ -12,7 +12,7 @@ function StatGroup({
 			className={cn("@container/stats", className)}
 			{...props}
 		>
-			<div className="grid grid-cols-1 gap-4 @md/stats:grid-cols-2 @4xl/stats:grid-cols-4 [&>[data-slot=stat-card]]:rounded-xl [&>[data-slot=stat-card]]:border [&>[data-slot=stat-card]]:bg-card">
+			<div className="grid grid-cols-1 gap-4 @md/stats:grid-cols-2 @4xl/stats:grid-cols-4 [&>[data-slot=stat-card]]:rounded-xl [&>[data-slot=stat-card]]:bg-card">
 				{children}
 			</div>
 		</div>
@@ -83,7 +83,7 @@ function ChartCard({
 		<div
 			data-slot="chart-card"
 			className={cn(
-				"flex flex-col rounded-xl border bg-card",
+				"flex flex-col rounded-xl bg-card",
 				className,
 			)}
 			{...props}
@@ -127,7 +127,7 @@ function KpiCard({
 		<div
 			data-slot="kpi-card"
 			className={cn(
-				"flex flex-col gap-4 rounded-xl border bg-card p-6 md:p-6",
+				"flex flex-col gap-4 rounded-xl bg-card p-6 md:p-6",
 				className,
 			)}
 			{...props}

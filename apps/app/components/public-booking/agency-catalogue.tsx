@@ -20,10 +20,7 @@ export function CatalogueSkeleton() {
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
 			{[0, 1, 2].map((index) => (
-				<div
-					key={index}
-					className="flex flex-col gap-4 rounded-xl border bg-card p-4"
-				>
+				<div key={index} className="flex flex-col gap-4 rounded-xl bg-card p-4">
 					<Skeleton className="aspect-3/2 w-full" />
 					<Skeleton className="h-6 w-2/3" />
 					<Skeleton className="h-8 w-1/2" />

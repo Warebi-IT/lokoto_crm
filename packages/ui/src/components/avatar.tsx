@@ -42,15 +42,27 @@ function AvatarImage({
 	);
 }
 
+const FALLBACK_TONE = {
+	muted: "bg-muted text-muted-foreground",
+	ink: "bg-ink font-semibold text-ink-foreground",
+	soft: "bg-panel font-semibold text-primary-text",
+	primary: "bg-primary font-semibold text-primary-foreground",
+} as const;
+
 function AvatarFallback({
 	className,
+	tone = "muted",
 	...props
-}: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
+}: React.ComponentProps<typeof AvatarPrimitive.Fallback> & {
+	tone?: keyof typeof FALLBACK_TONE;
+}) {
 	return (
 		<AvatarPrimitive.Fallback
 			data-slot="avatar-fallback"
+			data-tone={tone}
 			className={cn(
-				"flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs group-data-[size=xs]/avatar:text-[10px]",
+				"flex size-full items-center justify-center rounded-full text-sm group-data-[size=sm]/avatar:text-xs group-data-[size=xs]/avatar:text-[10px]",
+				FALLBACK_TONE[tone],
 				className,
 			)}
 			{...props}

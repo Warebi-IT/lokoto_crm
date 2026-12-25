@@ -181,7 +181,7 @@ export function CalendarPlanningView({
 				)}
 			</div>
 
-			<div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card">
+			<div className="min-h-0 flex-1 overflow-auto rounded-xl bg-card">
 				<div className="flex min-w-full">
 					<div className="sticky left-0 z-20 w-14 shrink-0 border-r bg-card">
 						<div className="sticky top-0 z-10 h-14 border-b bg-muted" />

@@ -21,7 +21,7 @@ Maquettes : `docs/maquettes/` (images, ecrans, vehicules). Brief complet : `docs
 
 - [x] 0 design.md Système
 - [x] 1 Corrections (vu à l’écran : fiches à 360, hydratation accueil/contrats/flotte/paramètres/planning/finance, métadonnées /a)
-- [ ] 2 Accueil
+- [x] 2 Fondations et accueil (vu à 360, 768, 1280, clair et sombre, Gérant et Employé)
 - [ ] 3 Contrats
 - [ ] 4 Flotte et clients
 - [ ] 5 Finance et autres écrans
@@ -36,4 +36,14 @@ Maquettes : `docs/maquettes/` (images, ecrans, vehicules). Brief complet : `docs
 - Bandeau de chiffres des fiches : `--panel` au lieu du vert (une seule carte forte par écran).
 - Tests API : une fois 2 échecs passagers en exécution parallèle, puis 0 sur deux relances.
 
+- Bouton « Nouvelle réservation » de l’en-tête en `ink` (noir) et non vert : la carte forte prime, comme le demande le prompt (la maquette le montre vert).
+- Titre de la carte forte « {client} veut louer {véhicule} », sans article : le genre du modèle n’est pas connu.
+- Les anciens blocs de l’accueil (contrats actifs, tâches en retard, tendances, indicateurs détaillés avec choix de période, bascule Moi/Équipe) sont retirés de l’accueil. Les indicateurs détaillés (`kpi-section.tsx`) seront rangés sous « Analyses » dans la finance à l’étape 5.
+- API : `rentalContracts.list` et `planning` renvoient en plus la catégorie, la couleur, l’état et les photos du véhicule ; `vehicles.expiring` renvoie le nom, la plaque et ces mêmes champs. Lectures existantes, déjà filtrées par agence ; aucune nouvelle route.
+- Barre latérale : 112 px de 768 à 1279 px (au lieu de 80) pour que « Disponibilité » tienne sans coupure.
+- Avatar : tons `muted`, `ink`, `soft`, `primary` ajoutés à `AvatarFallback`.
+
 ## Écarts avec les maquettes
+
+- Accueil : la date de réception d’une demande de démonstration est dans le futur (données de démo calées sur le 28 décembre), d’où « reçue dans 5 j ».
+- Accueil, sombre : une voiture noire se voit mal sur une carte sombre.

@@ -85,7 +85,7 @@ export function VehicleCard({
 	const total = days > 0 ? vehicle.estimateCents : null;
 
 	return (
-		<article className="relative flex h-full flex-col gap-4 rounded-xl border bg-card p-4 transition-colors duration-150 focus-within:outline-2 focus-within:outline-ring focus-within:outline-offset-2 hover:bg-muted">
+		<article className="relative flex h-full flex-col gap-4 rounded-xl bg-card p-4 transition-colors duration-150 focus-within:outline-2 focus-within:outline-ring focus-within:outline-offset-2 hover:bg-muted">
 			<VehiclePhoto
 				src={vehicle.photoUrls[0]}
 				alt={name}

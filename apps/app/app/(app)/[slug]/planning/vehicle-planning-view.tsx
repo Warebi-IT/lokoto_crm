@@ -198,7 +198,7 @@ export function VehiclePlanningView({
 				})}
 			</ul>
 
-			<div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card">
+			<div className="min-h-0 flex-1 overflow-auto rounded-xl bg-card">
 				<div className="grid min-w-max" style={{ gridTemplateColumns }}>
 					<div
 						className="sticky top-0 left-0 z-20 border-b bg-muted px-4 py-2 text-muted-foreground text-xs"

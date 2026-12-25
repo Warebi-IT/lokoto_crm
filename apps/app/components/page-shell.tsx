@@ -10,12 +10,12 @@ function PageShell({ className, ...props }: React.ComponentProps<"div">) {
 		<PageTransition>
 			<main
 				data-slot="page-shell-scroll"
-				className="flex min-w-0 flex-1 flex-col overflow-y-auto px-4 pt-6 pb-6 md:px-8 md:pt-8 md:pb-8"
+				className="flex min-w-0 flex-1 flex-col overflow-y-auto px-4 pt-2 pb-8 md:px-8 md:pt-8"
 			>
 				<div
 					data-slot="page-shell"
 					className={cn(
-						"mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-6",
+						"mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-8",
 						className,
 					)}
 					{...props}
@@ -39,7 +39,7 @@ function PageShellHeader({
 			)}
 			{...props}
 		>
-			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2">
+			<div className="grid grid-cols-1 items-center gap-x-4 gap-y-1 md:grid-cols-[minmax(0,1fr)_auto]">
 				{children}
 			</div>
 		</header>
@@ -64,7 +64,7 @@ function PageShellTitle({ className, ...props }: React.ComponentProps<"h1">) {
 		<h1
 			data-slot="page-shell-title"
 			className={cn(
-				"col-start-1 row-start-1 min-w-0 self-center text-balance font-medium text-2xl tracking-tight md:text-3xl",
+				"col-start-1 row-start-1 min-w-0 self-center text-balance wrap-break-word font-semibold text-display md:text-hero",
 				className,
 			)}
 			{...props}
@@ -80,7 +80,7 @@ function PageShellDescription({
 		<p
 			data-slot="page-shell-description"
 			className={cn(
-				"col-span-full row-start-2 text-balance text-muted-foreground text-sm",
+				"col-span-full row-start-2 text-balance text-base text-muted-foreground leading-6 md:col-span-1",
 				className,
 			)}
 			{...props}
@@ -96,7 +96,7 @@ function PageShellActions({
 		<div
 			data-slot="page-shell-actions"
 			className={cn(
-				"col-start-2 row-start-1 flex flex-wrap items-center gap-2 self-center justify-self-end",
+				"col-span-full row-start-3 flex flex-wrap items-center gap-2 md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:self-center md:justify-self-end",
 				className,
 			)}
 			{...props}
@@ -113,7 +113,7 @@ function PageShellContent({
 		<div
 			data-slot="page-shell-content"
 			className={cn(
-				"@container/page-content flex flex-1 flex-col gap-6",
+				"@container/page-content flex flex-1 flex-col gap-8",
 				className,
 			)}
 			{...props}

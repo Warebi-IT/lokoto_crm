@@ -271,10 +271,16 @@
 	--font-heading: var(--font-sans);
 	--text-hero: 2.5rem;
 	--text-hero--line-height: 3rem;
-	--text-hero--letter-spacing: -0.02em;
+	--text-hero--letter-spacing: -0.03em;
 	--text-display: 2rem;
 	--text-display--line-height: 2.5rem;
-	--text-display--letter-spacing: -0.02em;
+	--text-display--letter-spacing: -0.03em;
+	--text-figure: 2rem;
+	--text-figure--line-height: 2.5rem;
+	--text-figure--letter-spacing: -0.02em;
+	--text-figure-lg: 3rem;
+	--text-figure-lg--line-height: 3.5rem;
+	--text-figure-lg--letter-spacing: -0.02em;
 }
 
 .theme-light {

@@ -145,7 +145,7 @@ export function VehicleDetail() {
 
 					<section
 						aria-labelledby="prix"
-						className="flex flex-col gap-2 rounded-xl border bg-card p-4"
+						className="flex flex-col gap-2 rounded-xl bg-card p-4"
 					>
 						<h3 id="prix" className="font-semibold">
 							{t.publicPage.detailDuPrix}

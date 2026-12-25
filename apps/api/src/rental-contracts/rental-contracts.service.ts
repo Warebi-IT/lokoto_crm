@@ -147,6 +147,10 @@ const VEHICLE_SELECT = {
 	make: true,
 	model: true,
 	type: true,
+	marketCategory: true,
+	color: true,
+	status: true,
+	photoUrls: true,
 } as const;
 
 const NO_SHOW_GRACE_MS = 2 * 60 * 60 * 1000;

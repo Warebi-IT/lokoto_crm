@@ -181,7 +181,7 @@ export function AvailabilityView() {
 					title={t.availability.indisponibles}
 					description={t.availability.indisponiblesAide}
 				>
-					<ul className="flex flex-col divide-y rounded-xl border bg-card">
+					<ul className="flex flex-col divide-y rounded-xl bg-card">
 						{unavailable.map((vehicle) => (
 							<UnavailableLine key={vehicle.id} vehicle={vehicle} />
 						))}

@@ -474,7 +474,7 @@ export function DataTable<TRow, TSub = unknown>({
 					)}
 				>
 					{deferredRows.length === 0 ? (
-						<div className="flex min-h-40 items-center justify-center rounded-xl border bg-card px-4 py-8 text-center text-muted-foreground">
+						<div className="flex min-h-40 items-center justify-center rounded-xl bg-card px-4 py-8 text-center text-muted-foreground">
 							{loading ? <Spinner /> : (empty ?? labels.noResults)}
 						</div>
 					) : (
@@ -529,7 +529,7 @@ export function DataTable<TRow, TSub = unknown>({
 						tableClassName,
 					)}
 					containerClassName={cn(
-						"min-h-0 flex-1 overflow-auto rounded-xl border bg-card",
+						"min-h-0 flex-1 overflow-auto rounded-xl bg-card",
 						responsiveCards && "max-md:hidden",
 					)}
 					overlay={

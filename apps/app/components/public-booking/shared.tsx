@@ -211,7 +211,7 @@ export function PublicMessage({
 	actions?: ReactNode;
 }) {
 	return (
-		<section className="flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-6">
+		<section className="flex flex-col gap-4 rounded-xl bg-card p-4 md:p-6">
 			<h2 className="font-semibold text-xl leading-8">{title}</h2>
 			{children}
 			{actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}

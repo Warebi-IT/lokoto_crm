@@ -25,7 +25,7 @@ import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 import { AgentBuilderSidebar } from "@/components/agent-builder/agent-builder-sidebar";
 import { usePrefetchSection } from "@/components/crm/section-prefetch";
 import { useMobileNav } from "@/components/mobile-nav";
@@ -33,6 +33,7 @@ import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import { usePermission } from "@/lib/use-permission";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
+import { AccountPanel, type AppUser } from "./app-header";
 
 type RailItem = {
 	key: string;
@@ -185,7 +186,7 @@ function CountBadge({
 		<span
 			aria-hidden="true"
 			className={cn(
-				"inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sidebar-primary px-1 font-numeric font-semibold text-sidebar-primary-foreground text-xs leading-4",
+				"inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-highlight px-2 font-numeric font-semibold text-highlight-foreground text-xs leading-4",
 				className,
 			)}
 		>
@@ -221,21 +222,15 @@ function RailLink({
 			aria-label={countLabel(item, count)}
 			transitionTypes={["nav-lateral"]}
 			className={cn(
-				"relative flex min-h-16 w-full shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-sidebar-foreground outline-none transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring focus-visible:outline-offset-2",
-				"xl:min-h-10 xl:flex-row xl:justify-start xl:gap-4 xl:px-4",
-				active && "bg-sidebar-accent text-sidebar-accent-foreground",
+				"relative flex min-h-16 w-full shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-sidebar-foreground outline-none transition-colors duration-150 hover:bg-sidebar-accent/60 focus-visible:outline-2 focus-visible:outline-sidebar-ring focus-visible:outline-offset-2",
+				"xl:min-h-12 xl:flex-row xl:justify-start xl:gap-4 xl:rounded-full xl:px-4",
+				active && "bg-sidebar-accent font-semibold hover:bg-sidebar-accent",
 			)}
 		>
-			{active ? (
-				<span
-					aria-hidden="true"
-					className="absolute inset-y-2 left-0 w-1 rounded-full bg-sidebar-indicator"
-				/>
-			) : null}
 			<span className="relative flex">
 				<Icon
 					icon={item.icon}
-					className={cn("size-6 xl:size-4", active && "text-sidebar-primary")}
+					className={cn("size-6", active && "text-sidebar-primary")}
 				/>
 				<CountBadge
 					count={count}
@@ -251,16 +246,10 @@ function RailLink({
 }
 
 const BOTTOM_ITEM =
-	"relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-sidebar-foreground outline-none focus-visible:outline-2 focus-visible:outline-sidebar-ring focus-visible:-outline-offset-2";
+	"group/bottom relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-expanded:text-foreground";
 
-function BottomIndicator() {
-	return (
-		<span
-			aria-hidden="true"
-			className="absolute inset-x-4 top-0 h-1 rounded-full bg-sidebar-indicator"
-		/>
-	);
-}
+const BOTTOM_ICON =
+	"relative flex h-8 w-14 items-center justify-center rounded-full group-aria-[current=page]/bottom:bg-highlight group-aria-[current=page]/bottom:text-highlight-foreground";
 
 function BottomLink({
 	item,
@@ -280,18 +269,11 @@ function BottomLink({
 			onFocus={onPrefetch}
 			aria-current={active ? "page" : undefined}
 			aria-label={countLabel(item, count)}
-			className={cn(
-				BOTTOM_ITEM,
-				active && "bg-sidebar-accent text-sidebar-accent-foreground",
-			)}
+			className={BOTTOM_ITEM}
 		>
-			{active ? <BottomIndicator /> : null}
-			<span className="relative flex">
-				<Icon
-					icon={item.icon}
-					className={cn("size-6", active && "text-sidebar-primary")}
-				/>
-				<CountBadge count={count} className="absolute -top-2 -right-4" />
+			<span className={BOTTOM_ICON}>
+				<Icon icon={item.icon} className="size-6" />
+				<CountBadge count={count} className="absolute -top-2 -right-2" />
 			</span>
 			<span className="max-w-full truncate text-xs leading-4">
 				{item.title}
@@ -332,7 +314,7 @@ function RailFrame({ children }: { children: React.ReactNode }) {
 	return (
 		<nav
 			aria-label={t.navigation.navigationPrincipale}
-			className="hidden w-20 shrink-0 flex-col gap-1 overflow-y-auto bg-sidebar px-2 py-4 md:flex xl:w-60 xl:px-4 [view-transition-name:app-rail]"
+			className="hidden w-28 shrink-0 flex-col gap-2 overflow-y-auto bg-sidebar px-2 py-6 md:flex xl:w-60 xl:px-6 [view-transition-name:app-rail]"
 		>
 			{children}
 		</nav>
@@ -341,9 +323,9 @@ function RailFrame({ children }: { children: React.ReactNode }) {
 
 function RailBrand() {
 	return (
-		<div className="mb-4 flex h-8 shrink-0 items-center justify-center xl:justify-start xl:px-4">
+		<div className="mb-6 flex h-8 shrink-0 items-center justify-center xl:justify-start xl:px-4">
 			<Logo className="size-8 xl:hidden" />
-			<LogoLockup tone="rail" className="hidden xl:inline-flex" />
+			<LogoLockup className="hidden xl:inline-flex" />
 		</div>
 	);
 }
@@ -359,7 +341,7 @@ export function AppIconRailFallback() {
 	);
 }
 
-export function AppIconRail() {
+export function AppIconRail({ user }: { user: AppUser }) {
 	const pathname = usePathname();
 	const { open, setOpen } = useMobileNav();
 	const prefetchSection = usePrefetchSection();
@@ -379,30 +361,23 @@ export function AppIconRail() {
 		<>
 			<RailFrame>
 				<RailBrand />
-				{groups.map((group, index) => (
-					<Fragment key={group[0]?.key ?? index}>
-						{index > 0 ? (
-							<div
-								aria-hidden="true"
-								className="mx-2 my-2 h-px shrink-0 bg-sidebar-border"
-							/>
-						) : null}
-						{group.map((item) => (
-							<RailLink
-								key={item.key}
-								item={item}
-								active={isActive(item, pathname)}
-								count={countFor(item)}
-								onPrefetch={() => prefetchSection(item.section)}
-							/>
-						))}
-					</Fragment>
+				{items.map((item) => (
+					<RailLink
+						key={item.key}
+						item={item}
+						active={isActive(item, pathname)}
+						count={countFor(item)}
+						onPrefetch={() => prefetchSection(item.section)}
+					/>
 				))}
+				<div className="mt-auto pt-6">
+					<AccountPanel user={user} />
+				</div>
 			</RailFrame>
 
 			<nav
 				aria-label={t.navigation.navigationPrincipale}
-				className="fixed inset-x-0 bottom-0 z-40 flex bg-sidebar pb-safe md:hidden"
+				className="fixed inset-x-0 bottom-0 z-40 flex rounded-t-xl bg-card pb-safe md:hidden"
 			>
 				{bottom.map((item) => (
 					<BottomLink
@@ -418,16 +393,12 @@ export function AppIconRail() {
 					aria-haspopup="dialog"
 					aria-expanded={open}
 					onClick={() => setOpen(true)}
-					className={cn(
-						BOTTOM_ITEM,
-						moreActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-					)}
+					aria-current={moreActive ? "page" : undefined}
+					className={BOTTOM_ITEM}
 				>
-					{moreActive ? <BottomIndicator /> : null}
-					<Icon
-						icon={OverflowMenuHorizontal}
-						className={cn("size-6", moreActive && "text-sidebar-primary")}
-					/>
+					<span className={BOTTOM_ICON}>
+						<Icon icon={OverflowMenuHorizontal} className="size-6" />
+					</span>
 					<span className="text-xs leading-4">{t.navigation.plus}</span>
 				</button>
 			</nav>
