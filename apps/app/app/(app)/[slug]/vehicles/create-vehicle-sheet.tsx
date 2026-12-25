@@ -2,6 +2,7 @@
 
 import Add from "@carbon/icons-react/es/Add";
 import { Button } from "@crm/ui/components/button";
+import { ChoiceCard, ChoiceCards } from "@crm/ui/components/choice-cards";
 import {
 	Field,
 	FieldDescription,
@@ -28,6 +29,10 @@ import {
 	SheetTrigger,
 } from "@crm/ui/components/sheet";
 import { Spinner } from "@crm/ui/components/spinner";
+import {
+	VehicleIllustration,
+	vehicleDrawing,
+} from "@crm/ui/components/vehicle-illustration";
 import { parseAmount } from "@crm/ui/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { parseAsBoolean, useQueryState } from "nuqs";
@@ -40,6 +45,9 @@ import { useTRPC } from "@/lib/trpc/client";
 import { usePermission } from "@/lib/use-permission";
 
 const NO_CATEGORY = "__none";
+
+const CAR_KINDS = ["CITY_CAR", "SEDAN", "SUV", "PICKUP"] as const;
+type CarKind = (typeof CAR_KINDS)[number];
 
 const TYPE_OPTIONS = [
 	{ value: "CAR", label: t.vehicles.voiture },
@@ -85,6 +93,7 @@ function CreateVehicleForm() {
 		parseAsBoolean.withDefault(false),
 	);
 	const [type, setType] = useState("CAR");
+	const [carKind, setCarKind] = useState<CarKind | null>(null);
 	const [fuelType, setFuelType] = useState("GASOLINE");
 	const [seats, setSeats] = useState("");
 	const [year, setYear] = useState("");
@@ -98,6 +107,7 @@ function CreateVehicleForm() {
 	const categories = useQuery(trpc.vehicleCategories.list.queryOptions());
 
 	const seatsId = useId();
+	const carKindId = useId();
 	const yearId = useId();
 	const plateId = useId();
 	const rateId = useId();
@@ -126,6 +136,7 @@ function CreateVehicleForm() {
 				setPlateNumber("");
 				setDailyRate("");
 				setCategoryId(NO_CATEGORY);
+				setCarKind(null);
 				openRecord({ kind: "vehicle", id: vehicle.id });
 			},
 			onError: (error) => toast.error(error.message),
@@ -140,7 +151,8 @@ function CreateVehicleForm() {
 		model.trim() !== "" &&
 		plateNumber.trim() !== "" &&
 		Number.isFinite(parsedSeats) &&
-		parsedSeats > 0;
+		parsedSeats > 0 &&
+		(type !== "CAR" || carKind !== null);
 
 	return (
 		<Sheet open={open} onOpenChange={(next) => setOpen(next || null)}>
@@ -163,6 +175,7 @@ function CreateVehicleForm() {
 						const parsedRate = parseAmount(dailyRate);
 						create.mutate({
 							type: type as never,
+							marketCategory: type === "CAR" ? carKind : null,
 							fuelType: fuelType as never,
 							seats: parsedSeats,
 							vehicleCatalogId: catalogId ?? undefined,
@@ -198,6 +211,37 @@ function CreateVehicleForm() {
 								</SelectContent>
 							</Select>
 						</Field>
+
+						{type === "CAR" ? (
+							<Field>
+								<FieldLabel id={carKindId}>
+									{t.vehicles.typeDeVoiture}
+								</FieldLabel>
+								<FieldDescription>
+									{t.vehicles.typeDeVoitureAide}
+								</FieldDescription>
+								<ChoiceCards
+									aria-labelledby={carKindId}
+									value={carKind ?? ""}
+									onValueChange={(next) => setCarKind(next as CarKind)}
+									className="grid-cols-2 sm:grid-cols-4"
+								>
+									{CAR_KINDS.map((kind) => (
+										<ChoiceCard
+											key={kind}
+											value={kind}
+											title={t.marketplace.categories[kind]}
+											media={
+												<VehicleIllustration
+													drawing={vehicleDrawing(kind, "CAR")}
+													className="max-w-32"
+												/>
+											}
+										/>
+									))}
+								</ChoiceCards>
+							</Field>
+						) : null}
 
 						<Field>
 							<FieldLabel htmlFor="create-vehicle-fuel">

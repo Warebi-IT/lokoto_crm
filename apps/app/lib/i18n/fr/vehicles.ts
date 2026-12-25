@@ -13,6 +13,10 @@ export const vehicles = {
 		"Renseignez les informations du véhicule pour l’ajouter à la flotte.",
 	type: "Type",
 	determineLaCategorieDuVehicule: "Détermine la catégorie du véhicule.",
+	typeDeVoiture: "Type de voiture",
+	typeDeVoitureAide:
+		"Il choisit le dessin affiché tant qu’aucune photo n’est ajoutée, et le classement sur la page publique.",
+	typeAPreciser: "Type à préciser",
 	carburant: "Carburant",
 	indiquezLEnergieUtiliseeParLe: "Indiquez l’énergie utilisée par le véhicule.",
 	nombreDeSieges: "Nombre de sièges",

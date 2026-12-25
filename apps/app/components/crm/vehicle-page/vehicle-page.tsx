@@ -150,6 +150,9 @@ function statusLabel(status: string): string {
 
 function VehicleHero({ vehicle }: { vehicle: Vehicle }) {
 	const name = `${vehicle.make} ${vehicle.model}`;
+	const kind = vehicle.marketCategory
+		? t.marketplace.categories[vehicle.marketCategory]
+		: null;
 	const blocked = insuranceExpired(vehicle);
 
 	return (
@@ -175,8 +178,18 @@ function VehicleHero({ vehicle }: { vehicle: Vehicle }) {
 					</h1>
 					<p className="wrap-break-word text-base">
 						{vehicle.plateNumber}
+						{kind ? `, ${kind}` : ""}
 						{vehicle.categoryName ? `, ${vehicle.categoryName}` : ""}
 					</p>
+					{vehicle.type === "CAR" && !vehicle.marketCategory ? (
+						<span className="flex">
+							<StatusIndicator
+								tone="warning"
+								icon={WarningAlt}
+								label={t.vehicles.typeAPreciser}
+							/>
+						</span>
+					) : null}
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					<RecordActions

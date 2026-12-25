@@ -589,6 +589,7 @@ export class VehiclesService {
 					type: input.type,
 					fuelType: input.fuelType,
 					seats: input.seats,
+					marketCategory: input.marketCategory ?? null,
 					photoUrls: photo ? [photo] : [],
 					make: input.make.trim(),
 					model: input.model.trim(),

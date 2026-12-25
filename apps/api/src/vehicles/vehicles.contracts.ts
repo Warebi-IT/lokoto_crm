@@ -69,6 +69,7 @@ export const vehicleCreateInput = z.object({
 	categoryId: z.string().nullable().optional(),
 	nextMaintenanceAtKm: z.number().int().min(0).nullable().optional(),
 	nextMaintenanceAtDate: z.string().nullable().optional(),
+	marketCategory: marketCategoryEnum.nullable().optional(),
 });
 
 export type VehicleCreateInput = z.infer<typeof vehicleCreateInput>;

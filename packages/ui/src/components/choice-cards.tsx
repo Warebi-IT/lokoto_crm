@@ -20,11 +20,13 @@ function ChoiceCards({
 function ChoiceCard({
 	title,
 	description,
+	media,
 	className,
 	...props
 }: Omit<React.ComponentProps<typeof RadioGroupPrimitive.Item>, "title"> & {
 	title: React.ReactNode;
 	description?: React.ReactNode;
+	media?: React.ReactNode;
 }) {
 	return (
 		<RadioGroupPrimitive.Item
@@ -35,6 +37,14 @@ function ChoiceCard({
 			)}
 			{...props}
 		>
+			{media ? (
+				<span
+					data-slot="choice-card-media"
+					className="flex w-full items-center justify-center rounded-lg bg-panel px-2 py-1"
+				>
+					{media}
+				</span>
+			) : null}
 			<span className="font-medium text-base leading-6">{title}</span>
 			{description ? (
 				<span className="wrap-break-word text-xs leading-4 opacity-80">
