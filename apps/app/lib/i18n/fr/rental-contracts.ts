@@ -58,4 +58,40 @@ export const rentalContracts = {
 	contratsDeLocation: "Contrats de location",
 	reservationsLocationsEnCoursEtRetours:
 		"Réservations, locations en cours et retours de véhicules.",
+	contrats3: "Contrats",
+	resume: (total: number, pending: number, late: number) => {
+		const parts = [];
+		if (pending > 0) parts.push(`${pending} à traiter`);
+		if (late > 0) parts.push(`${late} en retard`);
+		const head = `${total} ${total > 1 ? "contrats" : "contrat"}`;
+		return parts.length > 0
+			? `${head}, dont ${parts.join(" et ")}.`
+			: `${head}.`;
+	},
+	etats: "États des contrats",
+	onglets: {
+		all: "Tous",
+		DRAFT: "À traiter",
+		RESERVED: "Confirmés",
+		ACTIVE: "En cours",
+		LATE: "En retard",
+		RETURN_CHECK: "À vérifier",
+		DISPUTE: "Litiges",
+		COMPLETED: "Terminés",
+		CANCELLED: "Annulés",
+	},
+	clientEtVehicule: "Client et véhicule",
+	periode: "Période",
+	etat: "État",
+	joursDeRetard: (days: number) =>
+		days > 1 ? `${days} jours de retard` : "1 jour de retard",
+	jourSur: (day: number, total: number) => `Jour ${day} sur ${total}`,
+	partA: (time: string) => `Part à ${time}`,
+	jours: (count: number) => (count > 1 ? `${count} jours` : "1 jour"),
+	reste: (amount: string) => `Reste ${amount}`,
+	paye: "Payé",
+	affiches: (shown: number, total: number) =>
+		`${shown} ${shown > 1 ? "contrats affichés" : "contrat affiché"} sur ${total}`,
+	rechercher: "Client ou plaque",
+	nouvelleReservation: "Nouvelle réservation",
 } as const;

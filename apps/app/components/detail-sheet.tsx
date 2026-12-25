@@ -38,8 +38,7 @@ import { t } from "@/lib/i18n";
 
 const GUTTER = "px-6";
 
-export const SECTION_TITLE =
-	"font-medium text-muted-foreground text-xs uppercase tracking-wider";
+export const SECTION_TITLE = "font-semibold text-base leading-6";
 
 export const PROPERTY_ROW = "grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2";
 
@@ -284,18 +283,8 @@ export function DetailSheetSection({
 			)}
 		>
 			{title || action ? (
-				<div className="flex h-5 items-center justify-between gap-4">
-					{title ? (
-						<h3 className={cn(SECTION_TITLE, "flex items-center gap-2")}>
-							<span
-								aria-hidden
-								className="size-1.5 shrink-0 rounded-full bg-primary"
-							/>
-							{title}
-						</h3>
-					) : (
-						<span />
-					)}
+				<div className="flex min-h-6 items-center justify-between gap-4">
+					{title ? <h3 className={SECTION_TITLE}>{title}</h3> : <span />}
 					{action}
 				</div>
 			) : null}

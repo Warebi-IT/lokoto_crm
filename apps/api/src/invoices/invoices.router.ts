@@ -12,6 +12,7 @@ import type { AuthedTrpcContext } from "../trpc/context.types";
 import { AuthMiddleware } from "../trpc/middlewares/auth.middleware";
 import {
 	creditNoteInput,
+	invoiceBalancesInput,
 	invoiceContractInput,
 	invoiceIdInput,
 	invoiceListInput,
@@ -38,6 +39,11 @@ export class InvoicesRouter {
 	@Query({ input: invoiceContractInput })
 	async forContract(@Input("rentalContractId") rentalContractId: string) {
 		return this.invoices.forContract(rentalContractId);
+	}
+
+	@Query({ input: invoiceBalancesInput })
+	async balances(@Input("rentalContractIds") rentalContractIds: string[]) {
+		return this.invoices.balances(rentalContractIds);
 	}
 
 	@Mutation({ input: invoiceContractInput })

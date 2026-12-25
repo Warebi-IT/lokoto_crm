@@ -166,17 +166,28 @@ describe("the panel", () => {
 
 describe("the record sheet", () => {
 	it("keeps the agent tab mounted behind the others", () => {
-		for (const sheet of ["contact", "vehicle", "rental-contract"]) {
+		for (const path of [
+			"record-sheet/contact-sheet.tsx",
+			"record-sheet/vehicle-sheet.tsx",
+			"contract-page/rental-contract-page.tsx",
+		]) {
 			const source = readFileSync(
-				new URL(
-					`../components/crm/record-sheet/${sheet}-sheet.tsx`,
-					import.meta.url,
-				),
+				new URL(`../components/crm/${path}`, import.meta.url),
 				"utf8",
 			);
 
 			expect(source).toContain("keepMounted: true");
 		}
+
+		const contractPage = readFileSync(
+			new URL(
+				"../components/crm/contract-page/rental-contract-page.tsx",
+				import.meta.url,
+			),
+			"utf8",
+		);
+
+		expect(contractPage).toContain("data-[state=inactive]:hidden");
 
 		const sheet = readFileSync(
 			new URL("../components/detail-sheet.tsx", import.meta.url),

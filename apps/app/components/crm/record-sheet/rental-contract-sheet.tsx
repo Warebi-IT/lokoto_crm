@@ -203,14 +203,14 @@ const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
 	year: "numeric",
 };
 
-function depositTone(status: RentalContract["depositStatus"]) {
+export function depositTone(status: RentalContract["depositStatus"]) {
 	if (status === "RETURNED") return "success" as const;
 	if (status === "PARTIALLY_RETURNED") return "warning" as const;
 	if (status === "FORFEITED") return "error" as const;
 	return "neutral" as const;
 }
 
-function depositLabel(status: RentalContract["depositStatus"]) {
+export function depositLabel(status: RentalContract["depositStatus"]) {
 	return {
 		HELD: t.contractSheet.retenue,
 		PARTIALLY_RETURNED: t.contractSheet.partiellementRemboursee,
@@ -235,184 +235,6 @@ function paymentStatusTone(status: string) {
 	if (status === "FAILED") return "error" as const;
 	if (status === "REFUNDED") return "info" as const;
 	return "neutral" as const;
-}
-
-export function RentalContractSheet({ contractId }: { contractId: string }) {
-	const trpc = useTRPC();
-	const openRecord = useOpenRecord();
-	const {
-		tab,
-		setTab,
-		form: adding,
-		setForm: setAdding,
-	} = useRecordSheetView("overview");
-
-	const query = useQuery(
-		trpc.rentalContracts.byId.queryOptions({ id: contractId }),
-	);
-	const contract = query.data;
-	const billing = useQuery({
-		...trpc.invoices.forContract.queryOptions({ rentalContractId: contractId }),
-		enabled: Boolean(contract),
-	});
-
-	const tabs: DetailSheetTab[] = contract
-		? [
-				{
-					value: "overview",
-					label: t.contractSheet.vueDEnsemble,
-					content: <ContractOverview contract={contract} />,
-				},
-				{
-					value: "payments",
-					label: t.contractSheet.paiements,
-					content: <ContractPayments contract={contract} />,
-				},
-				{
-					value: "inspections",
-					label: t.contractSheet.etatsDesLieux,
-					content: <ContractInspections contract={contract} />,
-				},
-				{
-					value: "billing",
-					label: t.billing.facture,
-					content: <ContractBilling contract={contract} />,
-				},
-				{
-					value: "activity",
-					label: t.contractSheet.activite,
-					content: <Timeline anchor={{ rentalContractId: contract.id }} />,
-				},
-				{
-					value: "drivers",
-					label: t.contractSheet.conducteurs,
-					count: contract.drivers.length,
-					content: (
-						<ContractDrivers
-							contract={contract}
-							adding={adding === "driver"}
-							onAdd={() => setAdding("driver")}
-							onDone={() => setAdding(null)}
-						/>
-					),
-				},
-				{
-					value: "incidents",
-					label: t.contractSheet.incidents,
-					destructive: true,
-					content: (
-						<ContractIncidents
-							contractId={contract.id}
-							vehicleId={contract.vehicle.id}
-							depositCurrency={contract.depositCurrency}
-						/>
-					),
-				},
-				{
-					value: "agent",
-					label: t.contractSheet.agent,
-					content: (
-						<AgentPanel record={{ kind: "rentalContract", id: contract.id }} />
-					),
-					keepMounted: true,
-				},
-			]
-		: [];
-
-	return (
-		<RecordSheetFrame
-			loading={query.isPending}
-			error={query.error?.message ?? null}
-			title={
-				contract
-					? `${contract.vehicle.make} ${contract.vehicle.model}`
-					: t.contractSheet.contratDeLocation
-			}
-			description={
-				contract ? (
-					<button
-						type="button"
-						onClick={() =>
-							openRecord({ kind: "contact", id: contract.contact.id })
-						}
-						className="text-foreground underline-offset-2 hover:underline"
-					>
-						{contactName(contract.contact)}
-					</button>
-				) : undefined
-			}
-			actions={
-				contract ? (
-					<>
-						<NextContractAction
-							contract={contract}
-							onOpenPayments={() => setTab("payments")}
-						/>
-						<RentalStatusMenu
-							contractId={contract.id}
-							status={contract.status}
-							variant="control"
-						/>
-						<RecordActions
-							record={{ kind: "rentalContract", id: contract.id }}
-							name={`${contract.vehicle.make} ${contract.vehicle.model}`}
-							consequence={t.contractSheet.sesPaiementsIncidentsEtatsDesLieux}
-						/>
-					</>
-				) : null
-			}
-			stats={
-				contract ? (
-					<DetailSheetStats>
-						<DetailSheetStat label={t.handover.soldeRestantDu} icon={Currency}>
-							{billing.data ? (
-								<span className="font-numeric font-semibold">
-									{formatMoney(
-										billing.data.balanceCents,
-										billing.data.currency,
-									)}
-								</span>
-							) : (
-								<EmptyCellValue />
-							)}
-						</DetailSheetStat>
-						<DetailSheetStat label={t.contractSheet.total} icon={Wallet}>
-							<MoneyAmount
-								{...reportedAmount(
-									contract,
-									contract.totalAmountCents ?? 0,
-									contract.currency,
-								)}
-							/>
-						</DetailSheetStat>
-						<DetailSheetStat label={t.contractSheet.caution} icon={PiggyBank}>
-							<StatusIndicator
-								tone={depositTone(contract.depositStatus)}
-								label={depositLabel(contract.depositStatus)}
-							/>
-						</DetailSheetStat>
-						<DetailSheetStat label={t.contractSheet.dates} icon={Calendar}>
-							<span>
-								<LocalDay date={contract.startDate} /> –{" "}
-								<LocalDay date={contract.endDate} />
-							</span>
-						</DetailSheetStat>
-						<DetailSheetStat label={t.contractSheet.vendeur} icon={UserAvatar}>
-							<OwnerCell owner={contract.owner} />
-						</DetailSheetStat>
-					</DetailSheetStats>
-				) : null
-			}
-			note={
-				contract?.isLate ? (
-					<StatusIndicator tone="error" label={t.contractSheet.enRetard} />
-				) : null
-			}
-			tabs={tabs}
-			tab={tab}
-			onTabChange={setTab}
-		/>
-	);
 }
 
 type MileageTier = { kilometers: number | null; pricePerKmCents: number };
@@ -670,7 +492,7 @@ function ContractCostSummary({
 	);
 }
 
-function ContractOverview({ contract }: { contract: RentalContract }) {
+export function ContractOverview({ contract }: { contract: RentalContract }) {
 	const trpc = useTRPC();
 	const cache = useCrmCache();
 
@@ -965,7 +787,7 @@ function DepositSettleForm({
 	);
 }
 
-function ContractDrivers({
+export function ContractDrivers({
 	contract,
 	adding,
 	onAdd,
@@ -1080,7 +902,7 @@ function ContractDrivers({
 	);
 }
 
-function ContractPayments({ contract }: { contract: RentalContract }) {
+export function ContractPayments({ contract }: { contract: RentalContract }) {
 	const trpc = useTRPC();
 	const [adding, setAdding] = useState(false);
 
@@ -1606,7 +1428,7 @@ function EditPaymentDialog({
 	);
 }
 
-function ContractIncidents({
+export function ContractIncidents({
 	contractId,
 	vehicleId,
 	depositCurrency,
@@ -1894,7 +1716,11 @@ function ContractIncidentForm({
 	);
 }
 
-function ContractInspections({ contract }: { contract: RentalContract }) {
+export function ContractInspections({
+	contract,
+}: {
+	contract: RentalContract;
+}) {
 	const trpc = useTRPC();
 
 	const inspections = useQuery(

@@ -22,7 +22,7 @@ Maquettes : `docs/maquettes/` (images, ecrans, vehicules). Brief complet : `docs
 - [x] 0 design.md Système
 - [x] 1 Corrections (vu à l’écran : fiches à 360, hydratation accueil/contrats/flotte/paramètres/planning/finance, métadonnées /a)
 - [x] 2 Fondations et accueil (vu à 360, 768, 1280, clair et sombre, Gérant et Employé)
-- [ ] 3 Contrats
+- [x] 3 Contrats : liste et fiche page entière (vues à 360, 768, 1280 ; liste aussi en sombre et en Employé). Parcours départ et retour : style hérité, capture à faire à l’étape 7.
 - [ ] 4 Flotte et clients
 - [ ] 5 Finance et autres écrans
 - [ ] 6 Page publique
@@ -43,7 +43,19 @@ Maquettes : `docs/maquettes/` (images, ecrans, vehicules). Brief complet : `docs
 - Barre latérale : 112 px de 768 à 1279 px (au lieu de 80) pour que « Disponibilité » tienne sans coupure.
 - Avatar : tons `muted`, `ink`, `soft`, `primary` ajoutés à `AvatarFallback`.
 
+- Fiche contrat : page `/[slug]/rental-contracts/[id]`. `useOpenRecord` y mène pour les contrats ; un ancien lien `?record=rentalContract:…` est redirigé vers la page. L’ancien panneau latéral du contrat est supprimé ; ses sections (vue d’ensemble, paiements, états des lieux, facture, conducteurs, incidents, agent) restent sous « Détails du contrat ».
+- « Refuser » une demande ouvre la fenêtre d’annulation existante (motif obligatoire) : pas de nouvelle règle.
+- « Clore le litige » (Gérant) ouvre la section Litige existante, où se saisit le montant final.
+- API : nouvelle lecture `invoices.balances` (reste dû par contrat, même calcul que `forContract`), avec test d’isolation dans `isolation-links.spec.ts`.
+- Test `agent-session.spec.ts` : le contrôle « onglet Agent gardé monté » vise maintenant la page contrat (le panneau n’existe plus) ; une assertion ajoutée vérifie `data-[state=inactive]:hidden` sur la page.
+- Bandeau « N demandes à traiter » de la liste retiré : l’onglet « À traiter » le remplace.
+- Titres de section des fiches : 16 px en 600, sans majuscules espacées ni point vert (`SECTION_TITLE`).
+- `DataTable` : options `compactFilters` (« Plus de filtres ») et `selectionMode="toggle"` (« Sélectionner »).
+
 ## Écarts avec les maquettes
+
+- Contrats : pas de numéro de contrat (« CT-2026-… ») : le champ n’existe pas.
+- Contrats : le « Reste » d’un contrat à traiter peut dépasser le montant affiché (le solde suit les lignes de facture, options comprises) ; c’est le même chiffre que la fiche.
 
 - Accueil : la date de réception d’une demande de démonstration est dans le futur (données de démo calées sur le 28 décembre), d’où « reçue dans 5 j ».
 - Accueil, sombre : une voiture noire se voit mal sur une carte sombre.

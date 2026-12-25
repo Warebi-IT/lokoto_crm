@@ -11,6 +11,7 @@ import { ConversionService } from "../src/currency/conversion.service";
 import { FieldsService } from "../src/fields/fields.service";
 import { IncidentsService } from "../src/incidents/incidents.service";
 import { InspectionsService } from "../src/inspections/inspections.service";
+import { InvoicesService } from "../src/invoices/invoices.service";
 import { MaintenanceService } from "../src/maintenance/maintenance.service";
 import { PaymentsService } from "../src/payments/payments.service";
 import { runAsRole } from "../src/permissions/actor";
@@ -55,6 +56,7 @@ const maintenance = new MaintenanceService(db);
 const charges = new VehicleChargesService(db, conversion);
 const activities = new ActivitiesService(db, stamp);
 const users = new UsersService(db);
+const invoices = new InvoicesService(db);
 
 const asB = <T>(fn: () => Promise<T>) =>
 	runInTenant(orgB, () => runAsRole("owner", fn));
@@ -370,5 +372,18 @@ describe("one agency acting with another agency's ids", () => {
 			(await db.contactFact.findUniqueOrThrow({ where: { id: ids.fact } }))
 				.status,
 		).toBe("PROPOSED");
+	});
+});
+
+describe("contract balances", () => {
+	it("leave out another organization’s contract", async () => {
+		const own = await runInTenant(orgA, () =>
+			runAsRole("owner", () => invoices.balances([ids.contract])),
+		);
+		const foreign = await asB(() => invoices.balances([ids.contract]));
+
+		expect(Object.keys(own)).toEqual([ids.contract]);
+		expect(own[ids.contract]?.dueCents).toBeGreaterThan(0);
+		expect(foreign).toEqual({});
 	});
 });

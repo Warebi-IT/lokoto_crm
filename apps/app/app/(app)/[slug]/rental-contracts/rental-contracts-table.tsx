@@ -1,24 +1,18 @@
 "use client";
 
-import Alarm from "@carbon/icons-react/es/Alarm";
-
+import { type CountTab, CountTabs } from "@crm/ui/components/count-tabs";
 import {
 	DataTable,
 	type DataTableColumn,
 	type DataTableFacet,
 } from "@crm/ui/components/data-table";
 import { EmptyCellValue } from "@crm/ui/components/empty-cell";
-import {
-	RecordTile,
-	RecordTileAmount,
-	RecordTileHeader,
-	RecordTileLine,
-	RecordTileTitle,
-} from "@crm/ui/components/record-tile";
-import { StatusIndicator } from "@crm/ui/components/status-indicator";
+import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import { useTableSelection } from "@crm/ui/hooks/use-table-selection";
+import { dayInAppZone, formatMoney } from "@crm/ui/lib/format";
+import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { type CSSProperties, createContext, useContext, useMemo } from "react";
 import { contactName } from "@/components/crm/contact-name";
 import { useFieldColumns } from "@/components/crm/fields/field-columns";
 import { OwnerCell } from "@/components/crm/owner-cell";
@@ -27,9 +21,11 @@ import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { RentalStatusIndicator } from "@/components/crm/rental-status";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
-import { LocalDay, LocalRelativeTime } from "@/components/local-date-time";
+import {
+	LocalDateTimeRange,
+	LocalRelativeTime,
+} from "@/components/local-date-time";
 import { t } from "@/lib/i18n";
-import { RENTAL_STATUS_OPTIONS } from "@/lib/rental-status";
 import { formatReported } from "@/lib/reported-money";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
@@ -37,101 +33,231 @@ import { RentalContractsBulkActions } from "./rental-contracts-bulk-actions";
 import { rentalContractsSearchParams } from "./rental-contracts-search-params";
 
 type ContractRow = RouterOutputs["rentalContracts"]["list"]["rows"][number];
+type Balances = RouterOutputs["invoices"]["balances"];
+
+const BalancesContext = createContext<Balances>({});
+
+const DAY_MS = 86_400_000;
+const RANGE = { day: "numeric", month: "short" } as const;
 
 const CHANNEL_LABEL: Record<string, string> = {
 	AGENT: t.rentalContracts.agence,
 	ONLINE: t.rentalContracts.enLigne,
 };
 
+const TAB_ORDER = [
+	"DRAFT",
+	"RESERVED",
+	"ACTIVE",
+	"LATE",
+	"RETURN_CHECK",
+	"DISPUTE",
+	"COMPLETED",
+	"CANCELLED",
+] as const;
+const ALWAYS_SHOWN = new Set<string>([
+	"DRAFT",
+	"RESERVED",
+	"ACTIVE",
+	"LATE",
+	"COMPLETED",
+]);
+
+function dayOf(iso: string): number {
+	return Date.parse(iso.slice(0, 10));
+}
+
+function periodInfo(row: ContractRow) {
+	const total = Math.max(
+		1,
+		Math.round((dayOf(row.endDate) - dayOf(row.startDate)) / DAY_MS),
+	);
+	const today = Date.parse(dayInAppZone());
+	if (row.status === "LATE" || row.isLate) {
+		const days = Math.max(1, Math.round((today - dayOf(row.endDate)) / DAY_MS));
+		return {
+			note: t.rentalContracts.joursDeRetard(days),
+			share: 100,
+			tone: "error" as const,
+		};
+	}
+	if (row.status === "ACTIVE") {
+		const day = Math.min(
+			total,
+			Math.max(1, Math.round((today - dayOf(row.startDate)) / DAY_MS) + 1),
+		);
+		return {
+			note: t.rentalContracts.jourSur(day, total),
+			share: (day / total) * 100,
+			tone: "primary" as const,
+		};
+	}
+	if (
+		row.status === "RESERVED" &&
+		row.pickupTime &&
+		dayOf(row.startDate) === today
+	) {
+		return {
+			note: t.rentalContracts.partA(row.pickupTime),
+			share: null,
+			tone: "primary" as const,
+		};
+	}
+	if (row.status === "COMPLETED") {
+		return {
+			note: t.rentalContracts.jours(total),
+			share: 100,
+			tone: "muted" as const,
+		};
+	}
+	return {
+		note: t.rentalContracts.jours(total),
+		share: null,
+		tone: "primary" as const,
+	};
+}
+
+const BAR_TONE = {
+	primary: "bg-primary",
+	error: "bg-status-error",
+	muted: "bg-muted-foreground",
+} as const;
+
+function PeriodCell({ row }: { row: ContractRow }) {
+	const info = periodInfo(row);
+	return (
+		<span className="flex min-w-0 flex-col gap-1">
+			<span className="truncate font-medium">
+				<LocalDateTimeRange
+					start={row.startDate}
+					end={row.endDate}
+					options={RANGE}
+				/>
+			</span>
+			<span
+				className={cn(
+					"truncate text-xs leading-4",
+					info.tone === "error" ? "text-status-error" : "text-muted-foreground",
+				)}
+			>
+				{info.note}
+			</span>
+			{info.share !== null ? (
+				<span
+					aria-hidden="true"
+					className="flex h-1 w-full overflow-hidden rounded-full bg-panel"
+				>
+					<span
+						className={cn(
+							"h-full w-(--share) rounded-full",
+							BAR_TONE[info.tone],
+						)}
+						style={
+							{
+								"--share": `${Math.round(Math.min(100, Math.max(0, info.share)))}%`,
+							} as CSSProperties
+						}
+					/>
+				</span>
+			) : null}
+		</span>
+	);
+}
+
+function AmountCell({ row }: { row: ContractRow }) {
+	const balances = useContext(BalancesContext);
+	const balance = balances[row.id];
+	if (row.totalAmountCents === null) return <EmptyCellValue />;
+	return (
+		<span className="flex min-w-0 flex-col items-end">
+			<span className="truncate font-numeric font-semibold">
+				{formatReported(row, row.totalAmountCents, row.currency)}
+			</span>
+			{balance ? (
+				<span className="truncate text-muted-foreground text-xs leading-4">
+					{balance.balanceCents > 0
+						? t.rentalContracts.reste(
+								formatMoney(balance.balanceCents, balance.currency),
+							)
+						: t.rentalContracts.paye}
+				</span>
+			) : null}
+		</span>
+	);
+}
+
+function ClientCell({ row }: { row: ContractRow }) {
+	const vehicle = `${row.vehicle.make} ${row.vehicle.model}`;
+	return (
+		<span className="flex min-w-0 items-center gap-4">
+			<VehicleImage
+				vehicle={row.vehicle}
+				name={vehicle}
+				size="row"
+				sizes="88px"
+			/>
+			<span className="flex min-w-0 flex-col">
+				<span className="truncate font-semibold">
+					{contactName(row.contact)}
+				</span>
+				<span className="truncate text-muted-foreground text-xs leading-4">
+					{vehicle}, {row.vehicle.plateNumber}
+				</span>
+			</span>
+		</span>
+	);
+}
+
 const COLUMNS: DataTableColumn<ContractRow>[] = [
 	{
 		id: "contact",
-		header: t.rentalContracts.client,
+		header: t.rentalContracts.clientEtVehicule,
+		label: t.rentalContracts.client,
 		sortable: true,
 		hideable: false,
-		width: "w-[18%]",
-		cell: (row) => (
-			<span className="truncate font-medium">{contactName(row.contact)}</span>
-		),
-	},
-	{
-		id: "vehicle",
-		header: t.rentalContracts.vehicule,
-		sortable: true,
-		width: "w-[18%]",
-		cell: (row) => (
-			<span className="truncate">
-				<span>
-					{row.vehicle.make} {row.vehicle.model}
-				</span>
-				<span className="text-muted-foreground">
-					{" "}
-					· {row.vehicle.plateNumber}
-				</span>
-			</span>
-		),
+		width: "w-[42%]",
+		cell: (row) => <ClientCell row={row} />,
 	},
 	{
 		id: "startDate",
-		header: t.rentalContracts.dates,
+		header: t.rentalContracts.periode,
 		sortable: true,
-		width: "w-[18%]",
-		hideBelow: "sm",
-		cell: (row) => (
-			<span className="font-numeric text-muted-foreground">
-				<LocalDay date={row.startDate} /> – <LocalDay date={row.endDate} />
-			</span>
-		),
+		hideable: false,
+		width: "w-[24%]",
+		cell: (row) => <PeriodCell row={row} />,
 	},
 	{
 		id: "status",
-		header: t.rentalContracts.statut,
+		header: t.rentalContracts.etat,
 		sortable: true,
-		width: "w-[14%]",
-		cell: (row) => (
-			<span className="flex items-center gap-2">
-				<RentalStatusIndicator status={row.status} />
-				{row.isLate ? (
-					<StatusIndicator
-						tone="error"
-						icon={Alarm}
-						label={t.rentalContracts.enRetard}
-					/>
-				) : null}
-			</span>
-		),
+		hideable: false,
+		width: "w-[16%]",
+		cell: (row) => <RentalStatusIndicator status={row.status} />,
 	},
 	{
 		id: "amount",
 		header: t.rentalContracts.montant,
 		sortable: true,
+		hideable: false,
 		align: "right",
-		width: "w-[12%]",
-		hideBelow: "sm",
-		cell: (row) =>
-			row.totalAmountCents === null ? (
-				<EmptyCellValue />
-			) : (
-				<span className="font-numeric">
-					{formatReported(row, row.totalAmountCents, row.currency)}
-				</span>
-			),
+		width: "w-[18%]",
+		cell: (row) => <AmountCell row={row} />,
 	},
 	{
 		id: "owner",
 		header: t.rentalContracts.vendeur,
 		sortable: true,
-		width: "w-[12%]",
-		hideBelow: "md",
+		defaultHidden: true,
+		width: "w-[14%]",
 		cell: (row) => <OwnerCell owner={row.owner} />,
 	},
 	{
 		id: "lastActivity",
 		header: t.rentalContracts.derniereActivite,
 		sortable: true,
+		defaultHidden: true,
 		align: "right",
-		width: "w-[10%]",
-		hideBelow: "lg",
+		width: "w-[12%]",
 		cell: (row) => (
 			<span className="text-muted-foreground">
 				{row.lastActivityAt ? (
@@ -144,24 +270,61 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 	},
 ];
 
-export function RentalContractsTable() {
-	const openRecord = useOpenRecord();
+function useContracts() {
 	const trpc = useTRPC();
-	const prefetchRecord = usePrefetchRecord();
 	const { query, input } = useTableQuery(rentalContractsSearchParams);
-
 	const contracts = useQuery({
 		...trpc.rentalContracts.list.queryOptions(input),
 		placeholderData: (previous) => previous,
 	});
+	const counts = contracts.data?.facetCounts?.status ?? {};
+	const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+	return { query, contracts, counts, total };
+}
+
+export function ContractsSummary() {
+	const { contracts, counts, total } = useContracts();
+	if (!contracts.data) return null;
+	return (
+		<>{t.rentalContracts.resume(total, counts.DRAFT ?? 0, counts.LATE ?? 0)}</>
+	);
+}
+
+export function RentalContractsTable() {
+	const openRecord = useOpenRecord();
+	const trpc = useTRPC();
+	const prefetchRecord = usePrefetchRecord();
+	const { query, contracts, counts, total } = useContracts();
 	const users = useQuery(trpc.users.list.queryOptions());
 
 	const rows = contracts.data?.rows ?? [];
-	const selection = useTableSelection(
-		useMemo(() => rows.map((row) => row.id), [rows]),
-	);
+	const ids = useMemo(() => rows.map((row) => row.id), [rows]);
+	const balances = useQuery({
+		...trpc.invoices.balances.queryOptions({ rentalContractIds: ids }),
+		enabled: ids.length > 0,
+		placeholderData: (previous) => previous,
+	});
+	const selection = useTableSelection(ids);
 
 	const facetCounts = contracts.data?.facetCounts;
+	const status = query.filters.status ?? "all";
+
+	const tabs: CountTab[] = [
+		{ value: "all", label: t.rentalContracts.onglets.all, count: total },
+		...TAB_ORDER.filter(
+			(value) => ALWAYS_SHOWN.has(value) || (counts[value] ?? 0) > 0,
+		).map((value) => ({
+			value,
+			label: t.rentalContracts.onglets[value],
+			count: counts[value] ?? 0,
+			tone:
+				value === "DRAFT"
+					? ("warning" as const)
+					: value === "LATE"
+						? ("error" as const)
+						: undefined,
+		})),
+	];
 
 	const facets: DataTableFacet[] = [
 		{
@@ -174,13 +337,6 @@ export function RentalContractsTable() {
 			),
 		},
 		{
-			id: "status",
-			label: t.rentalContracts.statut,
-			options: RENTAL_STATUS_OPTIONS.filter(
-				(option) => (facetCounts?.status?.[option.value] ?? 0) > 0,
-			),
-		},
-		{
 			id: "channel",
 			label: t.rentalContracts.canal,
 			options: Object.entries(CHANNEL_LABEL).flatMap(([value, label]) =>
@@ -189,90 +345,97 @@ export function RentalContractsTable() {
 		},
 	];
 
-	const unconverted = contracts.data?.unconverted;
-
 	const fieldColumns = useFieldColumns<ContractRow>("RENTAL_CONTRACT");
-	const columns = useMemo(() => [...COLUMNS, ...fieldColumns], [fieldColumns]);
+	const columns = useMemo(
+		() => [
+			...COLUMNS,
+			...fieldColumns.map((column) => ({ ...column, defaultHidden: true })),
+		],
+		[fieldColumns],
+	);
 
 	return (
-		<DataTable
-			query={query}
-			search={
-				<ListSearch
-					placeholder={t.rentalContracts.rechercherUnVehiculeOuUnClient}
+		<BalancesContext.Provider value={balances.data ?? {}}>
+			<div className="flex flex-col gap-6 md:min-h-0 md:flex-1">
+				<CountTabs
+					tabs={tabs}
+					value={status}
+					onValueChange={(value) => query.setFilter("status", value)}
+					label={t.rentalContracts.etats}
 				/>
-			}
-			columns={columns}
-			rows={rows}
-			total={contracts.data?.total ?? 0}
-			facetCounts={facetCounts}
-			facets={facets}
-			selection={{
-				state: selection,
-				actions: (
-					<RentalContractsBulkActions
-						ids={selection.ids}
-						onDone={selection.clear}
-					/>
-				),
-				rowLabel: (row) => `${row.vehicle.make} ${row.vehicle.model}`,
-			}}
-			renderCard={(row) => <ContractTile row={row} />}
-			cardsBelowMd
-			getRowId={(row) => row.id}
-			loading={contracts.isFetching}
-			onRowHover={(row) =>
-				prefetchRecord({ kind: "rentalContract", id: row.id })
-			}
-			onRowClick={(row) => openRecord({ kind: "rentalContract", id: row.id })}
-			empty={t.rentalContracts.aucunContratDeLocationNeCorrespond}
-			meta={
-				unconverted && unconverted.count > 0 ? (
-					<span className="text-muted-foreground">
-						{contracts.data?.total ?? 0} {t.rentalContracts.contrats}{" "}
-						{unconverted.count}{" "}
-						{t.rentalContracts.nonComptabiliseSAucunTauxPour}{" "}
-						{unconverted.currencies.join(", ")})
-					</span>
-				) : (
-					<span>
-						{contracts.data?.total ?? 0} {t.rentalContracts.contrats2}
-					</span>
-				)
-			}
-		/>
+				<DataTable
+					query={query}
+					search={<ListSearch placeholder={t.rentalContracts.rechercher} />}
+					columns={columns}
+					rows={rows}
+					total={contracts.data?.total ?? 0}
+					facetCounts={facetCounts}
+					facets={facets}
+					compactFilters
+					selectionMode="toggle"
+					selection={{
+						state: selection,
+						actions: (
+							<RentalContractsBulkActions
+								ids={selection.ids}
+								onDone={selection.clear}
+							/>
+						),
+						rowLabel: (row) => `${row.vehicle.make} ${row.vehicle.model}`,
+					}}
+					renderCard={(row) => <ContractCard row={row} />}
+					cardsBelowMd
+					cardsClassName="gap-2"
+					getRowId={(row) => row.id}
+					loading={contracts.isFetching}
+					onRowHover={(row) =>
+						prefetchRecord({ kind: "rentalContract", id: row.id })
+					}
+					onRowClick={(row) =>
+						openRecord({ kind: "rentalContract", id: row.id })
+					}
+					empty={t.rentalContracts.aucunContratDeLocationNeCorrespond}
+					meta={
+						<span className="text-muted-foreground">
+							{t.rentalContracts.affiches(
+								rows.length,
+								contracts.data?.total ?? 0,
+							)}
+						</span>
+					}
+				/>
+			</div>
+		</BalancesContext.Provider>
 	);
 }
 
-function ContractTile({ row }: { row: ContractRow }) {
+function ContractCard({ row }: { row: ContractRow }) {
+	const vehicle = `${row.vehicle.make} ${row.vehicle.model}`;
 	return (
-		<RecordTile>
-			<RecordTileHeader>
-				<RecordTileTitle>{contactName(row.contact)}</RecordTileTitle>
-				<RentalStatusIndicator status={row.status} />
-			</RecordTileHeader>
-			<RecordTileLine>
-				<span className="truncate">
-					{row.vehicle.make} {row.vehicle.model} · {row.vehicle.plateNumber}
-				</span>
-			</RecordTileLine>
-			<RecordTileLine>
-				<span className="font-numeric">
-					<LocalDay date={row.startDate} /> – <LocalDay date={row.endDate} />
-				</span>
-				{row.totalAmountCents === null ? null : (
-					<RecordTileAmount>
-						{formatReported(row, row.totalAmountCents, row.currency)}
-					</RecordTileAmount>
-				)}
-			</RecordTileLine>
-			{row.isLate ? (
-				<StatusIndicator
-					tone="error"
-					icon={Alarm}
-					label={t.rentalContracts.enRetard}
+		<article className="flex min-w-0 flex-col gap-4 rounded-xl bg-card p-4">
+			<div className="flex min-w-0 items-start gap-4">
+				<VehicleImage
+					vehicle={row.vehicle}
+					name={vehicle}
+					size="thumb"
+					sizes="64px"
 				/>
-			) : null}
-		</RecordTile>
+				<div className="flex min-w-0 flex-1 flex-col gap-1">
+					<span className="truncate font-semibold">
+						{contactName(row.contact)}
+					</span>
+					<span className="truncate text-muted-foreground text-xs leading-4">
+						{vehicle}, {row.vehicle.plateNumber}
+					</span>
+					<span className="flex">
+						<RentalStatusIndicator status={row.status} />
+					</span>
+				</div>
+			</div>
+			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+				<PeriodCell row={row} />
+				<AmountCell row={row} />
+			</div>
+		</article>
 	);
 }

@@ -46,7 +46,7 @@ function AddButton(props: ComponentProps<typeof Button>) {
 	return (
 		<Button {...props}>
 			<Icon icon={Add} data-icon="inline-start" />
-			{t.rentalContracts.nouveauContratDeLocation}
+			{t.rentalContracts.nouvelleReservation}
 		</Button>
 	);
 }

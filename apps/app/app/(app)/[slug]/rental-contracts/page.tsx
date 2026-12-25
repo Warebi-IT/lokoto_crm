@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import {
 	PageShell,
 	PageShellActions,
@@ -15,42 +15,48 @@ import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
 import { CreateRentalContractSheet } from "./create-rental-contract-sheet";
-import { PendingRequests } from "./pending-requests";
 import { rentalContractsSearchParams } from "./rental-contracts-search-params";
-import { RentalContractsTable } from "./rental-contracts-table";
+import {
+	ContractsSummary,
+	RentalContractsTable,
+} from "./rental-contracts-table";
 
 export const metadata: Metadata = {
-	title: t.rentalContracts.contratsDeLocation,
+	title: t.rentalContracts.contrats3,
 };
 
 export default function RentalContractsPage({
 	searchParams,
 }: PageProps<"/[slug]/rental-contracts">) {
 	return (
-		<PageShell className="min-h-0">
-			<PageShellHeader>
-				<PageShellHeading>
-					<PageShellTitle>
-						{t.rentalContracts.contratsDeLocation}
-					</PageShellTitle>
-					<PageShellDescription>
-						{t.rentalContracts.reservationsLocationsEnCoursEtRetours}
-					</PageShellDescription>
-				</PageShellHeading>
-				<PageShellActions>
-					<CreateRentalContractSheet />
-				</PageShellActions>
-			</PageShellHeader>
-
-			<PageShellContent className="min-h-0">
-				<Suspense fallback={null}>
-					<PendingRequestsSection />
-				</Suspense>
-				<Suspense fallback={<PageShellLoading />}>
-					<RentalContracts searchParams={searchParams} />
-				</Suspense>
-			</PageShellContent>
+		<PageShell className="md:min-h-0">
+			<Suspense fallback={<ContractsFallback />}>
+				<RentalContracts searchParams={searchParams} />
+			</Suspense>
 		</PageShell>
+	);
+}
+
+function ContractsHeader({ summary }: { summary: ReactNode }) {
+	return (
+		<PageShellHeader>
+			<PageShellHeading>
+				<PageShellTitle>{t.rentalContracts.contrats3}</PageShellTitle>
+				<PageShellDescription>{summary}</PageShellDescription>
+			</PageShellHeading>
+			<PageShellActions>
+				<CreateRentalContractSheet />
+			</PageShellActions>
+		</PageShellHeader>
+	);
+}
+
+function ContractsFallback() {
+	return (
+		<>
+			<ContractsHeader summary={"\u00a0"} />
+			<PageShellLoading />
+		</>
 	);
 }
 
@@ -86,20 +92,10 @@ async function RentalContracts({
 
 	return (
 		<HydrateClient>
-			<RentalContractsTable />
-		</HydrateClient>
-	);
-}
-
-async function PendingRequestsSection() {
-	await requireSession();
-	await getServerQueryClient().prefetchQuery(
-		getServerTrpc().rentalContracts.pending.queryOptions(),
-	);
-
-	return (
-		<HydrateClient>
-			<PendingRequests />
+			<ContractsHeader summary={<ContractsSummary />} />
+			<PageShellContent className="md:min-h-0">
+				<RentalContractsTable />
+			</PageShellContent>
 		</HydrateClient>
 	);
 }

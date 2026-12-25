@@ -43,6 +43,12 @@ const cancelReasonParams = {
 	cancelling: parseAsString,
 };
 
+export function useCancelContract() {
+	const [, setCancelParams] = useQueryStates(cancelReasonParams);
+	return (contractId: string) =>
+		void setCancelParams({ cancelling: contractId });
+}
+
 function useStatusMutation(onDone?: () => void) {
 	const trpc = useTRPC();
 	const cache = useCrmCache();

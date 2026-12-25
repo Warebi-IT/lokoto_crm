@@ -284,6 +284,51 @@ export class InvoicesService {
 		};
 	}
 
+	async balances(rentalContractIds: string[]) {
+		if (rentalContractIds.length === 0) return {};
+
+		const [contracts, issued] = await Promise.all([
+			this.db.rentalContract.findMany({
+				where: { id: { in: rentalContractIds } },
+				select: { ...CHARGE_SELECT, id: true },
+			}),
+			this.db.invoice.findMany({
+				where: {
+					rentalContractId: { in: rentalContractIds },
+					kind: InvoiceKind.INVOICE,
+					status: { in: [...ISSUED_STATUSES] },
+				},
+				orderBy: { createdAt: "asc" },
+				select: { rentalContractId: true, total: true },
+			}),
+		]);
+
+		const issuedTotal = new Map<string, PrismaNamespace.Decimal>();
+		for (const row of issued) {
+			if (row.rentalContractId && !issuedTotal.has(row.rentalContractId)) {
+				issuedTotal.set(row.rentalContractId, row.total);
+			}
+		}
+
+		return Object.fromEntries(
+			contracts.map((contract) => {
+				const due =
+					issuedTotal.get(contract.id) ?? linesTotal(contractLines(contract));
+				const paid = paidAmount(contract);
+				return [
+					contract.id,
+					{
+						currency: contract.currency,
+						dueCents: toCents(due) ?? 0,
+						paidCents: toCents(paid) ?? 0,
+						balanceCents:
+							toCents(PrismaNamespace.Decimal.max(0, due.minus(paid))) ?? 0,
+					},
+				];
+			}),
+		);
+	}
+
 	async prepare(rentalContractId: string) {
 		assertAllowed("invoice.charge");
 

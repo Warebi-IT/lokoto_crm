@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
 	parseAsArrayOf,
 	parseAsString,
@@ -11,6 +12,7 @@ import {
 	TIMELINE_PARAM,
 	timelineTabParser,
 } from "@/components/crm/timeline/timeline-search-params";
+import { useWorkspaceUrl } from "@/lib/use-workspace-url";
 
 const RECORD_KINDS = ["contact", "vehicle", "rentalContract"] as const;
 
@@ -37,6 +39,15 @@ const params = {
 	[TIMELINE_PARAM]: timelineTabParser,
 };
 
+const PAGE_PATH: Partial<Record<RecordKind, string>> = {
+	rentalContract: "/rental-contracts",
+};
+
+export function recordPagePath(ref: RecordRef): string | null {
+	const base = PAGE_PATH[ref.kind];
+	return base ? `${base}/${encodeURIComponent(ref.id)}` : null;
+}
+
 export function recordKey(ref: RecordRef): string {
 	return `${ref.kind}:${ref.id}`;
 }
@@ -52,6 +63,8 @@ function parseRef(raw: string): RecordRef | null {
 
 export function useRecordStack() {
 	const [{ record }, setParams] = useQueryStates(params);
+	const router = useRouter();
+	const workspaceUrl = useWorkspaceUrl();
 
 	const stack = useMemo(
 		() => record.map(parseRef).filter((ref): ref is RecordRef => ref !== null),
@@ -78,13 +91,18 @@ export function useRecordStack() {
 
 	const open = useCallback(
 		(ref: RecordRef) => {
+			const page = recordPagePath(ref);
+			if (page) {
+				router.push(workspaceUrl(page));
+				return;
+			}
 			const key = recordKey(ref);
 			write(
 				[...stack.filter((entry) => recordKey(entry) !== key), ref],
 				stack.length === 0 ? "push" : "replace",
 			);
 		},
-		[stack, write],
+		[stack, write, router, workspaceUrl],
 	);
 
 	const close = useCallback(

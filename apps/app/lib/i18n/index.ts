@@ -9,6 +9,7 @@ import { common } from "./fr/common";
 import { connections } from "./fr/connections";
 import { contactSheet } from "./fr/contact-sheet";
 import { contacts } from "./fr/contacts";
+import { contractPage } from "./fr/contract-page";
 import { contractSheet } from "./fr/contract-sheet";
 import { damage } from "./fr/damage";
 import { dashboard } from "./fr/dashboard";
@@ -40,6 +41,7 @@ export const fr = {
 	connections,
 	contactSheet,
 	contacts,
+	contractPage,
 	contractSheet,
 	damage,
 	dashboard,

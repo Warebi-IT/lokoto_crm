@@ -3,6 +3,7 @@
 import ArrowDown from "@carbon/icons-react/es/ArrowDown";
 import ArrowsVertical from "@carbon/icons-react/es/ArrowsVertical";
 import ArrowUp from "@carbon/icons-react/es/ArrowUp";
+import Checkmark from "@carbon/icons-react/es/Checkmark";
 import ChevronDown from "@carbon/icons-react/es/ChevronDown";
 import ChevronRight from "@carbon/icons-react/es/ChevronRight";
 import Column from "@carbon/icons-react/es/Column";
@@ -17,6 +18,9 @@ import {
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
+	DropdownMenuSub,
+	DropdownMenuSubContent,
+	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "@crm/ui/components/dropdown-menu";
 import { Spinner } from "@crm/ui/components/spinner";
@@ -109,6 +113,8 @@ export type DataTableProps<TRow, TSub> = {
 	renderCard?: (row: TRow) => ReactNode;
 	cardsBelowMd?: boolean;
 	cardsClassName?: string;
+	selectionMode?: "always" | "toggle";
+	compactFilters?: boolean;
 };
 
 const HIDE_BELOW_CLASS = {
@@ -174,7 +180,10 @@ export function DataTable<TRow, TSub = unknown>({
 	renderCard,
 	cardsBelowMd = false,
 	cardsClassName,
+	selectionMode = "always",
+	compactFilters = false,
 }: DataTableProps<TRow, TSub>) {
+	const [picking, setPicking] = useState(false);
 	const cardMode = renderCard != null && !cardsBelowMd;
 	const responsiveCards = renderCard != null && cardsBelowMd;
 	const [expandedIds, setExpandedIds] = useQueryState(
@@ -215,6 +224,9 @@ export function DataTable<TRow, TSub = unknown>({
 		expandable != null &&
 		deferredRows.some((row) => expandable.isExpandable(row));
 	const selecting = selection != null && selection.state.count > 0;
+	const showChecks =
+		selection != null &&
+		(selectionMode === "always" || picking || selection.state.count > 0);
 
 	const pageSize = query.pageSize;
 	const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -247,7 +259,10 @@ export function DataTable<TRow, TSub = unknown>({
 						<Button
 							variant="ghost"
 							size="sm"
-							onClick={() => selection.state.clear()}
+							onClick={() => {
+								selection.state.clear();
+								setPicking(false);
+							}}
 						>
 							{labels.clear}
 						</Button>
@@ -261,7 +276,7 @@ export function DataTable<TRow, TSub = unknown>({
 				)}
 			>
 				{search}
-				{hasFilterControls && (
+				{hasFilterControls && !compactFilters && (
 					<Button
 						type="button"
 						variant="outline"
@@ -295,7 +310,7 @@ export function DataTable<TRow, TSub = unknown>({
 					id={filtersId}
 					className={cn(
 						"flex-col gap-2 lg:contents",
-						filtersOpen ? "flex" : "hidden sm:flex",
+						filtersOpen || compactFilters ? "flex" : "hidden sm:flex",
 					)}
 				>
 					{tabs && (
@@ -337,8 +352,48 @@ export function DataTable<TRow, TSub = unknown>({
 
 					{leadingActions}
 
-					<div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center lg:ml-auto">
-						{facets?.map((facet) => {
+					<div
+						className={cn(
+							"grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center lg:ml-auto",
+							compactFilters && "flex flex-wrap items-center",
+						)}
+					>
+						{selection && selectionMode === "toggle" && !showChecks ? (
+							<Button variant="chip" onClick={() => setPicking(true)}>
+								<Checkmark data-icon="inline-start" />
+								{labels.select}
+							</Button>
+						) : null}
+						{selection && selectionMode === "toggle" && showChecks && !selecting ? (
+							<Button variant="chip" onClick={() => setPicking(false)}>
+								{labels.stopSelecting}
+							</Button>
+						) : null}
+						{compactFilters ? (
+							<MoreFilters
+								facets={facets ?? []}
+								query={query}
+								sortable={sortableColumns.map((column) => ({
+									id: column.id,
+									label: columnLabel(column),
+								}))}
+								hideable={hideable.map((column) => ({
+									id: column.id,
+									label: columnLabel(column),
+								}))}
+								hidden={hidden}
+								onToggleColumn={(id, visible) =>
+									setHidden((prev) => {
+										const set = new Set(prev);
+										if (visible) set.delete(id);
+										else set.add(id);
+										return [...set];
+									})
+								}
+								activeCount={activeFilterCount}
+							/>
+						) : null}
+						{!compactFilters && facets?.map((facet) => {
 							const selected = query.filters[facet.id] ?? "all";
 							const active = facet.options.find((o) => o.value === selected);
 							return (
@@ -379,7 +434,7 @@ export function DataTable<TRow, TSub = unknown>({
 								</DropdownMenu>
 							);
 						})}
-						{(sortableColumns.length > 0 || anyExpandable) && (
+						{!compactFilters && (sortableColumns.length > 0 || anyExpandable) && (
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
 									<Button
@@ -425,7 +480,7 @@ export function DataTable<TRow, TSub = unknown>({
 								</DropdownMenuContent>
 							</DropdownMenu>
 						)}
-						{hideable.length > 0 && (
+						{!compactFilters && hideable.length > 0 && (
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
 									<Button
@@ -470,7 +525,7 @@ export function DataTable<TRow, TSub = unknown>({
 				<div
 					className={cn(
 						"min-h-0 flex-1 overflow-auto",
-						responsiveCards && "md:hidden",
+						responsiveCards && "max-md:flex-none max-md:overflow-visible md:hidden",
 					)}
 				>
 					{deferredRows.length === 0 ? (
@@ -489,7 +544,7 @@ export function DataTable<TRow, TSub = unknown>({
 								const isSelected = selection?.state.has(id) ?? false;
 								return (
 									<div key={id} className="relative">
-										{selection && (
+										{showChecks && selection && (
 											<div
 												className="absolute left-3 top-3 z-10"
 												onClick={(event) => event.stopPropagation()}
@@ -542,7 +597,7 @@ export function DataTable<TRow, TSub = unknown>({
 				>
 					<TableHeader className="sticky top-0 z-10 bg-muted [&_th]:bg-muted [&_tr]:border-0 [&_tr]:shadow-[inset_0_-1px_0_var(--border)]">
 						<TableRow>
-							{selection && (
+							{showChecks && selection && (
 								<TableHead className={cn("h-12 w-10 px-4", HIDE_BELOW_CLASS.sm)}>
 									<Checkbox
 										checked={
@@ -642,7 +697,7 @@ export function DataTable<TRow, TSub = unknown>({
 												: undefined
 										}
 									>
-										{selection && (
+										{showChecks && selection && (
 											<TableCell
 												className={cn("w-10 px-4 py-4", HIDE_BELOW_CLASS.sm)}
 												onClick={(event) => event.stopPropagation()}
@@ -707,7 +762,7 @@ export function DataTable<TRow, TSub = unknown>({
 																: ROW_ACCENT),
 													)}
 												>
-													{selection && (
+													{showChecks && selection && (
 														<TableCell
 															className={cn(
 																"w-10 px-4 py-2",
@@ -753,5 +808,104 @@ export function DataTable<TRow, TSub = unknown>({
 				meta={meta}
 			/>
 		</div>
+	);
+}
+
+function MoreFilters({
+	facets,
+	query,
+	sortable,
+	hideable,
+	hidden,
+	onToggleColumn,
+	activeCount,
+}: {
+	facets: DataTableFacet[];
+	query: TableQueryState;
+	sortable: { id: string; label: string }[];
+	hideable: { id: string; label: string }[];
+	hidden: string[];
+	onToggleColumn: (id: string, visible: boolean) => void;
+	activeCount: number;
+}) {
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Button variant="chip">
+					<Filter data-icon="inline-start" />
+					{labels.moreFilters}
+					{activeCount > 0 ? (
+						<span className="font-numeric opacity-60">({activeCount})</span>
+					) : null}
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" className="min-w-56">
+				{facets.map((facet) => {
+					const selected = query.filters[facet.id] ?? "all";
+					const active = facet.options.find((o) => o.value === selected);
+					return (
+						<DropdownMenuSub key={facet.id}>
+							<DropdownMenuSubTrigger>
+								<span className="flex-1 truncate">
+									{facet.label}
+									{active ? ` : ${active.label}` : ""}
+								</span>
+							</DropdownMenuSubTrigger>
+							<DropdownMenuSubContent className="min-w-44">
+								<DropdownMenuRadioGroup
+									value={selected}
+									onValueChange={(value) => query.setFilter(facet.id, value)}
+								>
+									<DropdownMenuRadioItem value="all">{labels.all}</DropdownMenuRadioItem>
+									{facet.options.map((option) => (
+										<DropdownMenuRadioItem key={option.value} value={option.value}>
+											{option.label}
+										</DropdownMenuRadioItem>
+									))}
+								</DropdownMenuRadioGroup>
+							</DropdownMenuSubContent>
+						</DropdownMenuSub>
+					);
+				})}
+				{sortable.length > 0 ? (
+					<DropdownMenuSub>
+						<DropdownMenuSubTrigger>{labels.sortBy}</DropdownMenuSubTrigger>
+						<DropdownMenuSubContent className="min-w-48">
+							<DropdownMenuRadioGroup value={query.sort} onValueChange={query.setSort}>
+								{sortable.map((column) => (
+									<DropdownMenuRadioItem key={column.id} value={column.id}>
+										{column.label}
+									</DropdownMenuRadioItem>
+								))}
+							</DropdownMenuRadioGroup>
+							<DropdownMenuSeparator />
+							<DropdownMenuRadioGroup
+								value={query.dir}
+								onValueChange={(value) => query.setDir(value === "desc" ? "desc" : "asc")}
+							>
+								<DropdownMenuRadioItem value="asc">{labels.ascending}</DropdownMenuRadioItem>
+								<DropdownMenuRadioItem value="desc">{labels.descending}</DropdownMenuRadioItem>
+							</DropdownMenuRadioGroup>
+						</DropdownMenuSubContent>
+					</DropdownMenuSub>
+				) : null}
+				{hideable.length > 0 ? (
+					<DropdownMenuSub>
+						<DropdownMenuSubTrigger>{labels.columns}</DropdownMenuSubTrigger>
+						<DropdownMenuSubContent className="min-w-48">
+							{hideable.map((column) => (
+								<DropdownMenuCheckboxItem
+									key={column.id}
+									checked={!hidden.includes(column.id)}
+									onCheckedChange={(checked) => onToggleColumn(column.id, checked === true)}
+								>
+									{column.label}
+								</DropdownMenuCheckboxItem>
+							))}
+						</DropdownMenuSubContent>
+					</DropdownMenuSub>
+				) : null}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }

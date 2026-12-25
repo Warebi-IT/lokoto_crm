@@ -25,7 +25,7 @@ import { fieldListInput, fieldByKeyInput, fieldIdInput, fieldCreateInput, fieldU
 import { setAutoCreateInput, suppressDomainInput, threadInput, calendarEventInput } from "../google/google.contracts";
 import { incidentsByVehicleInput, incidentsByContractInput, incidentCreateInput, incidentUpdateArgs, incidentIdInput, damageAnnotationCreateInput, damageAnnotationUpdateArgs } from "../incidents/incidents.contracts";
 import { inspectionsByContractInput, inspectionCreateInput, inspectionIdInput } from "../inspections/inspections.contracts";
-import { invoiceListInput, invoiceIdInput, invoiceContractInput, creditNoteInput } from "../invoices/invoices.contracts";
+import { invoiceListInput, invoiceIdInput, invoiceContractInput, invoiceBalancesInput, creditNoteInput } from "../invoices/invoices.contracts";
 import { maintenanceByVehicleInput, maintenanceCreateInput, maintenanceUpdateArgs, maintenanceIdInput } from "../maintenance/maintenance.contracts";
 import { setOutlookAutoCreateInput } from "../microsoft/microsoft.contracts";
 import { paymentsByContractInput, paymentCreateInput, paymentUpdateArgs, paymentIdInput } from "../payments/payments.contracts";
@@ -350,6 +350,9 @@ const appRouter = t.router({
     forContract: publicProcedure
       .input(invoiceContractInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["forContract"]>>),
+    balances: publicProcedure
+      .input(invoiceBalancesInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["balances"]>>),
     prepare: publicProcedure
       .input(invoiceContractInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<InvoicesRouter["prepare"]>>),

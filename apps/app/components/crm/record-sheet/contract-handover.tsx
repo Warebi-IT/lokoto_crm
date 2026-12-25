@@ -42,7 +42,7 @@ import { Step, type StepState, Steps } from "@crm/ui/components/steps";
 import { Switch } from "@crm/ui/components/switch";
 import { formatMoney, parseAmount } from "@crm/ui/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 import { contactName } from "@/components/crm/contact-name";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
@@ -72,7 +72,7 @@ const FUEL_RANK: Record<FuelLevel, number> = {
 	FULL: 4,
 };
 
-function fuelLabel(level: FuelLevel | null | undefined): string {
+export function fuelLabel(level: FuelLevel | null | undefined): string {
 	return (
 		FUEL_LEVELS.find((option) => option.value === level)?.label ??
 		t.handover.nonRenseigne
@@ -86,9 +86,11 @@ function formatKm(value: number): string {
 export function NextContractAction({
 	contract,
 	onOpenPayments,
+	buttonProps,
 }: {
 	contract: RentalContract;
 	onOpenPayments: () => void;
+	buttonProps?: Pick<ComponentProps<typeof Button>, "variant" | "className">;
 }) {
 	const trpc = useTRPC();
 	const cache = useCrmCache();
@@ -113,6 +115,7 @@ export function NextContractAction({
 	if (contract.status === "DRAFT") {
 		return (
 			<Button
+				{...buttonProps}
 				pending={setStatus.isPending}
 				onClick={() =>
 					setStatus.mutate({ id: contract.id, status: "RESERVED" })
@@ -126,6 +129,7 @@ export function NextContractAction({
 	if (contract.status === "RETURN_CHECK") {
 		return (
 			<Button
+				{...buttonProps}
 				pending={setStatus.isPending}
 				onClick={() =>
 					setStatus.mutate({ id: contract.id, status: "COMPLETED" })
@@ -139,7 +143,7 @@ export function NextContractAction({
 	if (contract.status === "RESERVED" && mayDepart) {
 		return (
 			<>
-				<Button onClick={() => setOpen("departure")}>
+				<Button {...buttonProps} onClick={() => setOpen("departure")}>
 					{t.handover.enregistrerLeDepart}
 				</Button>
 				{open === "departure" ? (
@@ -162,7 +166,7 @@ export function NextContractAction({
 	) {
 		return (
 			<>
-				<Button onClick={() => setOpen("return")}>
+				<Button {...buttonProps} onClick={() => setOpen("return")}>
 					{t.handover.enregistrerLeRetour}
 				</Button>
 				{open === "return" ? (
