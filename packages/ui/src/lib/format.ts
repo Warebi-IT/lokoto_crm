@@ -82,6 +82,11 @@ const dayFormat = new Intl.DateTimeFormat(APP_LOCALE, {
 	year: "numeric",
 });
 
+const shortDayFormat = new Intl.DateTimeFormat(APP_LOCALE, {
+	month: "short",
+	day: "numeric",
+});
+
 function pad(value: number): string {
 	return String(value).padStart(2, "0");
 }
@@ -103,8 +108,19 @@ export function formatDay(value: string | null | undefined): string {
 	return date ? dayFormat.format(date) : (value ?? "—");
 }
 
+export function formatShortDay(value: string | null | undefined): string {
+	const date = fromDay(value);
+	if (!date) return value ?? "—";
+	return date.getFullYear() === new Date().getFullYear()
+		? shortDayFormat.format(date)
+		: dayFormat.format(date);
+}
+
 export function initialsFromName(name: string | null | undefined): string {
-	const parts = (name ?? "").split(/\s+/).filter(Boolean);
+	const parts = (name ?? "")
+		.split(/\s+/)
+		.map((part) => part.replace(/[^\p{L}\p{N}]/gu, ""))
+		.filter(Boolean);
 	const first = parts[0];
 	if (!first) return "?";
 	if (parts.length === 1) return first.slice(0, 2).toUpperCase();

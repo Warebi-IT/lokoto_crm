@@ -1,5 +1,7 @@
 import Car from "@carbon/icons-react/es/Car";
+import { Button } from "@crm/ui/components/button";
 import { Icon } from "@crm/ui/components/icon";
+import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import { formatMoney } from "@crm/ui/lib/format";
 import Image from "next/image";
 import Link from "next/link";
@@ -69,6 +71,24 @@ export function VehiclePhoto({
 	);
 }
 
+export function vehicleSummary(vehicle: CatalogueVehicle): string {
+	return [
+		vehicle.category,
+		vehicle.seats ? t.publicPage.places(vehicle.seats) : null,
+		t.publicPage.carburants[vehicle.fuelType]?.toLowerCase() ?? null,
+	]
+		.filter(Boolean)
+		.join(", ");
+}
+
+function shortDeposit(vehicle: CatalogueVehicle): string {
+	if (vehicle.depositCents === null) return t.publicPage.cautionAVoir;
+	if (vehicle.depositCents === 0) return t.publicPage.sansCaution;
+	return t.publicPage.cautionCourte(
+		formatMoney(vehicle.depositCents, vehicle.depositCurrency),
+	);
+}
+
 export function VehicleCard({
 	vehicle,
 	href,
@@ -85,47 +105,51 @@ export function VehicleCard({
 	const total = days > 0 ? vehicle.estimateCents : null;
 
 	return (
-		<article className="relative flex h-full flex-col gap-4 rounded-xl bg-card p-4 transition-colors duration-150 focus-within:outline-2 focus-within:outline-ring focus-within:outline-offset-2 hover:bg-muted">
-			<VehiclePhoto
-				src={vehicle.photoUrls[0]}
-				alt={name}
-				sizes={CARD_SIZES}
+		<article className="relative flex h-full flex-col gap-4 rounded-xl bg-card p-2 pb-4 transition-colors duration-150 focus-within:outline-2 focus-within:outline-ring focus-within:outline-offset-2">
+			<VehicleImage
+				vehicle={vehicle}
+				name={name}
+				size="tile"
 				priority={priority}
+				sizes={CARD_SIZES}
 			/>
-			<div className="flex flex-1 flex-col gap-1">
-				<h3 className="font-semibold text-base leading-6">
-					<Link
-						href={href}
-						className="outline-none after:absolute after:inset-0 after:rounded-xl"
-					>
-						{name}
-					</Link>
-				</h3>
+			<div className="flex flex-1 flex-col gap-1 px-2">
+				<h3 className="font-semibold text-base leading-6">{name}</h3>
 				<p className="text-muted-foreground text-sm">
-					{vehicleDetails(vehicle)}
+					{vehicleSummary(vehicle)}
 				</p>
 			</div>
-			<div className="flex flex-col gap-1">
-				{total === null ? (
-					<p className="font-numeric font-semibold text-xl leading-8">
-						{t.publicPage.parJour(money(vehicle.dailyRateCents))}
-					</p>
-				) : (
-					<>
-						<p className="flex flex-wrap items-baseline gap-x-2">
-							<span className="font-numeric font-semibold text-display">
+			<div className="flex items-end justify-between gap-4 px-2">
+				<div className="flex min-w-0 flex-col">
+					{total === null ? (
+						<>
+							<span className="wrap-break-word font-numeric font-semibold text-xl leading-8">
+								{money(vehicle.dailyRateCents)}
+							</span>
+							<span className="text-muted-foreground text-xs leading-4">
+								{t.publicPage.parJourCaution(shortDeposit(vehicle))}
+							</span>
+						</>
+					) : (
+						<>
+							<span className="wrap-break-word font-numeric font-semibold text-xl leading-8">
 								{money(total)}
 							</span>
-							<span className="text-muted-foreground text-sm">
-								{t.publicPage.pourNJours(days)}
+							<span className="text-muted-foreground text-xs leading-4">
+								{t.publicPage.joursCaution(days, shortDeposit(vehicle))}
 							</span>
-						</p>
-						<p className="font-numeric text-sm">
-							{t.publicPage.parJour(money(vehicle.dailyRateCents))}
-						</p>
-					</>
-				)}
-				<p className="text-muted-foreground text-sm">{depositLabel(vehicle)}</p>
+						</>
+					)}
+				</div>
+				<Button asChild variant="ink" className="shrink-0">
+					<Link
+						href={href}
+						aria-label={t.publicPage.choisirNom(name)}
+						className="after:absolute after:inset-0 after:rounded-xl"
+					>
+						{t.publicPage.choisir}
+					</Link>
+				</Button>
 			</div>
 		</article>
 	);

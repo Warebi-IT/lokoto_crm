@@ -1,6 +1,7 @@
 import { Skeleton } from "@crm/ui/components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { DynamicMarker } from "@/components/public-booking/dynamic-marker";
 import { PublicShell } from "@/components/public-booking/shared";
 import { VehicleDetail } from "@/components/public-booking/vehicle-detail";
 import { publicAgencyMetadata } from "@/lib/public-agency-metadata";
@@ -24,6 +25,7 @@ export default function PublicVehiclePage() {
 			}
 		>
 			<VehicleDetail />
+			<DynamicMarker />
 		</Suspense>
 	);
 }

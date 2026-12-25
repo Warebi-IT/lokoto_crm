@@ -10,7 +10,12 @@ import {
 	PopoverTrigger,
 } from "@crm/ui/components/popover";
 import { selectTriggerVariants } from "@crm/ui/components/select";
-import { formatDay, fromDay, toDay } from "@crm/ui/lib/format";
+import {
+	formatDay,
+	formatShortDay,
+	fromDay,
+	toDay,
+} from "@crm/ui/lib/format";
 import { cn } from "@crm/ui/lib/utils";
 import { labels } from "@crm/ui/lib/labels";
 import type { VariantProps } from "class-variance-authority";
@@ -24,12 +29,14 @@ export function DatePicker({
 	variant,
 	size = "default",
 	min,
+	short = false,
 }: {
 	id?: string;
 	value: string | null | undefined;
 	onChange: (next: string) => void;
 	placeholder?: string;
 	min?: string;
+	short?: boolean;
 } & VariantProps<typeof selectTriggerVariants> & {
 	size?: "sm" | "default" | "lg";
 }) {
@@ -55,7 +62,11 @@ export function DatePicker({
 					className={cn(selectTriggerVariants({ variant }), "w-full")}
 				>
 					<span className="line-clamp-1">
-						{selected ? formatDay(value) : placeholder}
+						{selected
+							? short
+								? formatShortDay(value)
+								: formatDay(value)
+							: placeholder}
 					</span>
 					<Icon
 						icon={CalendarGlyph}

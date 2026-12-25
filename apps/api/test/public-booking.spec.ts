@@ -216,6 +216,7 @@ describe("what the public sees", () => {
 
 		expect(Object.keys(detail.vehicle).sort()).toEqual([
 			"category",
+			"color",
 			"currency",
 			"dailyRateCents",
 			"depositCents",
@@ -225,9 +226,11 @@ describe("what the public sees", () => {
 			"fuelType",
 			"id",
 			"make",
+			"marketCategory",
 			"model",
 			"photoUrls",
 			"seats",
+			"type",
 			"year",
 		]);
 		expect(JSON.stringify(detail)).not.toContain("PLAQUE-");

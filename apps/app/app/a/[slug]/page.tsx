@@ -4,6 +4,7 @@ import {
 	AgencyCatalogue,
 	CatalogueSkeleton,
 } from "@/components/public-booking/agency-catalogue";
+import { DynamicMarker } from "@/components/public-booking/dynamic-marker";
 import { PublicShell } from "@/components/public-booking/shared";
 import { publicAgencyMetadata } from "@/lib/public-agency-metadata";
 
@@ -24,6 +25,7 @@ export default function AgencyPage() {
 			}
 		>
 			<AgencyCatalogue />
+			<DynamicMarker />
 		</Suspense>
 	);
 }

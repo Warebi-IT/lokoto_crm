@@ -5,6 +5,7 @@ import { Button } from "@crm/ui/components/button";
 import { Icon } from "@crm/ui/components/icon";
 import { Skeleton } from "@crm/ui/components/skeleton";
 import { StatusIndicator } from "@crm/ui/components/status-indicator";
+import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import { formatMoney } from "@crm/ui/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -13,12 +14,12 @@ import type { ReactNode } from "react";
 import { LocalDay } from "@/components/local-date-time";
 import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
-import { PublicMessage, PublicShell, StickyStay, useStay } from "./shared";
+import { PublicMessage, PublicShell, StayPicker, useStay } from "./shared";
 import {
 	depositLabel,
 	VehiclePhoto,
-	vehicleDetails,
 	vehicleName,
+	vehicleSummary,
 } from "./vehicle-card";
 
 function Spec({ label, value }: { label: string; value: ReactNode }) {
@@ -77,43 +78,61 @@ export function VehicleDetail() {
 	const total = stay.complete ? vehicle.estimateCents : null;
 	const canRequest = stay.complete && data.available === true;
 	const requestHref = `/a/${slug}/demande${stay.query}&vehicule=${vehicle.id}`;
-	const [cover, ...others] = vehicle.photoUrls;
+	const others = vehicle.photoUrls.slice(1);
 
 	const requestButton = canRequest ? (
-		<Button asChild size="lg">
+		<Button asChild size="lg" className="w-full">
 			<Link href={requestHref}>{t.publicPage.demanderCeVehicule}</Link>
 		</Button>
 	) : (
-		<Button size="lg" disabled>
+		<Button size="lg" className="w-full" disabled>
 			{t.publicPage.demanderCeVehicule}
 		</Button>
 	);
 
 	return (
 		<PublicShell agency={data.agency}>
-			<Button asChild variant="ghost" size="lg" className="self-start">
-				<Link href={back}>
-					<Icon icon={ArrowLeft} data-icon="inline-start" />
-					{t.publicPage.retourCatalogue}
-				</Link>
-			</Button>
+			<div className="flex items-center gap-2">
+				<Button asChild variant="chip" size="icon">
+					<Link href={back} aria-label={t.publicPage.retourCatalogue}>
+						<Icon icon={ArrowLeft} />
+					</Link>
+				</Button>
+				<span className="font-semibold">{t.publicPage.retourCatalogue}</span>
+			</div>
 
-			<StickyStay>
-				{query.isError ? (
-					<p role="alert" className="text-sm text-status-error">
-						{query.error.data ? query.error.message : t.publicPage.erreurReseau}
-					</p>
-				) : null}
-			</StickyStay>
-
-			<div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
 				<div className="flex min-w-0 flex-col gap-4">
-					<VehiclePhoto
-						src={cover}
-						alt={name}
-						sizes="(min-width: 1024px) 640px, 100vw"
-						priority
-					/>
+					<section
+						aria-labelledby="vehicule-nom"
+						className="flex flex-col gap-4 rounded-xl bg-panel p-4 text-panel-foreground md:p-6"
+					>
+						<VehicleImage
+							vehicle={vehicle}
+							name={name}
+							size="bare"
+							priority
+							decorative
+							sizes="(min-width: 1024px) 640px, 100vw"
+						/>
+						<div className="flex flex-col gap-1">
+							<h1
+								id="vehicule-nom"
+								className="wrap-break-word font-semibold text-display md:text-hero"
+							>
+								{name}
+							</h1>
+							<p className="text-muted-foreground">{vehicleSummary(vehicle)}</p>
+						</div>
+						<StayPicker />
+						{query.isError ? (
+							<p role="alert" className="text-sm text-status-error">
+								{query.error.data
+									? query.error.message
+									: t.publicPage.erreurReseau}
+							</p>
+						) : null}
+					</section>
 					{others.length > 0 ? (
 						<ul className="grid grid-cols-3 gap-2">
 							{others.slice(0, 6).map((src, index) => (
@@ -130,17 +149,14 @@ export function VehicleDetail() {
 				</div>
 
 				<div className="flex min-w-0 flex-col gap-6">
-					<div className="flex flex-col gap-1">
-						<h2 className="font-semibold text-display">{name}</h2>
-						<p className="text-muted-foreground">{vehicleDetails(vehicle)}</p>
-					</div>
-
 					{stay.complete && data.available !== null ? (
-						data.available ? (
-							<StatusIndicator tone="success" label={t.publicPage.libre} />
-						) : (
-							<StatusIndicator tone="error" label={t.publicPage.pasLibre} />
-						)
+						<div className="flex">
+							{data.available ? (
+								<StatusIndicator tone="success" label={t.publicPage.libre} />
+							) : (
+								<StatusIndicator tone="error" label={t.publicPage.pasLibre} />
+							)}
+						</div>
 					) : null}
 
 					<section
@@ -238,8 +254,8 @@ export function VehicleDetail() {
 				</div>
 			</div>
 
-			<div className="h-20 md:hidden" aria-hidden="true" />
-			<div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t bg-card px-4 pt-2 pb-safe-footer md:hidden">
+			<div className="h-36 md:hidden" aria-hidden="true" />
+			<div className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-t-xl bg-card px-4 pt-4 pb-safe-footer md:hidden">
 				<div className="flex min-w-0 flex-col">
 					{total === null ? (
 						<span className="font-numeric font-semibold">
@@ -256,7 +272,7 @@ export function VehicleDetail() {
 						</>
 					)}
 				</div>
-				{requestButton}
+				<div className="min-w-48 grow">{requestButton}</div>
 			</div>
 		</PublicShell>
 	);

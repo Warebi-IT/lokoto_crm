@@ -39,7 +39,7 @@ export function useStay() {
 
 export const STAY_FROM_ID = "depart";
 
-export function StayPicker() {
+export function StayPicker({ onPrimary = false }: { onPrimary?: boolean }) {
 	const { from, to, setStay } = useStay();
 	const toId = useId();
 	const today = toDay(new Date());
@@ -49,10 +49,20 @@ export function StayPicker() {
 	};
 
 	return (
-		<div className="grid grid-cols-2 gap-2 sm:gap-4">
+		<div
+			data-on-primary={onPrimary || undefined}
+			className="grid grid-cols-2 gap-2 data-on-primary:grid-cols-1 sm:gap-4 data-on-primary:sm:grid-cols-2 data-on-primary:lg:grid-cols-1"
+		>
 			<Field>
-				<FieldLabel htmlFor={STAY_FROM_ID}>{t.publicPage.depart}</FieldLabel>
+				<FieldLabel
+					htmlFor={STAY_FROM_ID}
+					data-on-primary={onPrimary || undefined}
+					className="data-on-primary:text-primary-foreground"
+				>
+					{onPrimary ? t.publicPage.departCourt : t.publicPage.depart}
+				</FieldLabel>
 				<DatePicker
+					short
 					id={STAY_FROM_ID}
 					min={today}
 					value={from}
@@ -66,8 +76,15 @@ export function StayPicker() {
 				/>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={toId}>{t.publicPage.retour}</FieldLabel>
+				<FieldLabel
+					htmlFor={toId}
+					data-on-primary={onPrimary || undefined}
+					className="data-on-primary:text-primary-foreground"
+				>
+					{onPrimary ? t.publicPage.retourCourt : t.publicPage.retour}
+				</FieldLabel>
 				<DatePicker
+					short
 					id={toId}
 					min={from ? dayAfter(from) : dayAfter(today)}
 					value={to}
@@ -106,7 +123,7 @@ export function AgencyContact({ phone }: { phone: string | null | undefined }) {
 	return (
 		<div className="flex flex-wrap gap-2">
 			{call ? (
-				<Button asChild variant="outline" size="lg">
+				<Button asChild variant="secondary">
 					<a href={call}>
 						<Icon icon={Phone} data-icon="inline-start" />
 						{t.publicPage.appeler}
@@ -114,7 +131,7 @@ export function AgencyContact({ phone }: { phone: string | null | undefined }) {
 				</Button>
 			) : null}
 			{whatsapp ? (
-				<Button asChild variant="outline" size="lg">
+				<Button asChild variant="ink">
 					<a href={whatsapp} target="_blank" rel="noreferrer">
 						<Icon icon={Chat} data-icon="inline-start" />
 						{t.publicPage.whatsapp}
@@ -128,12 +145,12 @@ export function AgencyContact({ phone }: { phone: string | null | undefined }) {
 function AgencyMark({ agency }: { agency: PublicAgency }) {
 	if (agency.logo) {
 		return (
-			<span className="relative flex size-16 shrink-0 overflow-hidden rounded-lg border bg-card">
+			<span className="relative flex size-12 shrink-0 overflow-hidden rounded-lg bg-card">
 				<Image
 					src={agency.logo}
 					alt=""
 					fill
-					sizes="64px"
+					sizes="48px"
 					priority
 					unoptimized={!isOptimizedImage(agency.logo)}
 					className="object-contain"
@@ -145,7 +162,7 @@ function AgencyMark({ agency }: { agency: PublicAgency }) {
 	return (
 		<span
 			aria-hidden="true"
-			className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-muted font-semibold text-xl"
+			className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-ink font-semibold text-ink-foreground text-sm"
 		>
 			{initialsFromName(agency.name)}
 		</span>
@@ -156,24 +173,26 @@ function AgencyHeader({ agency }: { agency: PublicAgency }) {
 	const place = [agency.district, agency.city].filter(Boolean).join(", ");
 
 	return (
-		<header className="flex flex-col gap-4 pt-6 pb-4">
-			<div className="flex items-start gap-4">
+		<header className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-card p-2 pr-4 md:mt-4 md:p-2">
+			<div className="flex min-w-0 items-center gap-4">
 				<AgencyMark agency={agency} />
-				<div className="flex min-w-0 flex-col gap-1">
-					<h1 className="break-words font-semibold text-display">
+				<div className="flex min-w-0 flex-col">
+					<p className="wrap-break-word font-semibold text-base leading-6">
 						{agency.name}
-					</h1>
+					</p>
 					{place ? (
-						<p className="text-base text-muted-foreground">{place}</p>
-					) : null}
-					{agency.openingHours ? (
-						<p className="whitespace-pre-line text-muted-foreground text-sm">
-							{t.publicPage.horaires} : {agency.openingHours}
-						</p>
+						<p className="text-muted-foreground text-xs leading-4">{place}</p>
 					) : null}
 				</div>
 			</div>
-			<AgencyContact phone={agency.phone} />
+			<div className="flex flex-wrap items-center gap-4">
+				{agency.openingHours ? (
+					<p className="max-w-xs whitespace-pre-line text-muted-foreground text-sm">
+						{agency.openingHours}
+					</p>
+				) : null}
+				<AgencyContact phone={agency.phone} />
+			</div>
 		</header>
 	);
 }
@@ -194,8 +213,17 @@ export function PublicShell({
 				{agency ? <AgencyHeader agency={agency} /> : <div className="pt-6" />}
 				{children}
 			</main>
-			<footer className="mx-auto w-full max-w-6xl px-4 pt-4 pb-safe-footer text-muted-foreground text-sm sm:px-6">
-				{t.publicPage.propulsePar}
+			<footer className="mx-auto flex w-full max-w-6xl flex-wrap justify-between gap-4 px-4 pt-4 pb-safe-footer text-muted-foreground text-sm sm:px-6">
+				{agency ? (
+					<span>
+						{[agency.name, agency.address, agency.district, agency.city]
+							.filter(Boolean)
+							.join(", ")}
+					</span>
+				) : (
+					<span />
+				)}
+				<span>{t.publicPage.propulsePar}</span>
 			</footer>
 		</div>
 	);

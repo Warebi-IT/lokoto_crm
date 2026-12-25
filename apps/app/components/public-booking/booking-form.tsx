@@ -4,18 +4,13 @@ import ArrowLeft from "@carbon/icons-react/es/ArrowLeft";
 import Copy from "@carbon/icons-react/es/Copy";
 import { Button } from "@crm/ui/components/button";
 import { Checkbox } from "@crm/ui/components/checkbox";
+import { ChoiceCard, ChoiceCards } from "@crm/ui/components/choice-cards";
 import { Field, FieldGroup, FieldLabel } from "@crm/ui/components/field";
 import { Icon } from "@crm/ui/components/icon";
 import { Input } from "@crm/ui/components/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@crm/ui/components/select";
 import { Skeleton } from "@crm/ui/components/skeleton";
 import { Textarea } from "@crm/ui/components/textarea";
+import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import { formatMoney } from "@crm/ui/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -34,7 +29,7 @@ import {
 	stayDays,
 	useStay,
 } from "./shared";
-import { depositLabel, VehiclePhoto, vehicleName } from "./vehicle-card";
+import { depositLabel, vehicleName, vehicleSummary } from "./vehicle-card";
 
 type Place = "AGENCY" | "AIRPORT";
 
@@ -193,17 +188,22 @@ export function BookingForm() {
 	const places = [
 		{
 			key: "pickup",
-			label: t.publicPage.lieuDepart,
+			label: t.publicPage.ouRecuperer,
 			value: pickupPlace,
 			change: setPickupPlace,
 		},
 		{
 			key: "return",
-			label: t.publicPage.lieuRetour,
+			label: t.publicPage.ouRendre,
 			value: returnPlace,
 			change: setReturnPlace,
 		},
 	];
+	const agencyPlace = [data?.agency.district, t.publicPage.gratuit]
+		.filter(Boolean)
+		.join(", ");
+	const airportPlace =
+		fee > 0 ? t.publicPage.supplement(money(fee)) : t.publicPage.gratuit;
 	const unavailable = data?.available === false;
 	const sendError = send.error
 		? send.error.data
@@ -238,14 +238,12 @@ export function BookingForm() {
 			</h2>
 			{data ? (
 				<div className="flex items-center gap-4">
-					<div className="w-24 shrink-0">
-						<VehiclePhoto
-							src={data.vehicle.photoUrls[0]}
-							alt=""
-							sizes="96px"
-							priority
-						/>
-					</div>
+					<VehicleImage
+						vehicle={data.vehicle}
+						name={vehicleName(data.vehicle)}
+						size="row"
+						sizes="96px"
+					/>
 					<p className="font-medium">{vehicleName(data.vehicle)}</p>
 				</div>
 			) : null}
@@ -297,13 +295,17 @@ export function BookingForm() {
 
 	return (
 		<PublicShell agency={data?.agency}>
-			<Button asChild variant="ghost" size="lg" className="self-start">
-				<Link href={`/a/${slug}${stay.query}`}>
-					<Icon icon={ArrowLeft} data-icon="inline-start" />
-					{t.publicPage.retourCatalogue}
-				</Link>
-			</Button>
-			<h2 className="font-semibold text-display">{t.publicPage.formulaire}</h2>
+			<div className="flex items-center gap-2">
+				<Button asChild variant="chip" size="icon">
+					<Link
+						href={`/a/${slug}${stay.query}`}
+						aria-label={t.publicPage.retourCatalogue}
+					>
+						<Icon icon={ArrowLeft} />
+					</Link>
+				</Button>
+				<h1 className="font-semibold">{t.publicPage.formulaire}</h1>
+			</div>
 
 			<div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
 				<form
@@ -332,7 +334,29 @@ export function BookingForm() {
 						});
 					}}
 				>
-					<FormSection title={t.publicPage.etapeDates}>
+					<section
+						aria-label={t.publicPage.etapeDates}
+						className="flex flex-col gap-4 rounded-xl bg-panel p-4 text-panel-foreground md:p-6"
+					>
+						{data ? (
+							<>
+								<VehicleImage
+									vehicle={data.vehicle}
+									name={vehicleName(data.vehicle)}
+									size="bare"
+									priority
+									sizes="(min-width: 1024px) 640px, 100vw"
+								/>
+								<div className="flex flex-col gap-1">
+									<h2 className="wrap-break-word font-semibold text-display">
+										{vehicleName(data.vehicle)}
+									</h2>
+									<p className="text-muted-foreground">
+										{vehicleSummary(data.vehicle)}
+									</p>
+								</div>
+							</>
+						) : null}
 						<StayPicker />
 						{!ready ? (
 							<p className="text-muted-foreground text-sm">
@@ -344,6 +368,9 @@ export function BookingForm() {
 								{t.publicPage.pasLibre}
 							</p>
 						) : null}
+					</section>
+
+					<FormSection title={t.publicPage.etapeHeures}>
 						<div className="grid grid-cols-2 gap-2 sm:gap-4">
 							<Field>
 								<FieldLabel htmlFor={`${id}-pickupTime`}>
@@ -372,58 +399,44 @@ export function BookingForm() {
 						</div>
 					</FormSection>
 
-					<FormSection title={t.publicPage.etapeLieux}>
-						<FieldGroup>
-							{places.map((place) => (
-								<Field key={place.key}>
-									<FieldLabel htmlFor={`${id}-${place.key}`}>
-										{place.label}
-									</FieldLabel>
-									<Select
-										value={place.value}
-										onValueChange={(next) => place.change(next as Place)}
-									>
-										<SelectTrigger id={`${id}-${place.key}`} className="w-full">
-											<SelectValue />
-										</SelectTrigger>
-										<SelectContent>
-											<SelectItem value="AGENCY">
-												{t.publicPage.agence}
-											</SelectItem>
-											{airportOffered ? (
-												<SelectItem value="AIRPORT">
-													{t.publicPage.aeroport}
-												</SelectItem>
-											) : null}
-										</SelectContent>
-									</Select>
-								</Field>
-							))}
-
-							{airport ? (
-								<Field>
-									<FieldLabel htmlFor={`${id}-flight`}>
-										{t.publicPage.vol}
-									</FieldLabel>
-									<Input
-										id={`${id}-flight`}
-										required
-										autoComplete="off"
-										autoCapitalize="characters"
-										value={values.flightNumber}
-										onChange={(event) =>
-											set("flightNumber")(event.target.value)
-										}
+					{places.map((place) => (
+						<FormSection key={place.key} title={place.label}>
+							<ChoiceCards
+								aria-label={place.label}
+								value={place.value}
+								onValueChange={(next) => place.change(next as Place)}
+							>
+								<ChoiceCard
+									value="AGENCY"
+									title={t.publicPage.agence}
+									description={agencyPlace}
+								/>
+								{airportOffered ? (
+									<ChoiceCard
+										value="AIRPORT"
+										title={t.publicPage.aeroport}
+										description={airportPlace}
 									/>
-									{fee > 0 ? (
-										<p className="text-muted-foreground text-sm">
-											{t.publicPage.fraisAeroport(money(fee))}
-										</p>
-									) : null}
-								</Field>
-							) : null}
-						</FieldGroup>
-					</FormSection>
+								) : null}
+							</ChoiceCards>
+						</FormSection>
+					))}
+
+					{airport ? (
+						<Field>
+							<FieldLabel htmlFor={`${id}-flight`}>
+								{t.publicPage.vol}
+							</FieldLabel>
+							<Input
+								id={`${id}-flight`}
+								required
+								autoComplete="off"
+								autoCapitalize="characters"
+								value={values.flightNumber}
+								onChange={(event) => set("flightNumber")(event.target.value)}
+							/>
+						</Field>
+					) : null}
 
 					<FormSection title={t.publicPage.etapeChauffeur}>
 						<Field orientation="horizontal">
@@ -508,24 +521,40 @@ export function BookingForm() {
 					<div className="max-lg:hidden">{submitBlock}</div>
 				</form>
 
-				<aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
+				<aside className="hidden flex-col gap-4 lg:sticky lg:top-4 lg:flex lg:self-start">
 					{summary}
 				</aside>
 			</div>
 
-			<div className="h-32 lg:hidden" aria-hidden="true" />
-			<div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t bg-card px-4 pt-2 pb-safe-footer lg:hidden">
-				{total === null ? null : (
-					<p className="flex items-baseline justify-between gap-4">
-						<span className="text-muted-foreground text-sm">
-							{t.publicPage.total}
+			<div className="h-48 lg:hidden" aria-hidden="true" />
+			<div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 rounded-t-xl bg-card px-4 pt-4 pb-safe-footer lg:hidden">
+				{total === null || !data ? null : (
+					<div className="flex items-end justify-between gap-4">
+						<div className="flex min-w-0 flex-col">
+							<span className="text-muted-foreground text-xs leading-4">
+								{t.publicPage.pourNJours(stay.days)}
+							</span>
+							<span className="wrap-break-word font-numeric font-semibold text-2xl leading-8">
+								{money(total)}
+							</span>
+						</div>
+						<span className="max-w-40 text-right text-muted-foreground text-xs leading-4">
+							{depositLabel(data.vehicle)}
 						</span>
-						<span className="font-numeric font-semibold text-xl">
-							{money(total)}
-						</span>
-					</p>
+					</div>
 				)}
-				{submitBlock}
+				<Button
+					type="submit"
+					form={`${id}-form`}
+					size="lg"
+					pending={send.isPending}
+					disabled={!ready || unavailable || !consent}
+				>
+					{t.publicPage.envoyer}
+				</Button>
+				<p className="text-center text-muted-foreground text-xs leading-4">
+					{t.publicPage.aucunPaiement}
+				</p>
 			</div>
 		</PublicShell>
 	);

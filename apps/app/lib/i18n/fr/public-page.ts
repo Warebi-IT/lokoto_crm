@@ -1,4 +1,39 @@
 export const publicPage = {
+	votreVoitureA: (city: string) => `Votre voiture à ${city}`,
+	votreVoitureVousAttend: "Votre voiture vous attend",
+	quandPartezVous: "Quand partez-vous ?",
+	departCourt: "Départ",
+	retourCourt: "Retour",
+	voirLesVehiculesLibres: "Voir les véhicules libres",
+	voirLesAutres: (count: number) =>
+		count === 1 ? "Voir l’autre véhicule" : `Voir les ${count} autres`,
+	aPartirDe: "À partir de",
+	parJourRienEnLigne: "par jour. Vous ne payez rien en ligne.",
+	vehiculesLibres: (n: number) =>
+		n > 1 ? `${n} véhicules libres` : `${n} véhicule libre`,
+	duAuJours: (from: string, to: string, days: number) =>
+		`Du ${from} au ${to}, ${days > 1 ? `${days} jours` : "1 jour"}`,
+	choisir: "Choisir",
+	parJourCaution: (deposit: string) => `par jour, ${deposit}`,
+	choisirNom: (nom: string) => `Choisir ${nom}`,
+	joursCaution: (days: number, deposit: string) =>
+		`${days > 1 ? `${days} jours` : "1 jour"}, ${deposit}`,
+	cautionCourte: (montant: string) => `caution ${montant}`,
+	commentCaSePasse: "Comment ça se passe",
+	etapes: [
+		{
+			titre: "Vous envoyez votre demande",
+			texte: "Dates, véhicule, téléphone. Aucun paiement en ligne.",
+		},
+		{
+			titre: "L’agence vous répond",
+			texte: "Elle confirme par téléphone ou par WhatsApp.",
+		},
+		{
+			titre: "Vous prenez la route",
+			texte: "Présentez votre permis et votre pièce d’identité au comptoir.",
+		},
+	],
 	titre: "Réserver un véhicule",
 	consentement:
 		"J’accepte que l’agence utilise mes coordonnées et mes pièces pour traiter cette réservation, conformément à la loi sénégalaise n° 2008-12 sur les données personnelles.",
@@ -85,6 +120,11 @@ export const publicPage = {
 	photo: (n: number) => `Photo ${n}`,
 	sansPhoto: "Pas encore de photo",
 	etapeDates: "Dates",
+	etapeHeures: "Heures",
+	ouRecuperer: "Où récupérer la voiture ?",
+	ouRendre: "Où la rendre ?",
+	gratuit: "gratuit",
+	supplement: (montant: string) => `+ ${montant}`,
 	etapeLieux: "Lieux",
 	etapeChauffeur: "Chauffeur",
 	etapeCoordonnees: "Vos coordonnées",
