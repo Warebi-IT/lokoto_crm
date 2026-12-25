@@ -3,6 +3,8 @@
 import Add from "@carbon/icons-react/es/Add";
 import Chat from "@carbon/icons-react/es/Chat";
 import Checkmark from "@carbon/icons-react/es/Checkmark";
+import CheckmarkOutline from "@carbon/icons-react/es/CheckmarkOutline";
+import DocumentBlank from "@carbon/icons-react/es/DocumentBlank";
 import Identification from "@carbon/icons-react/es/Identification";
 import Phone from "@carbon/icons-react/es/Phone";
 import Upload from "@carbon/icons-react/es/Upload";
@@ -39,6 +41,12 @@ import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { RentalStatusIndicator } from "@/components/crm/rental-status";
 import { Timeline } from "@/components/crm/timeline/timeline";
 import { LocalDay } from "@/components/local-date-time";
+import {
+	PIECES,
+	type Piece,
+	type PieceState,
+	pieceStates,
+} from "@/lib/contact-pieces";
 import { ENRICHMENT_POLL_MS, isEnriching } from "@/lib/enrichment-status";
 import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
@@ -48,8 +56,34 @@ import { telLink, whatsappLink } from "@/lib/whatsapp";
 
 type Contact = RouterOutputs["contacts"]["byId"];
 
-const PIECES = ["ID_CARD", "DRIVERS_LICENSE", "PROOF_OF_ADDRESS"] as const;
-const BLOCKING = new Set<string>(["ID_CARD", "DRIVERS_LICENSE"]);
+const PIECE_STATUS: Record<
+	PieceState,
+	{
+		tone: "success" | "info" | "warning" | "neutral";
+		icon: typeof Checkmark;
+		label: string;
+	}
+> = {
+	received: { tone: "success", icon: Checkmark, label: t.contactPage.recu },
+	numberOnly: {
+		tone: "info",
+		icon: CheckmarkOutline,
+		label: t.contactPage.numeroVerifiePhotoAbsente,
+	},
+	missing: { tone: "warning", icon: WarningAlt, label: t.contactPage.manquant },
+	optional: {
+		tone: "neutral",
+		icon: DocumentBlank,
+		label: t.contactPage.facultatif,
+	},
+};
+
+function maskedNumber(contact: Contact, piece: Piece): string | null {
+	if (piece === "ID_CARD") return contact.identityDocumentNumber ?? null;
+	if (piece === "DRIVERS_LICENSE") return contact.licenseNumber ?? null;
+	return null;
+}
+
 const UPCOMING = new Set(["DRAFT", "RESERVED"]);
 const OPEN = new Set([
 	"DRAFT",
@@ -233,20 +267,22 @@ function Stat({ value, label }: { value: ReactNode; label: string }) {
 }
 
 function ContactPieces({ contact }: { contact: Contact }) {
-	const received = new Set(contact.documents.map((document) => document.type));
-	const missing = PIECES.filter((piece) => !received.has(piece));
+	const states = pieceStates(contact);
+	const missing = PIECES.filter((piece) => states[piece] === "missing");
+	const numberOnly = PIECES.some((piece) => states[piece] === "numberOnly");
 	const departing = contact.rentalContracts.some(
 		(contract) => contract.role === "PRIMARY" && UPCOMING.has(contract.status),
 	);
-	const blocking = departing
-		? missing.find((piece) => BLOCKING.has(piece))
-		: undefined;
+	const blocking =
+		departing && contact.verification !== "VERIFIED" ? missing[0] : undefined;
 	const summary =
-		missing.length === 0
-			? t.contactPage.dossierComplet
-			: blocking
+		missing.length > 0
+			? blocking
 				? t.contactPage.pieceManquante(t.contactPage.pieces[blocking])
-				: t.contactPage.piecesManquantes(missing.length);
+				: t.contactPage.piecesManquantes(missing.length)
+			: numberOnly
+				? t.contactPage.dossierNumerosVerifies
+				: t.contactPage.dossierComplet;
 
 	return (
 		<section
@@ -266,27 +302,22 @@ function ContactPieces({ contact }: { contact: Contact }) {
 			</div>
 			<ul className="grid gap-2 sm:grid-cols-3">
 				{PIECES.map((piece) => {
-					const ok = received.has(piece);
-					const masked =
-						piece === "ID_CARD"
-							? contact.identityDocumentNumber
-							: piece === "DRIVERS_LICENSE"
-								? contact.licenseNumber
-								: null;
+					const status = PIECE_STATUS[states[piece]];
+					const masked = maskedNumber(contact, piece);
 					return (
 						<li
 							key={piece}
 							className="flex min-w-0 flex-col gap-4 rounded-xl bg-panel p-4 text-panel-foreground"
 						>
-							<span className="flex items-center justify-between gap-2">
+							<span className="flex flex-wrap items-center justify-between gap-2">
 								<Icon
 									icon={Identification}
 									className="size-6 text-muted-foreground"
 								/>
 								<StatusIndicator
-									tone={ok ? "success" : "warning"}
-									icon={ok ? Checkmark : WarningAlt}
-									label={ok ? t.contactPage.recu : t.contactPage.manquant}
+									tone={status.tone}
+									icon={status.icon}
+									label={status.label}
 								/>
 							</span>
 							<span className="flex min-w-0 flex-col">

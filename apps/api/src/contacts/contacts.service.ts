@@ -65,6 +65,7 @@ import {
 	paginate,
 	resolveOrderBy,
 } from "../trpc/list-input";
+import { clientPlace, compareClients, ORDER_STATUSES } from "./client-order";
 import type {
 	ContactCreateInput,
 	ContactDocumentUploadInput,
@@ -214,16 +215,61 @@ export class ContactsService {
 		});
 	}
 
+	private async idsBySituation(
+		where: Prisma.ContactWhereInput,
+		skip: number,
+		take: number,
+	): Promise<string[]> {
+		const now = new Date();
+		const contacts = await this.db.contact.findMany({
+			where,
+			select: {
+				id: true,
+				firstName: true,
+				lastName: true,
+				rentalContracts: {
+					where: { status: { in: [...ORDER_STATUSES] } },
+					select: {
+						status: true,
+						startDate: true,
+						endDate: true,
+						createdAt: true,
+					},
+				},
+			},
+		});
+
+		return contacts
+			.map((contact) => ({
+				id: contact.id,
+				name: [contact.lastName, contact.firstName].filter(Boolean).join(" "),
+				place: clientPlace(contact.rentalContracts, now),
+			}))
+			.sort(compareClients)
+			.slice(skip, skip + take)
+			.map((contact) => contact.id);
+	}
+
 	async list(input: ContactListInput): Promise<ListResult<ContactRow>> {
 		const where = this.buildWhere(input);
 		const { skip, take } = paginate(input);
+		const bySituation = input.sort === "situation";
+		const pageIds = bySituation
+			? await this.idsBySituation(where, skip, take)
+			: null;
 
-		const [rows, total, facetCounts] = await Promise.all([
+		const [found, total, facetCounts] = await Promise.all([
 			this.db.contact.findMany({
-				where,
-				skip,
-				take,
-				orderBy: resolveOrderBy(input, SORTABLE, [{ createdAt: "desc" }]),
+				where: pageIds ? { id: { in: pageIds } } : where,
+				...(pageIds
+					? {}
+					: {
+							skip,
+							take,
+							orderBy: resolveOrderBy(input, SORTABLE, [
+								{ createdAt: "desc" as const },
+							]),
+						}),
 				select: {
 					id: true,
 					firstName: true,
@@ -244,6 +290,10 @@ export class ContactsService {
 			this.db.contact.count({ where }),
 			this.facetCounts(input),
 		]);
+
+		const rows = pageIds
+			? pageIds.flatMap((id) => found.filter((row) => row.id === id))
+			: found;
 
 		const tableFields = await this.fields.tableValuesFor(
 			"CONTACT",

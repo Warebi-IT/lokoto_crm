@@ -23,6 +23,10 @@ export const contactPage = {
 		`${count} ${count > 1 ? "pièces manquantes" : "pièce manquante"}.`,
 	recu: "Reçu",
 	manquant: "Manquant",
+	facultatif: "Facultatif",
+	numeroVerifiePhotoAbsente: "Numéro vérifié, photo absente",
+	dossierNumerosVerifies:
+		"Pièces vérifiées par leur numéro. Les photos n’ont pas été jointes.",
 	ajouter: (piece: string) => `Ajouter : ${piece.toLowerCase()}`,
 	finitPar: (masked: string) => `Numéro ${masked}`,
 	pieces: {
