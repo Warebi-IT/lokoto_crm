@@ -18,7 +18,8 @@
 		"db:push": "turbo run db:push",
 		"db:reset": "turbo run db:reset",
 		"db:seed": "turbo run db:seed",
-		"db:studio": "turbo run db:studio"
+		"db:studio": "turbo run db:studio",
+		"demo:access": "bun packages/db/scripts/demo-access.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.10",

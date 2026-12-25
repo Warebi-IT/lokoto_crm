@@ -29,13 +29,18 @@ is an edited migration that has already been applied.
 One `Organization` row is one rental agency. All agencies share the database and each
 sees only its own records; `docs/api.md` has the rules.
 
-- **First agency.** `db:seed` creates it (id `workspace`, company code `LOKOTO-DEMO`,
-  demo data). Without a seed, the first account to sign in on an empty database creates
-  and owns it, with a random code.
+- **First agency.** Without a seed, the first account to sign in on an empty database
+  creates and owns it, with a random code.
+- **Demo agency.** `db:seed` creates or refreshes « Dakar Auto Location (démo) » (slug
+  `demo`, company code `LOKOTO-DEMO`, public page on), with dates computed from the day
+  it runs. It refuses if slug `demo` belongs to another agency, and touches no other
+  agency. Run it again the next day to bring the dates back to today.
+- **Seeing the demo.** Sign in once with Google, then
+  `bun run demo:access <email> [gerant|employe]` (default `gerant`). It refuses unless
+  `BDD_URL` is on `localhost` or `127.0.0.1` and `NODE_ENV` is not `production`, and
+  refuses an account that already belongs to another agency.
 - **Joining.** Every later account lands on `/join` and enters the company code. Owners
   and admins find and regenerate it in Settings.
-- **The seeded agency has no member.** After `db:seed`, the first account joins with
-  `LOKOTO-DEMO` as a `member`; promote it by setting `member.role` to `owner`.
 - **A second agency** has no screen or procedure. Insert it by hand (`db:studio`):
   `organization` needs `id`, `name`, a unique `slug`, a unique `joinCode` in capitals
   without spaces, and `createdAt`. Its first member joins by code as `member`; set that
