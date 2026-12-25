@@ -32,10 +32,7 @@ import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
-import {
-	vehicleStatusIcon,
-	vehicleStatusTone,
-} from "@/lib/vehicle-status";
+import { vehicleStatusIcon, vehicleStatusTone } from "@/lib/vehicle-status";
 
 type AvailableVehicle =
 	RouterOutputs["vehicles"]["availability"]["rows"][number];

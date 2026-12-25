@@ -26,7 +26,7 @@ import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { useMemo, } from "react";
+import { useMemo } from "react";
 import { useFieldColumns } from "@/components/crm/fields/field-columns";
 import { usePrefetchRecord } from "@/components/crm/record-sheet/record-prefetch";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
@@ -40,10 +40,7 @@ import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { usePermission } from "@/lib/use-permission";
 import { isAwaitingPhoto, VEHICLE_PHOTO_POLL_MS } from "@/lib/vehicle-photo";
-import {
-	vehicleStatusIcon,
-	vehicleStatusTone,
-} from "@/lib/vehicle-status";
+import { vehicleStatusIcon, vehicleStatusTone } from "@/lib/vehicle-status";
 import { VehiclesBulkActions } from "./vehicles-bulk-actions";
 import { vehiclesSearchParams } from "./vehicles-search-params";
 
