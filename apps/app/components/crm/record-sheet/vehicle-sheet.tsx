@@ -87,6 +87,11 @@ import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { usePermission } from "@/lib/use-permission";
 import { isAwaitingPhoto, VEHICLE_PHOTO_POLL_MS } from "@/lib/vehicle-photo";
+import {
+	vehicleStatusIcon,
+	vehicleStatusTone,
+	vehicleTypeIcon,
+} from "@/lib/vehicle-status";
 import type {
 	DamageAnnotationDraft,
 	DamagePoint,
@@ -268,6 +273,109 @@ function VehicleMedia({ vehicle }: { vehicle: Vehicle }) {
 	);
 }
 
+function VehiclePhotos({ vehicle }: { vehicle: Vehicle }) {
+	const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
+	const photos = vehicle.photoUrls.filter((url) => !broken.has(url));
+	const name = `${vehicle.make} ${vehicle.model}`;
+	const markBroken = (url: string) =>
+		setBroken((current) => new Set(current).add(url));
+
+	if (photos.length === 0) {
+		return (
+			<DetailSheetSection title={t.vehicleSheet.photos}>
+				<div className="flex aspect-3/2 max-h-60 w-full flex-col items-center justify-center gap-2 rounded-lg bg-muted text-muted-foreground text-sm">
+					{isAwaitingPhoto(vehicle.photoUrls, vehicle.createdAt) ? (
+						<>
+							<Spinner />
+							{t.vehicleSheet.imageBientotDisponible}
+						</>
+					) : (
+						<>
+							<Icon
+								icon={vehicleTypeIcon(vehicle.type)}
+								className="size-12"
+								aria-hidden="true"
+							/>
+							{t.vehicleSheet.aucunePhoto}
+						</>
+					)}
+				</div>
+			</DetailSheetSection>
+		);
+	}
+
+	const [cover, ...rest] = photos;
+
+	return (
+		<DetailSheetSection title={t.vehicleSheet.photos}>
+			<div className="flex flex-col gap-2">
+				{cover ? (
+					<div className="relative aspect-3/2 w-full overflow-hidden rounded-lg bg-muted">
+						<Image
+							src={cover}
+							alt={name}
+							fill
+							sizes="(min-width: 768px) 640px, 100vw"
+							className="object-cover"
+							onError={() => markBroken(cover)}
+						/>
+					</div>
+				) : null}
+				{rest.length > 0 ? (
+					<ul className="grid grid-cols-3 gap-2">
+						{rest.map((url, index) => (
+							<li
+								key={url}
+								className="relative aspect-3/2 overflow-hidden rounded-lg bg-muted"
+							>
+								<Image
+									src={url}
+									alt={t.vehicleSheet.photoN(name, index + 2)}
+									fill
+									sizes="(min-width: 768px) 200px, 33vw"
+									loading="lazy"
+									className="object-cover"
+									onError={() => markBroken(url)}
+								/>
+							</li>
+						))}
+					</ul>
+				) : null}
+			</div>
+		</DetailSheetSection>
+	);
+}
+
+function VehicleExpiryBanner({ vehicleId }: { vehicleId: string }) {
+	const trpc = useTRPC();
+	const expiring = useQuery(trpc.vehicles.expiring.queryOptions());
+	const rows = (expiring.data ?? []).filter(
+		(row) => row.vehicleId === vehicleId,
+	);
+
+	if (rows.length === 0) return null;
+
+	return (
+		<ul className="flex flex-wrap gap-2">
+			{rows.map((row) => (
+				<li key={row.field}>
+					<StatusIndicator
+						tone={row.expired ? "error" : "warning"}
+						icon={row.expired ? Warning : Calendar}
+						label={
+							<>
+								{t.fleet.echeance[row.field]}{" "}
+								{row.expired ? t.fleet.echue : t.fleet.expireLe}{" "}
+								<LocalDay date={row.expiresAt} />
+							</>
+						}
+					/>
+				</li>
+			))}
+		</ul>
+	);
+}
+
 export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 	const trpc = useTRPC();
 	const { tab, setTab } = useRecordSheetView("overview");
@@ -345,6 +453,7 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 				vehicle ? `${vehicle.make} ${vehicle.model}` : t.vehicleSheet.vehicule
 			}
 			description={vehicle?.plateNumber}
+			banner={vehicle ? <VehicleExpiryBanner vehicleId={vehicle.id} /> : null}
 			actions={
 				vehicle ? (
 					<RecordActions
@@ -359,21 +468,12 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 					<DetailSheetStats>
 						<DetailSheetStat label={t.vehicleSheet.statut}>
 							<StatusIndicator
-								tone={
-									vehicle.status === "AVAILABLE"
-										? "success"
-										: vehicle.status === "RENTED" ||
-												vehicle.status === "RESERVED"
-											? "info"
-											: vehicle.status === "STOLEN"
-												? "error"
-												: "warning"
-								}
+								tone={vehicleStatusTone(vehicle.status)}
+								icon={vehicleStatusIcon(vehicle.status)}
 								label={
 									VEHICLE_STATUS_OPTIONS.find((o) => o.value === vehicle.status)
 										?.label ?? vehicle.status
 								}
-								className="text-primary-foreground"
 							/>
 						</DetailSheetStat>
 						<DetailSheetStat
@@ -432,80 +532,7 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 
 	return (
 		<DetailSheetBody>
-			<DetailSheetSection title={t.vehicleSheet.identification}>
-				<DetailSheetProperties>
-					<fieldset disabled={!mayWrite} className="contents">
-						<InlineSelectField
-							label={t.vehicleSheet.type}
-							value={vehicle.type}
-							options={VEHICLE_TYPE_OPTIONS}
-							onSave={(type) => save({ type: type as never })}
-						/>
-						<InlineSelectField
-							label={t.vehicleSheet.carburant}
-							value={vehicle.fuelType}
-							options={VEHICLE_FUEL_OPTIONS}
-							onSave={(fuelType) => save({ fuelType: fuelType as never })}
-							renderOption={(option) => (
-								<span>
-									<IndicatorDot
-										color={
-											VEHICLE_FUEL_OPTIONS.find(
-												(item) => item.value === option.value,
-											)?.color
-										}
-										aria-hidden="true"
-									/>
-									{option.label}
-								</span>
-							)}
-							renderValue={(option) => (
-								<span>
-									<IndicatorDot
-										color={
-											VEHICLE_FUEL_OPTIONS.find(
-												(item) => item.value === option.value,
-											)?.color
-										}
-										aria-hidden="true"
-									/>
-									{option.label}
-								</span>
-							)}
-						/>
-						<InlineField
-							label={t.vehicleSheet.marque}
-							value={vehicle.make}
-							saving={isSaving("make")}
-							onSave={(make) => make && save({ make })}
-						/>
-						<InlineField
-							label={t.vehicleSheet.modele}
-							value={vehicle.model}
-							saving={isSaving("model")}
-							onSave={(model) => model && save({ model })}
-						/>
-						<InlineField
-							label={t.vehicleSheet.annee}
-							value={vehicle.year === null ? null : String(vehicle.year)}
-							saving={isSaving("year")}
-							onSave={(next) => save({ year: next ? Number(next) : null })}
-						/>
-						<InlineField
-							label={t.vehicleSheet.immatriculation}
-							value={vehicle.plateNumber}
-							saving={isSaving("plateNumber")}
-							onSave={(plateNumber) => plateNumber && save({ plateNumber })}
-						/>
-						<InlineField
-							label={t.vehicleSheet.couleur}
-							value={vehicle.color}
-							saving={isSaving("color")}
-							onSave={(color) => save({ color })}
-						/>
-					</fieldset>
-				</DetailSheetProperties>
-			</DetailSheetSection>
+			<VehiclePhotos vehicle={vehicle} />
 			<DetailSheetSection title={t.vehicleSheet.exploitation}>
 				<DetailSheetProperties>
 					<InlineSelectField
@@ -636,6 +663,80 @@ function VehicleOverview({ vehicle }: { vehicle: Vehicle }) {
 							value={vehicle.nextMaintenanceAtDate}
 							saving={isSaving("nextMaintenanceAtDate")}
 							onSave={(next) => save({ nextMaintenanceAtDate: next || null })}
+						/>
+					</fieldset>
+				</DetailSheetProperties>
+			</DetailSheetSection>
+			<DetailSheetSection title={t.vehicleSheet.identification}>
+				<DetailSheetProperties>
+					<fieldset disabled={!mayWrite} className="contents">
+						<InlineSelectField
+							label={t.vehicleSheet.type}
+							value={vehicle.type}
+							options={VEHICLE_TYPE_OPTIONS}
+							onSave={(type) => save({ type: type as never })}
+						/>
+						<InlineSelectField
+							label={t.vehicleSheet.carburant}
+							value={vehicle.fuelType}
+							options={VEHICLE_FUEL_OPTIONS}
+							onSave={(fuelType) => save({ fuelType: fuelType as never })}
+							renderOption={(option) => (
+								<span>
+									<IndicatorDot
+										color={
+											VEHICLE_FUEL_OPTIONS.find(
+												(item) => item.value === option.value,
+											)?.color
+										}
+										aria-hidden="true"
+									/>
+									{option.label}
+								</span>
+							)}
+							renderValue={(option) => (
+								<span>
+									<IndicatorDot
+										color={
+											VEHICLE_FUEL_OPTIONS.find(
+												(item) => item.value === option.value,
+											)?.color
+										}
+										aria-hidden="true"
+									/>
+									{option.label}
+								</span>
+							)}
+						/>
+						<InlineField
+							label={t.vehicleSheet.marque}
+							value={vehicle.make}
+							saving={isSaving("make")}
+							onSave={(make) => make && save({ make })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.modele}
+							value={vehicle.model}
+							saving={isSaving("model")}
+							onSave={(model) => model && save({ model })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.annee}
+							value={vehicle.year === null ? null : String(vehicle.year)}
+							saving={isSaving("year")}
+							onSave={(next) => save({ year: next ? Number(next) : null })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.immatriculation}
+							value={vehicle.plateNumber}
+							saving={isSaving("plateNumber")}
+							onSave={(plateNumber) => plateNumber && save({ plateNumber })}
+						/>
+						<InlineField
+							label={t.vehicleSheet.couleur}
+							value={vehicle.color}
+							saving={isSaving("color")}
+							onSave={(color) => save({ color })}
 						/>
 					</fieldset>
 				</DetailSheetProperties>

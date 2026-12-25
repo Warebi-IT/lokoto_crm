@@ -1,6 +1,6 @@
 # Rapport : design Lokoto et fichiers privés
 
-Branche `feat/lokoto-design`, partie de `feat/lokoto-v1-lot7` (`aa38f65`), 9 commits.
+Branche `feat/lokoto-design`, partie de `feat/lokoto-v1-lot7` (`aa38f65`), 11 commits.
 
 ## En une phrase
 
@@ -53,7 +53,7 @@ contrôle visuel reste entièrement à faire avant une mise en production.
 | 2 Fondations | Faite | Tokens des deux thèmes, Poppins + Geist pour les chiffres, thème clair par défaut, composants, pastilles d'état, test de la grille de 8. Espacements convertis par règle, pas relus écran par écran. |
 | 3 Marque, navigation, connexion | Faite | Logo provisoire centralisé, icônes et manifeste, navigation 240 / 80 px / barre du bas, en-tête 64 px, connexion en aplat vert, lien « Aller au contenu ». |
 | 4 Accueil, contrats, départ, retour | Faite | Accueil « Au comptoir », liste en cartes sous 768 px, action suivante en vert, solde dû en tête, départ et retour en étapes, signature de 240 px, confirmation avant de quitter. |
-| 5 Autres écrans | Partielle | Faits : planning, flotte, bandeau de suspension, réglages. **Non faits** (manque de temps) : finance (version tableau des graphiques), disponibilité, fiche véhicule. |
+| 5 Autres écrans | Faite | Planning, flotte, bandeau de suspension, réglages ; puis finance (période en haut, chiffres, graphiques avec bascule « Graphique / Tableau » et unités), disponibilité (dates en haut, cartes avec photo, prix par jour, total, caution) et fiche véhicule (photos, état, tarif, échéances avec alerte, puis identification ; historique et entretien en onglets). Pas vus dans un navigateur. |
 | 6 Page publique | Faite | En-tête agence, dates collantes, catalogue 1/2/3 colonnes, fiche avec barre fixe, demande dans l'ordre demandé, confirmation avec « Référence de votre demande » et « Copier ». |
 | 7 Contrôle qualité | Partielle | Contrastes mesurés, compilation de production corrigée, recherche des restes. **Pas de contrôle visuel, clavier, tactile ni réseau lent** : pas de navigateur. |
 | 8 Rapport | Faite | Ce document. |
@@ -61,6 +61,13 @@ contrôle visuel reste entièrement à faire avant une mise en production.
 ## 3. Les décisions prises sans vous
 
 Celles que vous pourriez contester d'abord.
+
+- **Finance, graphiques en tableau** : chaque graphique a un sélecteur
+  « Graphique / Tableau » (nouveau composant `packages/ui/src/components/chart-view.tsx`,
+  nouvelle variante `plain` de `SimpleTable`). Retour : remettre `ChartCard`.
+- **Fiche véhicule** : la vue d'ensemble suit l'ordre photos, exploitation,
+  échéances, identification ; les échéances proches s'affichent en bandeau sous le
+  titre. Retour : `git revert` du commit de l'étape 5.
 
 - **La signature n'empêche pas le départ.** L'API ne l'exige pas ; l'étape 4 affiche
   « non signé » sans bloquer. Pour la rendre obligatoire, c'est une règle de gestion
@@ -115,6 +122,15 @@ Celles que vous pourriez contester d'abord.
 - **Kilométrage inclus et frais au retour** : l'écart affiché est en km et en
   quarts de réservoir ; le coût n'est pas calculé à l'écran (règle de l'API).
 - **Clients** : les listes n'affichent aucun numéro de pièce, rien à masquer.
+- **Finance** : seuls les résultats par véhicule acceptent une période
+  (`profitability.byPeriod`). Les autres chiffres et les graphiques restent « depuis
+  le début » ou « six derniers mois », et l'écran le dit. Les chiffres « Sur la
+  période » sont la somme des lignes par véhicule.
+- **Disponibilité** : la requête ne renvoie ni photo ni type ; ils viennent de la
+  liste des véhicules (100 premiers). Le total est prix par jour × nombre de jours,
+  comme sur la page publique, sans chauffeur ni options. La caution est affichée
+  dans la devise du tarif, l'API ne renvoie pas la sienne. La raison d'une
+  indisponibilité n'est pas renvoyée : la liste dit « Pris à ces dates ».
 
 ## 5. Problèmes trouvés hors de la mission (non corrigés)
 

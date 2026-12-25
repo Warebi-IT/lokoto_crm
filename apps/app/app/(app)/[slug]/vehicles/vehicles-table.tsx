@@ -1,13 +1,7 @@
 "use client";
 
-import Bus from "@carbon/icons-react/es/Bus";
-import Car from "@carbon/icons-react/es/Car";
-import type { CarbonIconType } from "@carbon/icons-react/es/CarbonIcon";
-import DeliveryTruck from "@carbon/icons-react/es/DeliveryTruck";
 import Grid from "@carbon/icons-react/es/Grid";
 import List from "@carbon/icons-react/es/List";
-import Scooter from "@carbon/icons-react/es/Scooter";
-import ScooterFront from "@carbon/icons-react/es/ScooterFront";
 import {
 	DataTable,
 	type DataTableColumn,
@@ -42,7 +36,11 @@ import { formatReported } from "@/lib/reported-money";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { isAwaitingPhoto, VEHICLE_PHOTO_POLL_MS } from "@/lib/vehicle-photo";
-import { vehicleStatusIcon, vehicleStatusTone } from "@/lib/vehicle-status";
+import {
+	vehicleStatusIcon,
+	vehicleStatusTone,
+	vehicleTypeIcon,
+} from "@/lib/vehicle-status";
 import { VehiclesBulkActions } from "./vehicles-bulk-actions";
 import { vehiclesSearchParams } from "./vehicles-search-params";
 
@@ -161,14 +159,6 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 	},
 ];
 
-const TYPE_ICON: Record<string, CarbonIconType> = {
-	CAR: Car,
-	MOTORCYCLE: ScooterFront,
-	SCOOTER: Scooter,
-	TRUCK: DeliveryTruck,
-	MINIBUS: Bus,
-};
-
 type Expiry = RouterOutputs["vehicles"]["expiring"][number];
 
 function VehicleCard({
@@ -182,7 +172,7 @@ function VehicleCard({
 }) {
 	const [broken, setBroken] = useState(false);
 	const photo = vehicle.photoUrls[0];
-	const TypeIcon = TYPE_ICON[vehicle.type] ?? Car;
+	const TypeIcon = vehicleTypeIcon(vehicle.type);
 
 	return (
 		<RecordTile className="h-full">

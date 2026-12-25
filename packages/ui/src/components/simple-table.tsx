@@ -47,7 +47,7 @@ export function SimpleTable({
 }: {
 	columns: SimpleTableColumn[];
 	children: ReactNode;
-	variant?: "default" | "panel";
+	variant?: "default" | "panel" | "plain";
 	surface?: keyof typeof PANEL_SURFACE;
 	className?: string;
 	containerClassName?: string;
@@ -62,7 +62,7 @@ export function SimpleTable({
 			className={cn("w-full", panel && "table-fixed", className)}
 			containerClassName={cn(
 				panel && "min-h-0 flex-1 overflow-x-hidden overflow-y-auto",
-				!panel && "rounded-xl border bg-card",
+				variant === "default" && "rounded-xl border bg-card",
 				containerClassName,
 			)}
 		>

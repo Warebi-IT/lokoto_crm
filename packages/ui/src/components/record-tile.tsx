@@ -6,7 +6,7 @@ function RecordTile({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="record-tile"
 			className={cn(
-				"flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4 transition-colors duration-150 hover:bg-muted",
+				"relative flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4 transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-muted",
 				className,
 			)}
 			{...props}
@@ -70,7 +70,11 @@ function RecordTileMedia({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
+const recordTileLinkClassName =
+	"outline-none after:absolute after:inset-0 after:rounded-xl";
+
 export {
+	recordTileLinkClassName,
 	RecordTile,
 	RecordTileMedia,
 	RecordTileAmount,
