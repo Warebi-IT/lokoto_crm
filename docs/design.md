@@ -1,5 +1,66 @@
 # Design Lokoto : règles pour l'interface
 
+## Système (interface v2)
+
+Cette section prime sur le reste du document en cas d'écart.
+
+Principe : une seule chose crie par écran, le véhicule est l'image, le reste se tait.
+
+### Surfaces
+
+Trois niveaux, sans filet ni ombre sur les cartes : le fond de page, le panneau, la
+carte blanche.
+
+| Token | Clair | Sombre | Usage |
+| --- | --- | --- | --- |
+| `--background` | `#eff3ec` | `#121414` | Fond de page |
+| `--panel` | `#dfe8db` | `#2a2d2d` | Panneau, fond des véhicules, élément choisi dans une liste |
+| `--card`, `--popover` | `#ffffff` | `#1e2020` | Cartes, champs, menus |
+| `--muted`, `--secondary`, `--accent` | `#dfe8db` | `#2a2d2d` | Survol, bouton secondaire |
+| `--foreground` | `#121414` | `#f5f7f5` | Texte |
+| `--muted-foreground` | `#55605a` | `#a3aca6` | Texte secondaire |
+| `--border` | `#e3e9e0` | `#343838` | Filet entre deux lignes d'une même carte |
+| `--primary` | `#007a33` | `#007a33` | Carte forte et bouton principal, texte blanc |
+| `--primary-text` | `#00692c` | `#6ddd81` | Liens et icônes vertes |
+| `--brand` | `#008b3a` | `#008b3a` | Logo et cercle décoratif de la carte forte |
+| `--highlight` | `#6ddd81` | `#6ddd81` | Étiquette sur la carte forte, compteur, onglet actif du téléphone ; texte `#121414` |
+| `--ink` | `#121414` | `#f5f7f5` | Bouton d'action secondaire, filtre actif |
+| `--ink-foreground` | `#ffffff` | `#121414` | Texte sur `--ink` |
+
+`--input`, `--ring`, `--destructive` et les tons d'état restent ceux décrits plus bas.
+
+### Règles
+
+- Une carte forte verte par écran, jamais deux. Elle porte l'action attendue, avec un
+  bouton blanc. Sur un écran qui a une carte forte, elle prime sur le bouton vert de
+  l'en-tête.
+- Barre latérale : sur le fond de page, sans fond noir. L'élément actif est une
+  pastille blanche de 48 px, icône verte. L'agence et le compte sont en bas, dans un
+  panneau. Pas d'en-tête de 64 px sur ordinateur : le titre de page prend sa place.
+- Titres de page : 40/48 en 600, interlettrage -0.03em ; 32/40 sur téléphone. Titres de
+  section : 20/32. Chiffre clé : 32/40 à 48/56 en Geist.
+- Une phrase utile sous le titre, tirée des données (« 9 contrats, dont 1 à traiter et
+  1 en retard »). Pas de description générale comme « Liste de clients ».
+- Boutons, champs et onglets : 48 px partout. 40 px seulement dans un groupe segmenté.
+- Rayons : 16 cartes, 8 images et champs, 999 boutons, pastilles et recherche.
+- Espacement : grille de 8, avec 4 dans un composant. Le test de la grille doit passer.
+- Pas de majuscules espacées ni de point vert devant les titres.
+- Icônes Carbon. Pas d'emoji, de dégradé, de halo ni de verre dépoli.
+
+### Véhicules
+
+- `packages/ui/src/components/vehicle-illustration.tsx` dessine le véhicule.
+- Choix du dessin : `marketCategory` d'abord (CITY_CAR et SEDAN berline, SUV suv,
+  PICKUP pickup, MINIBUS minibus, UTILITY camion), sinon `type` (CAR berline,
+  MOTORCYCLE moto, SCOOTER scooter, TRUCK camion, MINIBUS minibus).
+- Couleur : `Vehicle.color`, en français ou en anglais, ramenée à une petite palette
+  (blanc, noir, gris, rouge, bleu, vert, jaune, beige). Couleur inconnue : blanc.
+  Variables `--vehicule` et `--vehicule-ombre`.
+- Une photo ajoutée par l'agence remplace toujours le dessin, sur le même fond
+  `--panel`, en `object-fit: cover`.
+- Variante « absent » : silhouette grise à 16 %, pour un véhicule sorti.
+- Décoratif (`aria-hidden`) quand le nom du véhicule est écrit à côté.
+
 ## Intention
 
 Un comptoir clair et bien rangé. Fond légèrement teinté de vert, surfaces blanches, un
@@ -115,10 +176,10 @@ L'espace à l'intérieur d'un groupe est toujours plus petit que l'espace autour
 
 | Élément | Souris | Tactile (`pointer-coarse`) |
 | --- | --- | --- |
-| Bouton, champ, sélecteur, bouton icône | 40 | 48 |
-| Bouton compact, dans un tableau | 32 | 48 |
+| Bouton, champ, onglet, bouton icône | 48 | 48 |
+| Élément d’un groupe segmenté | 40 | 40 |
 | Ligne de tableau | 48 | 56 |
-| En-tête de l'application | 64 | 64 |
+| En-tête de l'application | aucun | 64 (téléphone) |
 
 Page publique : 48 partout. Icônes de 16 ou 24 px, bibliothèque Carbon uniquement.
 Largeur maximale : 1280 pour l'application, 1152 pour la page publique, 640 pour un
@@ -128,7 +189,7 @@ formulaire.
 
 - Rayons : 4 cases à cocher, 8 champs, menus et images, 16 cartes, tableaux et fenêtres,
   999 boutons et pastilles.
-- Cartes et tableaux : fond blanc, filet de 1 px, aucune ombre.
+- Cartes et tableaux : fond blanc, sans filet ni ombre (voir « Système »).
 - Menus, listes et fenêtres : opaques, avec `shadow-md`. Pas de `backdrop-blur`, trop
   coûteux sur un téléphone d'entrée de gamme.
 - Jamais de carte dans une carte : un sous-groupe est un panneau `--muted` ou un simple
