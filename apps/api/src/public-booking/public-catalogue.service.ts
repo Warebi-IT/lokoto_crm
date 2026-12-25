@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
 	ActivityType,
+	AuditAction,
 	ClientStatus,
 	type Db,
 	DriverRole,
@@ -12,6 +13,7 @@ import {
 } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
 import { normalizePhone } from "@crm/db/phone";
+import { withDeleted } from "@crm/db/soft-delete";
 import { runInTenant, runUnscoped } from "@crm/db/tenant";
 import {
 	BadRequestException,
@@ -20,6 +22,7 @@ import {
 	Logger,
 	NotFoundException,
 } from "@nestjs/common";
+import { recordAudit } from "../audit/audit-log";
 import { licenseCovers } from "../contacts/eligibility";
 import { BusinessRuleError } from "../crm/business-rule";
 import { toCents } from "../crm/values";
@@ -385,6 +388,7 @@ export class PublicCatalogueService {
 						flightNumber,
 						deliveryFee,
 						withDriver: input.withDriver,
+						consentAt: new Date(),
 						driverDailySupplement: driver,
 						pricePerDay,
 						currency,
@@ -438,15 +442,20 @@ export class PublicCatalogueService {
 	): Promise<string> {
 		await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`${agencyId}:${phoneNormalized}`}))) AS locked`;
 
-		const known = await tx.contact.findFirst({
-			where: { phoneNormalized },
-			select: {
-				id: true,
-				status: true,
-				noShowCount: true,
-				licenseExpiresAt: true,
-			},
-		});
+		const known = await withDeleted(() =>
+			tx.contact.findFirst({
+				where: { phoneNormalized },
+				select: {
+					id: true,
+					status: true,
+					noShowCount: true,
+					licenseExpiresAt: true,
+					deletedAt: true,
+					firstName: true,
+					lastName: true,
+				},
+			}),
+		);
 
 		if (known) {
 			if (
@@ -458,15 +467,33 @@ export class PublicCatalogueService {
 				throw new ForbiddenException(REFUSAL);
 			}
 
+			if (known.deletedAt) {
+				await tx.contact.update({
+					where: { id: known.id, deletedAt: { not: null } },
+					data: { deletedAt: null },
+				});
+				await recordAudit(tx, {
+					action: AuditAction.RECORD_RESTORED,
+					entityType: "contact",
+					entityId: known.id,
+					entityLabel: [known.firstName, known.lastName]
+						.filter(Boolean)
+						.join(" "),
+					after: { reason: "Demande en ligne" },
+				});
+			}
+
 			return known.id;
 		}
 
 		const email = input.email?.toLowerCase() ?? null;
 		const taken = email
-			? await tx.contact.findFirst({
-					where: { email },
-					select: { id: true },
-				})
+			? await withDeleted(() =>
+					tx.contact.findFirst({
+						where: { email },
+						select: { id: true },
+					}),
+				)
 			: null;
 		const created = await tx.contact.create({
 			data: {

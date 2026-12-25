@@ -1,5 +1,7 @@
 export const publicPage = {
 	titre: "Réserver un véhicule",
+	consentement:
+		"J’accepte que l’agence utilise mes coordonnées et mes pièces pour traiter cette réservation, conformément à la loi sénégalaise n° 2008-12 sur les données personnelles.",
 	introuvable:
 		"Cette page n’est pas disponible. Vérifiez l’adresse ou contactez l’agence.",
 	horaires: "Horaires",

@@ -63,7 +63,10 @@ export class AuthMiddleware implements TRPCMiddleware {
 		const role = await memberRoleOf(user.id, organizationId);
 
 		return runInTenant(organizationId, () =>
-			runAsRole(role, () => opts.next({ ctx: nextCtx })),
+			runAsRole(role, () => opts.next({ ctx: nextCtx }), {
+				userId: user.id,
+				name: user.name ?? null,
+			}),
 		);
 	}
 }

@@ -1,4 +1,4 @@
-import { type Db, Prisma } from "@crm/db";
+import { AuditAction, type Db, Prisma } from "@crm/db";
 import { normalizeCurrency } from "@crm/db/currency";
 import {
 	BadRequestException,
@@ -6,6 +6,7 @@ import {
 	Logger,
 	NotFoundException,
 } from "@nestjs/common";
+import { changedFields, recordAudit } from "../audit/audit-log";
 import { assertWholeAmounts, fromCents, toCents } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
@@ -105,7 +106,13 @@ export class VehicleCategoriesService {
 
 		const current = await this.db.vehicleCategory.findUnique({
 			where: { id },
-			select: { currency: true },
+			select: {
+				currency: true,
+				name: true,
+				dailyRate: true,
+				depositAmount: true,
+				driverDailySupplement: true,
+			},
 		});
 
 		if (!current) throw this.missing(id);
@@ -117,22 +124,43 @@ export class VehicleCategoriesService {
 			input.driverDailySupplementCents,
 		);
 
+		const rates = {
+			dailyRate: fromCents(input.dailyRateCents) ?? undefined,
+			depositAmount: fromCents(input.depositAmountCents) ?? undefined,
+			driverDailySupplement:
+				fromCents(input.driverDailySupplementCents) ?? undefined,
+		};
+		const change = changedFields(current, rates);
+
 		try {
-			return await this.db.vehicleCategory.update({
-				where: { id },
-				data: {
-					name: input.name,
-					description:
-						input.description === undefined
-							? undefined
-							: input.description || null,
-					dailyRate: fromCents(input.dailyRateCents) ?? undefined,
-					depositAmount: fromCents(input.depositAmountCents) ?? undefined,
-					driverDailySupplement:
-						fromCents(input.driverDailySupplementCents) ?? undefined,
-					mileageIncludedPerDay: input.mileageIncludedPerDay,
-				},
-				select: { id: true, name: true },
+			return await this.db.$transaction(async (tx) => {
+				if (change) {
+					await recordAudit(tx, {
+						action: AuditAction.RATE_CHANGED,
+						entityType: "category",
+						entityId: id,
+						entityLabel: current.name,
+						before: { ...change.before, currency: current.currency },
+						after: { ...change.after, currency: current.currency },
+					});
+				}
+
+				return await tx.vehicleCategory.update({
+					where: { id },
+					data: {
+						name: input.name,
+						description:
+							input.description === undefined
+								? undefined
+								: input.description || null,
+						dailyRate: fromCents(input.dailyRateCents) ?? undefined,
+						depositAmount: fromCents(input.depositAmountCents) ?? undefined,
+						driverDailySupplement:
+							fromCents(input.driverDailySupplementCents) ?? undefined,
+						mileageIncludedPerDay: input.mileageIncludedPerDay,
+					},
+					select: { id: true, name: true },
+				});
 			});
 		} catch (error) {
 			throw this.translate(error);

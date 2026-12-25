@@ -15,6 +15,7 @@ const t = initTRPC.create();
 const publicProcedure = t.procedure;
 import { timelineInput, timelineCountsInput, myTasksInput, activityCreateInput, completeInput } from "../activities/activities.contracts";
 import { agentIdInput, agentHistoryInput, agentUpdateInput, agentDeployInput, agentRunNowInput } from "../agent/agents.contracts";
+import { auditListInput } from "../audit/audit.contracts";
 import { contactListInput, contactIdInput, contactOptionsInput, contactPhoneInput, contactVerifyInput, contactSuspendInput, contactCreateInput, contactUpdateArgs, contactBulkInput, factDecisionInput } from "../contacts/contacts.contracts";
 import { conversationListInput, builderResourceSearchInput, conversationIdInput, conversationEventsInput, conversationSaveInput, builderConversationCreateInput, builderConversationSubmitInput, builderQuestionResponseInput, builderResponseRatingInput, sharedConversationInput } from "../conversations/conversations.contracts";
 import { setReportingCurrencyInput, setManualRateInput, removeManualRateInput } from "../currency/currency.contracts";
@@ -33,12 +34,14 @@ import { publicCatalogueInput, publicVehicleInput, publicRequestInput } from "..
 import { rentalContractIdInput, signContractInput, decideLateFeeInput, rentalContractListInput, rentalContractPlanningInput, rentalContractCreateInput, closeDisputeInput, waiveDepositInput, rentalContractUpdateArgs, setRentalContractStatusInput, recordPickupInput, recordReturnInput, setDepositStatusInput, rentalContractDriversInput, attachDriverInput, detachDriverInput, setDriverRoleInput, rentalContractBulkOwnerInput, rentalContractBulkInput } from "../rental-contracts/rental-contracts.contracts";
 import { setResearchKeyInput } from "../settings/settings.contracts";
 import { ssoProviderListInput, registerSsoProviderInput, deleteSsoProviderInput } from "../sso/sso.contracts";
+import { trashListInput, trashRestoreInput } from "../trash/trash.contracts";
 import { vehicleCategoryCreateInput, vehicleCategoryUpdateArgs } from "../vehicle-categories/vehicle-categories.contracts";
 import { vehicleChargesByVehicleInput, vehicleChargeCreateInput, vehicleChargeIdInput } from "../vehicle-charges/vehicle-charges.contracts";
 import { vehicleListInput, vehicleIdInput, vehicleAvailabilityInput, vehicleCatalogInput, vehicleCreateInput, vehicleUpdateArgs, vehicleBulkStatusInput, vehicleBulkInput, vehicleSetFinancingInput, vehicleClearFinancingInput } from "../vehicles/vehicles.contracts";
 import { memberListInput, setMemberAgentInput, updateWorkspaceInput, updateAgencyProfileInput, setMemberRoleInput, joinWorkspaceInput } from "../workspace/workspace.contracts";
 import type { ActivitiesRouter } from "../activities/activities.router";
 import type { AgentsRouter } from "../agent/agents.router";
+import type { AuditRouter } from "../audit/audit.router";
 import type { ContactsRouter } from "../contacts/contacts.router";
 import type { ConversationsRouter } from "../conversations/conversations.router";
 import type { CurrencyRouter } from "../currency/currency.router";
@@ -57,6 +60,7 @@ import type { RentalContractsRouter } from "../rental-contracts/rental-contracts
 import type { SearchRouter } from "../search/search.router";
 import type { SettingsRouter } from "../settings/settings.router";
 import type { SsoRouter } from "../sso/sso.router";
+import type { TrashRouter } from "../trash/trash.router";
 import type { UsersRouter } from "../users/users.router";
 import type { VehicleCategoriesRouter } from "../vehicle-categories/vehicle-categories.router";
 import type { VehicleChargesRouter } from "../vehicle-charges/vehicle-charges.router";
@@ -118,6 +122,11 @@ const appRouter = t.router({
       .input(agentRunNowInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<AgentsRouter["runNow"]>>)
     }),
+  audit: t.router({
+    list: publicProcedure
+      .input(auditListInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<AuditRouter["list"]>>)
+    }),
   contacts: t.router({
     list: publicProcedure
       .input(contactListInput)
@@ -140,6 +149,15 @@ const appRouter = t.router({
     liftSuspension: publicProcedure
       .input(contactIdInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ContactsRouter["liftSuspension"]>>),
+    revealIdentity: publicProcedure
+      .input(contactIdInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ContactsRouter["revealIdentity"]>>),
+    anonymize: publicProcedure
+      .input(contactIdInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ContactsRouter["anonymize"]>>),
+    documentLink: publicProcedure
+      .input(contactIdInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ContactsRouter["documentLink"]>>),
     create: publicProcedure
       .input(contactCreateInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ContactsRouter["create"]>>),
@@ -519,6 +537,14 @@ const appRouter = t.router({
     remove: publicProcedure
       .input(deleteSsoProviderInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<SsoRouter["remove"]>>)
+    }),
+  trash: t.router({
+    list: publicProcedure
+      .input(trashListInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TrashRouter["list"]>>),
+    restore: publicProcedure
+      .input(trashRestoreInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TrashRouter["restore"]>>)
     }),
   users: t.router({
     me: publicProcedure

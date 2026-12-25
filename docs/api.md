@@ -236,7 +236,38 @@ picker reads.
 
 ## Deleting a record
 
-`contacts.delete`, `companies.delete`, `deals.delete`. No soft delete, no archive.
+A vehicle, a client or a rental contract with history is **archived**, never deleted:
+`deletedAt` is set and the row disappears from every screen. Without history it is
+deleted for real. An open rental (`RESERVED` to `LATE`, or `IN_DISPUTE`) refuses
+both with `LOCATION_EN_COURS`.
+
+- **The filter is a Prisma extension**, `packages/db/src/soft-delete.ts`, on
+  `Contact`, `Vehicle` and `RentalContract`. It adds `deletedAt: null` to reads and
+  updates. A `where` that names `deletedAt` itself, or a call inside `withDeleted()`,
+  sees archived rows. `delete` and `deleteMany` are not filtered, nor are relation
+  includes and `_count`: an issued invoice still reaches its archived contract.
+- **History** means rentals, payments, invoices, incidents, maintenance or charges.
+  `crm/record-removal.ts` holds `assertNoOpenRental` and `hasHistory`.
+- **Uniqueness still counts archived rows.** A phone, an email or a plate held by an
+  archived record is refused with a message that points to Paramètres → Corbeille.
+  A public request from an archived client's phone restores that client.
+- **The trash** (`trash.list`, `trash.restore`) is the Gérant's: Paramètres →
+  Corbeille.
+- **Every sensitive action writes `AuditLog`**: rate change, cancellation, archive,
+  restore, deposit retention or waiver, dispute closing, late-fee decision, credit
+  note, suspension lift, role change, anonymization and identity reveal. Write it
+  with `recordAudit` (`audit/audit-log.ts`) inside the same transaction. The table
+  is append-only: a Postgres trigger refuses `UPDATE`, `DELETE` and `TRUNCATE`,
+  except the cascade when an agency is deleted. Never put a document number, a URL,
+  a signature or a secret in `before`/`after`; `auditFields` drops them. `Activity`
+  is the agency timeline and does not replace it.
+- **Anonymizing a client** (`contacts.anonymize`, Gérant) erases name, phone, email,
+  numbers and files, and keeps rentals and invoices. An issued invoice keeps its
+  frozen `parties`: that copy is the legal document.
+
+### When a client is deleted for real
+
+A client without history is deleted, not archived. Then:
 
 - **A deleted contact is suppressed by address**, or the sync recreates them from the
   next thread. `ContactsService.delete` writes `SuppressedContact`, and
@@ -250,17 +281,28 @@ picker reads.
   404 is that statement's own `P2025` through `translate`.
 - **Adding them back lifts the suppression** via `allowAgain` **inside the write's
   transaction**. Never automatic.
-- **Deleting a company does not suppress its domain** — its people survive with no
-  company, and domain suppression stays the explicit Settings → Connections control.
-- **Clear `AgentTask` and `AgentEvent` yourself** — they carry `contactId`/`companyId`
+- **Clear `AgentTask` and `AgentEvent` yourself** — they carry `contactId`
   with no foreign key, so nothing cascades.
 - **Recompute `lastActivityAt` on exactly the records the delete reached.**
   `ActivityStampService.targetsOf(where)` collects them *inside* the transaction (the
-  evidence is what gets deleted); `recomputeMany` restamps. A company's `where` must
-  follow its deals: `{ OR: [{ companyId }, { deal: { companyId } }] }`.
-  `recomputeAll()` is for a purge only.
+  evidence is what gets deleted); `recomputeMany` restamps. `recomputeAll()` is for a purge only.
 - **Recompute after commit, logging rather than throwing** — the row is already gone,
   and a raised error makes the browser skip invalidation and retry into a 404.
+
+### Identity documents
+
+- **CNI and licence numbers are encrypted** with AES-256-GCM
+  (`packages/db/src/identity-crypto.ts`), key derived from `BETTER_AUTH_SECRET` by
+  HKDF. Reads return a masked value; `contacts.revealIdentity` gives the full value
+  to the Gérant and writes `IDENTITY_REVEALED`. Search no longer matches licence
+  numbers.
+- **Files are private.** Uploads use private Blob storage and the API never returns
+  their address. `contacts.documentLink` signs a link to
+  `GET /api/contact-documents/:id/file`, bound to the user and valid 5 minutes; the
+  controller streams the file with `Cache-Control: private, no-store`.
+- **`bun run --filter=api identity:secure`** encrypts numbers still in plain text
+  and moves existing files to private storage. After a secret rotation, set
+  `PREVIOUS_BETTER_AUTH_SECRET` for that one run: it re-encrypts with the new key.
 
 ## Money
 

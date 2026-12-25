@@ -1,6 +1,16 @@
 "use client";
 
 import { Alert, AlertDescription, AlertTitle } from "@crm/ui/components/alert";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@crm/ui/components/alert-dialog";
 import { Button } from "@crm/ui/components/button";
 import { DatePicker } from "@crm/ui/components/date-picker";
 import {
@@ -73,7 +83,15 @@ export function ClientIdentity({ contact }: { contact: Contact }) {
 	const expiryId = useId();
 	const mayVerify = usePermission("client.verify");
 	const maySuspend = usePermission("client.blacklist");
-	const [asking, setAsking] = useState<"reject" | "suspend" | null>(null);
+	const mayReveal = usePermission("audit.view");
+	const mayAnonymize = usePermission("client.delete");
+	const [asking, setAsking] = useState<
+		"reject" | "suspend" | "anonymize" | null
+	>(null);
+	const [revealed, setRevealed] = useState<{
+		identityDocumentNumber: string | null;
+		licenseNumber: string | null;
+	} | null>(null);
 
 	const feedback = {
 		onSuccess: async () => {
@@ -89,12 +107,26 @@ export function ClientIdentity({ contact }: { contact: Contact }) {
 	const lift = useMutation(
 		trpc.contacts.liftSuspension.mutationOptions(feedback),
 	);
+	const reveal = useMutation(
+		trpc.contacts.revealIdentity.mutationOptions({
+			onSuccess: setRevealed,
+			onError: (error) => toast.error(error.message),
+		}),
+	);
+	const anonymize = useMutation(
+		trpc.contacts.anonymize.mutationOptions(feedback),
+	);
 
 	const save = (data: IdentityChange) =>
 		update.mutate({ id: contact.id, data });
 
 	const busy =
-		update.isPending || verify.isPending || suspend.isPending || lift.isPending;
+		update.isPending ||
+		verify.isPending ||
+		suspend.isPending ||
+		lift.isPending ||
+		anonymize.isPending;
+	const anonymized = contact.anonymizedAt !== null;
 
 	return (
 		<DetailSheetSection
@@ -118,12 +150,22 @@ export function ClientIdentity({ contact }: { contact: Contact }) {
 				/>
 				<InlineField
 					label={t.clients.numeroPiece}
-					value={contact.identityDocumentNumber}
+					value={null}
+					placeholder={
+						revealed?.identityDocumentNumber ??
+						contact.identityDocumentNumber ??
+						t.clients.aRenseigner
+					}
 					onSave={(identityDocumentNumber) => save({ identityDocumentNumber })}
 				/>
 				<InlineField
 					label={t.clients.numeroPermis}
-					value={contact.licenseNumber}
+					value={null}
+					placeholder={
+						revealed?.licenseNumber ??
+						contact.licenseNumber ??
+						t.clients.aRenseigner
+					}
 					onSave={(licenseNumber) => save({ licenseNumber })}
 				/>
 				<DetailSheetProperty label={t.clients.expirationPermis}>
@@ -188,7 +230,53 @@ export function ClientIdentity({ contact }: { contact: Contact }) {
 						{t.clients.leverLaSuspension}
 					</Button>
 				) : null}
+				{mayReveal &&
+				!revealed &&
+				(contact.identityDocumentNumber || contact.licenseNumber) ? (
+					<Button
+						variant="ghost"
+						size="sm"
+						disabled={reveal.isPending}
+						onClick={() => reveal.mutate({ id: contact.id })}
+					>
+						{reveal.isPending ? <Spinner /> : null}
+						{t.clients.voirNumeros}
+					</Button>
+				) : null}
+				{mayAnonymize && !anonymized ? (
+					<Button
+						variant="ghost"
+						size="sm"
+						disabled={busy}
+						onClick={() => setAsking("anonymize")}
+					>
+						{t.clients.anonymiser}
+					</Button>
+				) : null}
 			</div>
+
+			{asking === "anonymize" ? (
+				<AlertDialog open onOpenChange={(open) => !open && setAsking(null)}>
+					<AlertDialogContent>
+						<AlertDialogHeader>
+							<AlertDialogTitle>{t.clients.anonymiserTitre}</AlertDialogTitle>
+							<AlertDialogDescription>
+								{t.clients.anonymiserAide}
+							</AlertDialogDescription>
+						</AlertDialogHeader>
+						<AlertDialogFooter>
+							<AlertDialogCancel>{t.clients.annuler}</AlertDialogCancel>
+							<AlertDialogAction
+								variant="destructive"
+								disabled={anonymize.isPending}
+								onClick={() => anonymize.mutate({ id: contact.id })}
+							>
+								{t.clients.anonymiser}
+							</AlertDialogAction>
+						</AlertDialogFooter>
+					</AlertDialogContent>
+				</AlertDialog>
+			) : null}
 
 			{asking === "reject" ? (
 				<ReasonDialog

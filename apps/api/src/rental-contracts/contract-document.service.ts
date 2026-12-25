@@ -5,6 +5,7 @@ import {
 	RentalContractStatus,
 } from "@crm/db";
 import { blobEnabled } from "@crm/db/blob";
+import { decryptIdentity } from "@crm/db/identity-crypto";
 import { requireTenant } from "@crm/db/tenant";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { BusinessRuleError } from "../crm/business-rule";
@@ -219,7 +220,7 @@ export class ContractDocumentService {
 					.join(" "),
 				contract.contact.phone ?? "",
 				contract.contact.licenseNumber
-					? `Permis n° ${contract.contact.licenseNumber}`
+					? `Permis n° ${decryptIdentity(contract.contact.licenseNumber)}`
 					: "",
 			].filter(Boolean),
 			rental: [

@@ -55,7 +55,10 @@ export class InspectionsService {
 		});
 
 		if (input.type === InspectionType.CHECK_OUT) {
-			await this.rentalContracts.assertMayDepart(input.rentalContractId);
+			await this.rentalContracts.assertMayDepart(
+				input.rentalContractId,
+				input.photoUrls?.length ?? 0,
+			);
 		} else {
 			await this.rentalContracts.assertMayReturn(
 				input.rentalContractId,
@@ -73,6 +76,7 @@ export class InspectionsService {
 					odometer: input.odometer,
 					fuelLevel: input.fuelLevel,
 					damageNotes: input.damageNotes ?? null,
+					photoUrls: input.photoUrls ?? [],
 					inspectedById,
 					inspectedAt,
 				},

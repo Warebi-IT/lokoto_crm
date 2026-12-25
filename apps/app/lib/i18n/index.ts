@@ -1,4 +1,5 @@
 import { agentCost } from "./fr/agent-cost";
+import { audit } from "./fr/audit";
 import { auth } from "./fr/auth";
 import { availability } from "./fr/availability";
 import { billing } from "./fr/billing";
@@ -48,6 +49,7 @@ export const fr = {
 	navigation,
 	planning,
 	publicPage,
+	audit,
 	rentalContracts,
 	settings,
 	sso,

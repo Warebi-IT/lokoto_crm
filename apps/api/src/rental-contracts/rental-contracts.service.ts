@@ -1,5 +1,6 @@
 import {
 	ActivityType,
+	AuditAction,
 	CancellationCode,
 	ClientStatus,
 	type Db,
@@ -8,6 +9,7 @@ import {
 	DriverRole,
 	type FuelLevel,
 	HandoverPlace,
+	InspectionType,
 	MaintenanceType,
 	PenaltyStatus,
 	type Prisma,
@@ -16,6 +18,7 @@ import {
 	RentalContractStatus,
 	VehicleStatus,
 } from "@crm/db";
+import { blobEnabled } from "@crm/db/blob";
 import { normalizeCurrency } from "@crm/db/currency";
 import {
 	canTransition,
@@ -32,6 +35,7 @@ import {
 	Logger,
 	NotFoundException,
 } from "@nestjs/common";
+import { recordAudit } from "../audit/audit-log";
 import { assertCanBook, assertCanDepart } from "../contacts/eligibility";
 import {
 	ActivityStampService,
@@ -40,6 +44,7 @@ import {
 import { type BulkResult, requireOwner, runBulk } from "../crm/bulk";
 import { BusinessRuleError } from "../crm/business-rule";
 import { requireOwned } from "../crm/owned";
+import { contractLabel, hasHistory } from "../crm/record-removal";
 import {
 	assertWholeAmounts,
 	decimalFromCents,
@@ -53,7 +58,6 @@ import {
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
 import {
-	assertNeverInvoiced,
 	assertNotInvoiced,
 	daysBetween,
 	depositHeld,
@@ -150,6 +154,7 @@ const NO_SHOWS_BEFORE_SUSPENSION = 3;
 const NO_SHOW_SUSPENSION = "3 absences au départ";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEPARTURE_EARLY_MS = DAY_MS;
+export const DEPARTURE_PHOTOS = 4;
 
 const STATUS_LABEL: Record<RentalContractStatus, string> = {
 	DRAFT: "En attente",
@@ -883,35 +888,81 @@ export class RentalContractsService {
 		}
 	}
 
-	async delete(id: string): Promise<{ id: string }> {
+	async delete(id: string): Promise<{ id: string; archived: boolean }> {
 		assertAllowed("contract.delete");
-		await assertNeverInvoiced(this.db, { id });
 
-		let deleted: { targets: StampTargets };
+		let deleted: { targets: StampTargets | null; archived: boolean };
 
 		try {
 			deleted = await this.db.$transaction(async (tx) => {
-				const targets = await this.stamp.targetsOf(
-					{ rentalContractId: id },
-					tx,
-				);
-				await tx.rentalContract.delete({ where: { id } });
-				return { targets };
+				const contract = await tx.rentalContract.findUnique({
+					where: { id },
+					select: {
+						status: true,
+						vehicle: { select: { plateNumber: true } },
+						contact: { select: { firstName: true, lastName: true } },
+						_count: { select: { payments: true, invoices: true } },
+					},
+				});
+
+				if (!contract) {
+					throw new NotFoundException(
+						`Aucun contrat de location avec l’identifiant ${id}.`,
+					);
+				}
+
+				const closed =
+					contract.status === RentalContractStatus.COMPLETED ||
+					contract.status === RentalContractStatus.CANCELLED;
+
+				if (!closed && contract.status !== RentalContractStatus.DRAFT) {
+					throw new BusinessRuleError(
+						"LOCATION_EN_COURS",
+						"Cette location est confirmée ou en cours : annulez-la ou clôturez-la avant de la supprimer.",
+					);
+				}
+
+				const archived = closed || hasHistory(contract._count);
+				let targets: StampTargets | null = null;
+
+				if (archived) {
+					await tx.rentalContract.update({
+						where: { id },
+						data: { deletedAt: new Date() },
+					});
+				} else {
+					targets = await this.stamp.targetsOf({ rentalContractId: id }, tx);
+					await tx.rentalContract.delete({ where: { id } });
+				}
+
+				await recordAudit(tx, {
+					action: AuditAction.RECORD_DELETED,
+					entityType: "rentalContract",
+					entityId: id,
+					entityLabel: contractLabel(contract),
+					before: { status: contract.status },
+					after: { archived },
+				});
+
+				return { targets, archived };
 			});
 		} catch (error) {
 			throw this.translate(error, id);
 		}
 
-		await this.stamp.recomputeAfterDelete(deleted.targets, {
-			rentalContractId: id,
-		});
+		if (deleted.targets) {
+			await this.stamp.recomputeAfterDelete(deleted.targets, {
+				rentalContractId: id,
+			});
+		}
 
 		this.logger.log({
 			message: "Rental contract deleted",
 			rentalContractId: id,
+			archived: deleted.archived,
 		});
 
-		return { id };
+		return { id, archived: deleted.archived };
 	}
 
 	async setStatus(input: SetRentalContractStatusInput, actingUserId: string) {
@@ -1008,6 +1059,13 @@ export class RentalContractsService {
 			if (cancellationCode === CancellationCode.NO_SHOW) {
 				await this.countNoShow(tx, contract.contactId, null, cancellationCode);
 			}
+
+			if (cancelling) {
+				await this.audit(tx, contract.id, AuditAction.BOOKING_CANCELLED, {
+					before: { status: contract.status },
+					after: { status: input.status, cancellationCode, cancelledReason },
+				});
+			}
 		});
 
 		await this.stamp.touch({ rentalContractId: contract.id }, now);
@@ -1040,11 +1098,11 @@ export class RentalContractsService {
 		return { id: contract.id, status: contract.status };
 	}
 
-	async assertMayDepart(id: string): Promise<void> {
+	async assertMayDepart(id: string, photos: number): Promise<void> {
 		const contract = await this.transitionRow(id);
 		if (contract.status === RentalContractStatus.ACTIVE) return;
 
-		await this.assertDeparture(contract, new Date());
+		await this.assertDeparture(contract, new Date(), photos);
 	}
 
 	async assertMayReturn(id: string, mileageAtReturn: number): Promise<void> {
@@ -1207,6 +1265,17 @@ export class RentalContractsService {
 			if (outcome === RentalContractStatus.COMPLETED) {
 				await ensureDraft(tx, contract);
 			}
+
+			if (estimate) {
+				await this.audit(tx, contract.id, AuditAction.DEPOSIT_RETAINED, {
+					before: { depositHeld: held },
+					after: {
+						depositRetainedAmount: PrismaNamespace.Decimal.min(estimate, held),
+						damageEstimate: estimate,
+						currency: contract.currency,
+					},
+				});
+			}
 		});
 
 		await this.stamp.touch({ rentalContractId: contract.id }, actualReturnAt);
@@ -1277,6 +1346,19 @@ export class RentalContractsService {
 				},
 			);
 			await ensureDraft(tx, contract);
+			await this.audit(tx, contract.id, AuditAction.DISPUTE_CLOSED, {
+				before: { status: RentalContractStatus.DISPUTE },
+				after: {
+					status: RentalContractStatus.COMPLETED,
+					damageAmount,
+					depositRetainedAmount: retained,
+					depositReturnedAmount:
+						"depositReturnedAmount" in settlement
+							? settlement.depositReturnedAmount
+							: null,
+					currency: contract.currency,
+				},
+			});
 		});
 
 		return { id: contract.id, status: RentalContractStatus.COMPLETED };
@@ -1295,6 +1377,9 @@ export class RentalContractsService {
 			await tx.rentalContract.update({
 				where: { id: input.id },
 				data: { depositWaivedReason: input.reason },
+			});
+			await this.audit(tx, contract.id, AuditAction.DEPOSIT_WAIVED, {
+				after: { depositWaivedReason: input.reason },
 			});
 			await this.record(tx, {
 				rentalContractId: contract.id,
@@ -1381,16 +1466,31 @@ export class RentalContractsService {
 			contract.currency,
 		);
 
-		const updated = await this.db.rentalContract.update({
-			where: { id: input.id },
-			data: {
-				depositStatus: input.depositStatus,
-				depositReturnedAmount: returnedAmount,
-				depositReturnedAt: new Date(),
-				totalAmount,
-				...fx,
-			},
-			select: { id: true, depositStatus: true },
+		const updated = await this.db.$transaction(async (tx) => {
+			const row = await tx.rentalContract.update({
+				where: { id: input.id },
+				data: {
+					depositStatus: input.depositStatus,
+					depositReturnedAmount: returnedAmount,
+					depositReturnedAt: new Date(),
+					totalAmount,
+					...fx,
+				},
+				select: { id: true, depositStatus: true },
+			});
+
+			if (!retainedAmount.isZero()) {
+				await this.audit(tx, input.id, AuditAction.DEPOSIT_RETAINED, {
+					before: { depositStatus: contract.depositStatus },
+					after: {
+						depositStatus: input.depositStatus,
+						depositRetainedAmount: retainedAmount,
+						depositReturnedAmount: returnedAmount,
+					},
+				});
+			}
+
+			return row;
 		});
 
 		await syncPaidStatus(this.db, input.id);
@@ -1465,6 +1565,18 @@ export class RentalContractsService {
 					: "Pénalité de retard validée",
 				body: reason,
 				meta: {},
+			});
+
+			await this.audit(tx, contract.id, AuditAction.LATE_FEE_DECIDED, {
+				before: {
+					lateFeeStatus: PenaltyStatus.PENDING,
+					lateFee: contract.lateFee,
+				},
+				after: {
+					lateFeeStatus: status,
+					lateFee: waive ? 0 : contract.lateFee,
+					reason,
+				},
 			});
 		});
 
@@ -1743,6 +1855,43 @@ export class RentalContractsService {
 		return contract;
 	}
 
+	private async departurePhotos(id: string): Promise<number> {
+		const inspection = await this.db.vehicleInspection.findFirst({
+			where: { rentalContractId: id, type: InspectionType.CHECK_OUT },
+			orderBy: { inspectedAt: "desc" },
+			select: { photoUrls: true },
+		});
+
+		return inspection?.photoUrls.length ?? 0;
+	}
+
+	private async audit(
+		tx: Prisma.TransactionClient,
+		id: string,
+		action: AuditAction,
+		change: {
+			before?: Record<string, unknown>;
+			after?: Record<string, unknown>;
+		},
+	): Promise<void> {
+		const row = await tx.rentalContract.findUnique({
+			where: { id },
+			select: {
+				vehicle: { select: { plateNumber: true } },
+				contact: { select: { firstName: true, lastName: true } },
+			},
+		});
+
+		await recordAudit(tx, {
+			action,
+			entityType: "rentalContract",
+			entityId: id,
+			entityLabel: row ? contractLabel(row) : null,
+			before: change.before,
+			after: change.after,
+		});
+	}
+
 	private async record(
 		tx: Prisma.TransactionClient,
 		entry: {
@@ -1800,9 +1949,20 @@ export class RentalContractsService {
 	private async assertDeparture(
 		contract: TransitionRow,
 		at: Date,
+		photos?: number,
 	): Promise<void> {
 		if (!canTransition(contract.status, RentalContractStatus.ACTIVE)) {
 			refused(contract.status, RentalContractStatus.ACTIVE);
+		}
+
+		if (blobEnabled()) {
+			const taken = photos ?? (await this.departurePhotos(contract.id));
+			if (taken < DEPARTURE_PHOTOS) {
+				throw new BusinessRuleError(
+					"PHOTOS_MANQUANTES",
+					`Prenez au moins ${DEPARTURE_PHOTOS} photos du véhicule pour l’état des lieux de départ.`,
+				);
+			}
 		}
 
 		const opens = rentalInstant(

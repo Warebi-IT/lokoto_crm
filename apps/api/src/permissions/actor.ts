@@ -4,6 +4,8 @@ import { ForbiddenException } from "@nestjs/common";
 
 interface Actor {
 	role: string | null;
+	userId?: string | null;
+	name?: string | null;
 }
 
 export const FORBIDDEN_MESSAGE = "Cette action est réservée au gérant.";
@@ -19,8 +21,15 @@ export function setFallbackRole(role: string | null): void {
 export function runAsRole<T>(
 	role: string | null,
 	fn: () => T | PromiseLike<T>,
+	identity?: { userId: string; name: string | null },
 ): Promise<T> {
-	return storage.run({ role }, async () => await fn());
+	return storage.run({ role, ...identity }, async () => await fn());
+}
+
+export function currentActor(): { userId: string | null; name: string | null } {
+	const actor = storage.getStore();
+
+	return { userId: actor?.userId ?? null, name: actor?.name ?? null };
 }
 
 export function currentRole(): string | null {

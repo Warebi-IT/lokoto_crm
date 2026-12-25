@@ -23,8 +23,20 @@ export const inspectionCreateInput = z.object({
 	damageNotes: z.string().trim().nullable().optional(),
 	damageEstimateCents: z.number().int().min(0).nullable().optional(),
 	inspectedAt: z.string().nullable().optional(),
+	photoUrls: z
+		.array(
+			z
+				.url()
+				.refine(
+					(value) =>
+						new URL(value).hostname.endsWith(".blob.vercel-storage.com"),
+					"Photo non reconnue.",
+				),
+		)
+		.max(12)
+		.default([]),
 });
 
-export type InspectionCreateInput = z.infer<typeof inspectionCreateInput>;
+export type InspectionCreateInput = z.input<typeof inspectionCreateInput>;
 
 export const inspectionIdInput = z.object({ id: z.string() });

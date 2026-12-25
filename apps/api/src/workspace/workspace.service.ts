@@ -6,7 +6,7 @@ import {
 	joinOrganizationByCode,
 	type WorkspaceRole,
 } from "@crm/auth";
-import type { Db, Prisma } from "@crm/db";
+import { AuditAction, type Db, type Prisma } from "@crm/db";
 import { readAgentPricing } from "@crm/db/agent-usage";
 import { blobEnabled } from "@crm/db/blob";
 import { requireTenant } from "@crm/db/tenant";
@@ -27,6 +27,7 @@ import {
 	ServiceUnavailableException,
 } from "@nestjs/common";
 import { AgentTriggerService } from "../agent/agent-trigger.service";
+import { changedFields, recordAudit } from "../audit/audit-log";
 import { normalizeDomain } from "../crm/domain";
 import { blankToNull, decimalFromCents, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
@@ -299,24 +300,54 @@ export class WorkspaceService {
 	): Promise<Workspace> {
 		assertAllowed("agency.manage", "Seul un gérant peut modifier l’agence.");
 
-		await this.db.organization.update({
+		const current = await this.db.organization.findUniqueOrThrow({
 			where: { id: requireTenant() },
-			data: {
-				city: optionalText(input.city),
-				district: optionalText(input.district),
-				address: optionalText(input.address),
-				phone: optionalText(input.phone),
-				marketplaceVisible: input.marketplaceVisible,
-				publicPageEnabled: input.publicPageEnabled,
-				openingHours: optionalText(input.openingHours),
-				airportDeliveryFee:
-					decimalFromCents(input.airportDeliveryFeeCents) ?? undefined,
-				addressDeliveryFee:
-					decimalFromCents(input.addressDeliveryFeeCents) ?? undefined,
-				vatRate: input.vatRate,
-				ninea: optionalText(input.ninea),
-				rccm: optionalText(input.rccm),
+			select: {
+				name: true,
+				airportDeliveryFee: true,
+				addressDeliveryFee: true,
+				vatRate: true,
 			},
+		});
+		const change = changedFields(current, {
+			airportDeliveryFee:
+				decimalFromCents(input.airportDeliveryFeeCents) ?? undefined,
+			addressDeliveryFee:
+				decimalFromCents(input.addressDeliveryFeeCents) ?? undefined,
+			vatRate: input.vatRate,
+		});
+
+		await this.db.$transaction(async (tx) => {
+			if (change) {
+				await recordAudit(tx, {
+					action: AuditAction.RATE_CHANGED,
+					entityType: "agency",
+					entityId: requireTenant(),
+					entityLabel: current.name,
+					before: change.before,
+					after: change.after,
+				});
+			}
+
+			await tx.organization.update({
+				where: { id: requireTenant() },
+				data: {
+					city: optionalText(input.city),
+					district: optionalText(input.district),
+					address: optionalText(input.address),
+					phone: optionalText(input.phone),
+					marketplaceVisible: input.marketplaceVisible,
+					publicPageEnabled: input.publicPageEnabled,
+					openingHours: optionalText(input.openingHours),
+					airportDeliveryFee:
+						decimalFromCents(input.airportDeliveryFeeCents) ?? undefined,
+					addressDeliveryFee:
+						decimalFromCents(input.addressDeliveryFeeCents) ?? undefined,
+					vatRate: input.vatRate,
+					ninea: optionalText(input.ninea),
+					rccm: optionalText(input.rccm),
+				},
+			});
 		});
 
 		this.logger.log({ message: "Agency profile updated", userId });
@@ -416,11 +447,24 @@ export class WorkspaceService {
 				}
 			}
 
-			return tx.member.update({
+			const changed = await tx.member.update({
 				where: { id: target.id },
 				data: { role: input.role },
 				select: MEMBER_SELECT,
 			});
+
+			if (target.role !== input.role) {
+				await recordAudit(tx, {
+					action: AuditAction.ROLE_CHANGED,
+					entityType: "member",
+					entityId: target.id,
+					entityLabel: changed.user.name,
+					before: { role: target.role },
+					after: { role: input.role },
+				});
+			}
+
+			return changed;
 		});
 
 		this.logger.log({

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { db } from "@crm/db";
 import { rentalInstant } from "@crm/db/rental-status";
+import { withDeleted } from "@crm/db/soft-delete";
 import { runInTenant, runUnscoped } from "@crm/db/tenant";
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import type { AgentQueueService } from "../src/agent/agent-queue.service";
@@ -286,7 +287,7 @@ describe("numbering and VAT", () => {
 });
 
 describe("an issued invoice", () => {
-	it("cannot be changed, and neither can the contract behind it", async () => {
+	it("cannot be changed, and deleting the contract behind it only archives it", async () => {
 		const { id, contactId } = await closed();
 		const payment = await pay(id, "RENTAL_FEE", 1_000_000);
 		const invoice = await issue(id);
@@ -294,13 +295,25 @@ describe("an issued invoice", () => {
 		for (const call of [
 			() => invoices.issue(invoice.id, employeeA),
 			() => payments.delete(payment.id),
-			() => contracts.delete(id),
-			() => contacts.delete(contactId),
 		]) {
 			expect(await ruleOf(asManagerA<unknown>(call))).toBe(
 				"FACTURE_VERROUILLEE",
 			);
 		}
+
+		expect((await asManagerA(() => contracts.delete(id))).archived).toBe(true);
+		await asManagerA(() => contacts.delete(contactId));
+		expect((await read(invoice.id)).number).toBe(invoice.number);
+		const kept = await asManagerA(() =>
+			withDeleted(() =>
+				db.rentalContract.findUniqueOrThrow({
+					where: { id },
+					select: { deletedAt: true, contact: { select: { deletedAt: true } } },
+				}),
+			),
+		);
+		expect(kept.deletedAt).not.toBeNull();
+		expect(kept.contact.deletedAt).not.toBeNull();
 	});
 
 	it("turns paid once the balance is settled", async () => {

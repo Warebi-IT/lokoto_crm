@@ -15,7 +15,10 @@ export type RuleCode =
 	| "VOL_MANQUANT"
 	| "FACTURE_VERROUILLEE"
 	| "PENALITE_A_VALIDER"
-	| "REFERENCE_MANQUANTE";
+	| "REFERENCE_MANQUANTE"
+	| "LOCATION_EN_COURS"
+	| "FICHE_SUPPRIMEE"
+	| "PHOTOS_MANQUANTES";
 
 export class BusinessRuleError extends UnprocessableEntityException {
 	constructor(

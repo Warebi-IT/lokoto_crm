@@ -540,6 +540,8 @@ model Contact {
   noShowCount            Int                   @default(0)
   status                 ClientStatus          @default(ACTIVE)
   suspensionReason       String?
+  anonymizedAt           DateTime?
+  deletedAt              DateTime?
 
   clientAccountId String?
   clientAccount   ClientAccount? @relation(fields: [clientAccountId], references: [id], onDelete: SetNull)
@@ -574,9 +576,11 @@ enum ContactDocumentType {
 }
 
 model ContactDocument {
-  id        String  @id @default(cuid())
-  contactId String
-  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  id             String       @id @default(cuid())
+  organizationId String       @default("")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contactId      String
+  contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
 
   type        ContactDocumentType
   url         String
@@ -586,6 +590,7 @@ model ContactDocument {
   createdAt DateTime @default(now())
 
   @@index([contactId])
+  @@index([organizationId])
   @@map("contactDocument")
 }
 
@@ -1167,6 +1172,8 @@ model Vehicle {
   marketCategory       MarketCategory?
   marketplacePublished Boolean         @default(false)
 
+  deletedAt DateTime?
+
   categoryId String?
   category   VehicleCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
@@ -1390,6 +1397,8 @@ model RentalContract {
   contractDocumentUrl   String?
   signedAt              DateTime?
   notes                 String?
+  consentAt             DateTime?
+  deletedAt             DateTime?
 
   lastActivityAt DateTime?
 
@@ -1405,6 +1414,7 @@ model RentalContract {
   createdAt     DateTime                    @default(now())
   updatedAt     DateTime                    @updatedAt
 
+  @@unique([organizationId, trackingCode])
   @@index([vehicleId])
   @@index([contactId])
   @@index([ownerId])
@@ -1416,7 +1426,6 @@ model RentalContract {
   @@index([currency])
   @@index([channel])
   @@index([organizationId])
-  @@unique([organizationId, trackingCode])
   @@map("rentalContract")
 }
 
@@ -2086,6 +2095,8 @@ model Organization {
   agentConversations AgentConversation[]
   agentTasks         AgentTask[]
   vehicleFinancings  VehicleFinancing[]
+  contactDocuments   ContactDocument[]
+  auditLogs          AuditLog[]
 
   @@unique([slug])
   @@unique([joinCode])
@@ -2153,4 +2164,40 @@ model SsoProvider {
 
   @@unique([providerId])
   @@map("ssoProvider")
+}
+
+enum AuditAction {
+  RATE_CHANGED
+  BOOKING_CANCELLED
+  RECORD_DELETED
+  RECORD_RESTORED
+  DEPOSIT_RETAINED
+  DEPOSIT_WAIVED
+  DISPUTE_CLOSED
+  LATE_FEE_DECIDED
+  INVOICE_CREDITED
+  SUSPENSION_LIFTED
+  ROLE_CHANGED
+  CLIENT_ANONYMIZED
+  IDENTITY_REVEALED
+}
+
+model AuditLog {
+  id             String       @id @default(cuid())
+  organizationId String       @default("")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorUserId    String?
+  actorName      String?
+  action         AuditAction
+  entityType     String
+  entityId       String
+  entityLabel    String?
+  before         Json?
+  after          Json?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, action])
+  @@index([entityType, entityId])
+  @@map("auditLog")
 }

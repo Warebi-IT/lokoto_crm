@@ -1943,6 +1943,8 @@ function ContractInspections({ contract }: { contract: RentalContract }) {
 	);
 }
 
+const DEPARTURE_PHOTOS = 4;
+
 function InspectionForm({
 	contract,
 	type,
@@ -1954,7 +1956,28 @@ function InspectionForm({
 	const cache = useCrmCache();
 	const [odometer, setOdometer] = useState("");
 	const [fuelLevel, setFuelLevel] = useState("FULL");
+	const [photoUrls, setPhotoUrls] = useState<string[]>([]);
 	const odometerId = useId();
+	const photosId = useId();
+	const workspace = useQuery(trpc.workspace.get.queryOptions());
+	const photosRequired =
+		type === "CHECK_OUT" && workspace.data?.fileStorage === true;
+	const photosReady = !photosRequired || photoUrls.length >= DEPARTURE_PHOTOS;
+	const uploadPhotos = useMutation({
+		mutationFn: async (files: FileList) => {
+			const body = new FormData();
+			for (const file of Array.from(files)) body.append("files", file);
+			const response = await fetch("/api/inspections/photos", {
+				method: "POST",
+				body,
+			});
+			if (!response.ok) throw new Error(t.contractSheet.photosEchec);
+			const result = (await response.json()) as { urls: string[] };
+			return result.urls;
+		},
+		onSuccess: (urls) => setPhotoUrls((current) => [...current, ...urls]),
+		onError: (error: Error) => toast.error(error.message),
+	});
 	const damageId = useId();
 	const [damaged, setDamaged] = useState(false);
 	const [damage, setDamage] = useState<Damage>({
@@ -1986,6 +2009,7 @@ function InspectionForm({
 				fuelLevel: fuelLevel as never,
 				damageNotes: damaged ? damage.description : undefined,
 				damageEstimateCents: damaged ? Math.round(estimate) * 100 : undefined,
+				photoUrls,
 			});
 			await cache.rentalContract(contract.id);
 			toast.success(
@@ -2043,10 +2067,37 @@ function InspectionForm({
 					) : null}
 				</div>
 			) : null}
+			{photosRequired ? (
+				<Field className="w-full">
+					<FieldLabel htmlFor={photosId}>
+						{t.contractSheet.photosDepart(photoUrls.length, DEPARTURE_PHOTOS)}
+					</FieldLabel>
+					<Input
+						id={photosId}
+						type="file"
+						accept="image/jpeg,image/png"
+						capture="environment"
+						multiple
+						disabled={uploadPhotos.isPending}
+						onChange={(event) => {
+							if (event.target.files?.length) {
+								uploadPhotos.mutate(event.target.files);
+							}
+							event.target.value = "";
+						}}
+					/>
+				</Field>
+			) : null}
 			<Button
 				variant="outline"
 				size="sm"
-				disabled={pending || odometer.trim() === "" || !damageReady}
+				disabled={
+					pending ||
+					odometer.trim() === "" ||
+					!damageReady ||
+					!photosReady ||
+					uploadPhotos.isPending
+				}
 				onClick={() => void submit()}
 			>
 				{type === "CHECK_OUT"

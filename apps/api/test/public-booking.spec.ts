@@ -121,6 +121,7 @@ const input = (vehicle: string, overrides: Record<string, unknown> = {}) =>
 		firstName: "Awa",
 		lastName: "Diop",
 		phone: nextPhone(),
+		consent: true,
 		...overrides,
 	});
 

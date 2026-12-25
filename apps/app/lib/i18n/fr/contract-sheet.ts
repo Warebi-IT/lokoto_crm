@@ -148,6 +148,10 @@ export const contractSheet = {
 	carburant: "Carburant",
 	enregistrezDAbordLeDepart: "Enregistrez d’abord le départ.",
 	departEnregistre: "Départ enregistré.",
+	photosDepart: (count: number, required: number) =>
+		`Photos de l’état des lieux : ${count} sur ${required} au minimum`,
+	photosEchec:
+		"L’envoi des photos a échoué. Photos JPEG ou PNG de 5 Mo au plus.",
 	retourEnregistre: "Retour enregistré.",
 	enregistrerLeDepart: "Enregistrer le départ",
 	enregistrerLeRetour: "Enregistrer le retour",

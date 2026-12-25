@@ -77,6 +77,7 @@ export function BookingForm() {
 	const [pickupPlace, setPickupPlace] = useState<Place>("AGENCY");
 	const [returnPlace, setReturnPlace] = useState<Place>("AGENCY");
 	const [withDriver, setWithDriver] = useState(false);
+	const [consent, setConsent] = useState(false);
 	const ready = stay.complete && vehicleId !== "";
 	const query = useQuery({
 		...trpc.publicBooking.vehicle.queryOptions({
@@ -185,6 +186,7 @@ export function BookingForm() {
 						returnPlace,
 						flightNumber: airport ? values.flightNumber : undefined,
 						withDriver,
+						consent: true,
 						note: values.note.trim() || undefined,
 						company: values.company || undefined,
 					});
@@ -278,6 +280,17 @@ export function BookingForm() {
 						/>
 					</Field>
 
+					<Field orientation="horizontal">
+						<Checkbox
+							id={`${id}-consent`}
+							checked={consent}
+							onCheckedChange={(checked) => setConsent(checked === true)}
+						/>
+						<FieldLabel htmlFor={`${id}-consent`}>
+							{t.publicPage.consentement}
+						</FieldLabel>
+					</Field>
+
 					<div aria-hidden className="sr-only">
 						<label htmlFor={`${id}-company`}>{t.publicPage.piegeLibelle}</label>
 						<input
@@ -301,7 +314,7 @@ export function BookingForm() {
 					<Button
 						type="submit"
 						className="self-start"
-						disabled={!ready || send.isPending}
+						disabled={!ready || !consent || send.isPending}
 					>
 						{send.isPending ? <Spinner data-icon="inline-start" /> : null}
 						{t.publicPage.envoyer}

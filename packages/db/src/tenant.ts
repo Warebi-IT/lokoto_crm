@@ -3,6 +3,8 @@ import { Prisma } from "./generated/prisma/client";
 
 export const TENANT_MODELS: ReadonlySet<string> = new Set([
 	"Contact",
+	"ContactDocument",
+	"AuditLog",
 	"Vehicle",
 	"VehicleCategory",
 	"RentalContract",

@@ -20,6 +20,8 @@ const ITEMS: SettingsNavItem[] = [
 	{ title: t.settings.connexions, href: `${ROOT}/connections` },
 	{ title: t.settings.devises, href: `${ROOT}/currencies` },
 	{ title: t.settings.membres, href: `${ROOT}/members` },
+	{ title: t.audit.journal, href: `${ROOT}/audit` },
+	{ title: t.audit.corbeille, href: `${ROOT}/trash` },
 	{ title: "SSO", href: `${ROOT}/sso` },
 ];
 

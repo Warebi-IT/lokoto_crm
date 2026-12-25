@@ -66,6 +66,21 @@ export class ContactsRouter {
 		return this.contacts.liftSuspension(id);
 	}
 
+	@Mutation({ input: contactIdInput })
+	async revealIdentity(@Input("id") id: string) {
+		return this.contacts.revealIdentity(id);
+	}
+
+	@Mutation({ input: contactIdInput })
+	async anonymize(@Input("id") id: string) {
+		return this.contacts.anonymize(id);
+	}
+
+	@Query({ input: contactIdInput })
+	async documentLink(@Ctx() ctx: AuthedTrpcContext, @Input("id") id: string) {
+		return this.contacts.documentLink(id, ctx.user.id);
+	}
+
 	@Mutation({ input: contactCreateInput })
 	async create(@Input() input: z.infer<typeof contactCreateInput>) {
 		return this.contacts.create(input);

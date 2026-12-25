@@ -1,6 +1,6 @@
 # Lokoto V1 : écarts entre la spécification et le code
 
-État du code : commit `ac571e6` (branche `dev`), relevé le 23 décembre 2026.
+État du code : relevé initial sur `ac571e6` (branche `dev`) le 23 décembre 2026, mis à jour après le lot 8 le 25 décembre 2026. Les sections 8 à 11 gardent le relevé du lot 0.
 
 Référence : les extraits de la spécification V1 fournis avec le lot 0 (sections 3 à 6,
 règles R1 à R15, recette T1 à T15, valeurs par défaut). Les sections 1, 2, 7 à 9 et 11,
@@ -49,41 +49,47 @@ tâche planifiée s'exécute, alors il passe à `EN_RETARD` et le tableau de bor
 
 | Sujet | Question | Proposition |
 | --- | --- | --- |
-| Conducteur additionnel | « Géré » par défaut, absent du modèle, des règles et des modules de la spec | Garder le rattachement existant ; préciser les contrôles R3 et le prix |
-| TVA | Prix saisis TTC à 18 %, alors que la facture définit TTC = HT + TVA | Calculer le HT à partir du TTC et fixer l'arrondi en FCFA |
-| Codes d'erreur | Section 5 : 422 pour toute règle, dont `AGENCE_INTERDITE` (R15). T12 attend 404, T13 attend 403 | 404 pour une ressource d'une autre agence, 403 pour un rôle, 422 pour le reste |
+| Conducteur additionnel | « Géré » par défaut, absent du modèle, des règles et des modules de la spec | Rattachement existant gardé (`RentalContractDriver`) ; contrôles R3 sur le locataire seulement, à préciser |
+| TVA | Prix saisis TTC à 18 %, alors que la facture définit TTC = HT + TVA | Résolu au lot 5 : HT calculé à partir du TTC, arrondi au franc |
+| Codes d'erreur | Section 5 : 422 pour toute règle, dont `AGENCE_INTERDITE` (R15). T12 attend 404, T13 attend 403 | Appliqué : 404 pour une autre agence, 403 pour un rôle, 422 avec code pour une règle (T12, T13) |
 | Machine d'états | Annoncée à « 11 transitions », le tableau en liste 12 | Prendre le tableau comme référence |
 
 ## 2. Modèle de données (section 3)
 
-| Entité de la spec | Statut | Équivalent dans le code | Écarts |
+État après le lot 8. **Écart accepté** : la technique du code prime (noms anglais,
+`cuid`, une seule entité pour réservation et contrat) ; le besoin métier est tenu.
+**Reporté** : hors V1 par la spécification ou par décision. **Reste** : besoin V1 non
+tenu, avec sa justification.
+
+| Entité de la spec | Statut | Équivalent dans le code | Constat |
 | --- | --- | --- | --- |
-| Agence | Partiel | `Organization` (`name`, `slug`, `logo`, `website`, `joinCode`) | Pas d'adresse, téléphone, horaires, NINEA, RCCM, `fenetre_client_active`, TVA ni paramètres de règles |
-| Utilisateur | Partiel | `User` et `Member` (`owner`, `admin`, `member`) | Pas de rôles `CLIENT`, `EMPLOYE`, `GERANT`, ni téléphone, matricule, date d'embauche, `actif`. Connexion sans mot de passe. Pas d'usage multi-agences (section 7) |
-| Client | Partiel | `Contact`, `ContactDocument`, `ClientAccount` | Fait au lot 3 : pièce, permis, vérification, suspension, absences, téléphone unique par agence. Reste : numéros non chiffrés ni masqués, photos à une adresse publique, nom et téléphone facultatifs |
-| CategorieVehicule | Absent | `VehicleType` est une énumération fixe ; tarif porté par le véhicule, caution saisie par contrat | Tout |
-| Vehicule | Partiel | `Vehicle` | Pas de catégorie. `seats`, `vin`, `color` en plus. Immatriculation unique par agence : couvert. Année 1950 à 2100 au lieu de 1990 à année + 1. Kilométrage modifiable à la baisse. Pas de limite de 8 photos constatée. `registrationExpiresAt` au lieu de la visite technique |
-| Maintenance | Partiel | `MaintenanceRecord` | Types `SCHEDULED` et `REPAIR` au lieu de `PREVENTIVE`, `CORRECTIVE`, `SINISTRE`. Pas de `date_debut` et `date_fin` |
-| Reservation | Partiel | Confondue avec le contrat dans `RentalContract` | Pas de statut propre, lieux de remise et de retour, vol, adresse, suppléments, expiration, code de motif, note client. `channel` (`AGENT`, `ONLINE`) couvre `source` |
-| ContratLocation | Partiel | `RentalContract` | Pas d'employés du départ et du retour, de numéro séquentiel, de PDF généré (`contractDocumentUrl` est une adresse saisie). `signedAt` jamais écrit |
-| EtatDesLieux | Partiel | `VehicleInspection` | Carburant en cinq niveaux au lieu de 0 à 100. Pas d'unicité par type, de photos exigées, de dommages structurés ni de signature. `photoUrls` non alimenté par l'API |
-| Paiement | Partiel | `Payment` | Rattaché à un contrat seulement. Référence facultative pour Wave et Orange Money. Modifiable et supprimable. Pas de `ACOMPTE`, `SOLDE`, `FRANCHISE`, ni modes `AUTRE` et carte agence distincte |
-| Facture | Absent | | Tout |
-| JournalAudit | Absent | `Activity` trace seulement les changements de statut ; l'audit des agents IA est distinct | Tout |
+| Agence | Couvert | `Organization` | Adresse, ville, quartier, téléphone, horaires, NINEA, RCCM, TVA, frais de livraison, page publique (`publicPageEnabled`), préparation marketplace |
+| Utilisateur | Écart accepté | `User` et `Member` | `owner` et `admin` = Gérant, `member` = Employé (`packages/auth/src/permissions.ts`). Le client n'est pas un utilisateur : `ClientAccount` en V2. Matricule, date d'embauche, `actif` absents : non utilisés par une règle V1 |
+| Client | Couvert | `Contact`, `ContactDocument` | Pièce, permis, vérification, suspension, absences, téléphone unique par agence (lot 3). Numéros chiffrés et masqués, fichiers privés, consentement, anonymisation, archivage (lot 8). Nom de famille et téléphone restent facultatifs à la saisie en agence (écart accepté : la demande en ligne les exige) |
+| CategorieVehicule | Couvert (lot 2) | `VehicleCategory` | Tarif journalier, caution, supplément chauffeur, kilométrage inclus |
+| Vehicule | Couvert | `Vehicle` | Catégorie, échéances (assurance, visite technique, vignette), photos, archivage (lot 8). Écart accepté : année de 1950 à 2100 |
+| Maintenance | Écart accepté | `MaintenanceRecord` | `SCHEDULED`, `REPAIR`, `ACCIDENT` pour préventive, corrective, sinistre ; `blocksAvailability` rend le véhicule indisponible |
+| Reservation | Couvert (D4) | `RentalContract` | Statuts, lieux de remise et de retour, vol, adresse, suppléments, code de motif, canal, code de suivi, consentement |
+| ContratLocation | Couvert (lots 4, 5) | `RentalContract` | Signature tactile, conditions figées, PDF, `signedAt`. Écart accepté : pas de numéro de contrat séquentiel, seules les factures sont numérotées (R11) |
+| EtatDesLieux | Couvert (lot 8) | `VehicleInspection` | Départ et retour, photos (4 exigées au départ quand le stockage est configuré). Écart accepté : carburant en cinq niveaux |
+| Paiement | Couvert (lot 5) | `Payment` | Types et modes du marché sénégalais, référence obligatoire pour Wave et Orange Money, verrou après facture |
+| Facture | Couvert (lot 5) | `Invoice`, `InvoiceLine`, `InvoiceSequence` | Numérotation continue, avoirs, TVA, mentions figées (`parties`) |
+| JournalAudit | Couvert (lot 8) | `AuditLog` | Qui, quoi, quand, avant et après ; lecture par le Gérant ; table protégée en écriture par un déclencheur Postgres |
 
 | Exigence transverse | Statut | Constat |
 | --- | --- | --- |
-| Identifiants UUID | Absent | `cuid` partout ; Better Auth génère ses propres identifiants |
-| `created_at`, `updated_at`, `agency_id` sur toutes les tables | Partiel | `organizationId` absent de `ContactDocument`, `RentalContractDriver`, des paliers kilométriques et des pièces d'incident |
-| Montants entiers en FCFA | Partiel | `Decimal(14,2)` ; l'API échange des centièmes. XOF déclaré sans décimales, mais la monnaie par défaut est `USD` |
-| `PaymentProvider` | Absent | |
+| Identifiants UUID | Écart accepté | `cuid` partout ; Better Auth génère ses propres identifiants |
+| `agency_id` sur toutes les tables métier | Couvert | `organizationId` et `TENANT_MODELS` ; `ContactDocument` et `AuditLog` ajoutés au lot 8. Les tables enfants sans colonne (`RentalContractDriver`, paliers kilométriques, pièces d'incident) passent par leur parent, contrôlé au lot 1 |
+| Montants entiers en FCFA | Écart accepté | `Decimal(14,2)` en base, XOF affiché sans décimales par `packages/db/src/currency.ts` |
+| `PaymentProvider` | Couvert (interface) | `apps/api/src/payments/payment-provider.ts` ; aucun prestataire branché en V1 |
 
 | Énumération | Statut |
 | --- | --- |
-| Role, StatutContrat, TypeFacture et StatutFacture, LieuRemise | Absent ou sans correspondance |
-| StatutVehicule | Partiel : `AVAILABLE`, `RENTED`, `MAINTENANCE`, `OUT_OF_SERVICE`, plus `RESERVED` et `STOLEN` |
-| TypeCarburant | Partiel : pas de `HYBRIDE` |
-| StatutReservation, TypeEDL, TypePaiement, ModePaiement, StatutPaiement, TypeMaintenance | Partiel : valeurs différentes |
+| Role, StatutContrat, StatutReservation | Écart accepté : rôles Better Auth, un seul statut `RentalContractStatus` (D4) |
+| TypeFacture, StatutFacture, LieuRemise | Couvert : `InvoiceKind`, `InvoiceStatus`, `HandoverPlace` |
+| StatutVehicule | Couvert, plus `RESERVED` et `STOLEN` |
+| TypeCarburant | Reste : pas de `HYBRIDE`. Justification : ajout d'une valeur sans règle associée, à faire avec la prochaine migration véhicule |
+| TypeEDL, TypePaiement, ModePaiement, StatutPaiement, TypeMaintenance | Écart accepté : valeurs anglaises équivalentes |
 
 ## 3. Machine d'états (section 4)
 
@@ -92,88 +98,114 @@ tâche planifiée s'exécute, alors il passe à `EN_RETARD` et le tableau de bor
 `DISPUTE`, `COMPLETED` (Clôturée) et `CANCELLED`. La table des transitions est dans
 `packages/db/src/rental-status.ts` ; toute autre transition renvoie `TRANSITION_INTERDITE`,
 et chaque changement écrit une activité. `ANNULEE` et `CLOTUREE` sont définitifs, y compris
-pour le gérant : une absence saisie par erreur ne se corrige plus. Aucun e-mail n'est envoyé.
+pour le gérant. Depuis le lot 8, une annulation s'inscrit aussi au journal d'audit.
 
 ## 4. Règles de gestion (section 5)
 
-Les règles faites aux lots 3 et 4 renvoient un code stable (`data.ruleCode`, HTTP 422).
+Les règles renvoient un code stable (`data.ruleCode`, HTTP 422).
 
 | Règle | Statut | Constat |
 | --- | --- | --- |
-| R1 Pas de chevauchement | Fait (lot 4) | Verrou sur le véhicule pendant le contrôle : `VEHICULE_INDISPONIBLE`. Un véhicule en retard reste indisponible. Pas de battement |
-| R2 Alerte sur une demande non confirmée (adaptée, D1) | Partiel (lot 4) | Liste « demandes à traiter » avec alerte après 2 h. Ni fenêtre client, ni e-mail, ni horaires d'ouverture |
-| R3 Client vérifié avant départ | Fait (lot 3) | Codes `CLIENT_NON_VERIFIE`, `PERMIS_EXPIRE`, `CLIENT_SUSPENDU`. Les photos ne sont exigées que si le stockage de fichiers est configuré |
-| R4 Montant estimé | Partiel | Jours fois tarif, plus chauffeur et livraison (lot 4). Pas de remise |
-| R5 Caution avant départ | Fait (lots 4 et 5) | Paiement de caution exigé (`CAUTION_MANQUANTE`), sauf dérogation motivée du gérant. La restitution et les retenues portent sur la caution réellement encaissée |
-| R6 Conditions du départ | Partiel (lot 4) | Caution, dates, client et véhicule contrôlés. Signature et 4 photos non exigées |
-| R7 Retour | Partiel (lot 4) | Seul un véhicule parti peut être rendu, kilométrage contrôlé, passage par `CONTROLE_RETOUR`. L'état des lieux n'est pas exigé |
-| R8 Retard (adaptée, D2) | Fait (lots 4 et 5) | Tâche planifiée (toutes les 5 min sur serveur, une fois par jour sur Vercel), pénalité d'une journée par jour entamé, à valider ou annuler par le gérant avant facturation (`PENALITE_A_VALIDER`) |
-| R9 Annulation | Partiel | Motif obligatoire, motif codé et compteur d'absences. Reste le délai client |
-| R10 Litige | Fait (lot 5) | État `LITIGE`, caution retenue et déduite de la facture, entretien `SINISTRE`, clôture par le gérant. Les dégâts sont comptés une seule fois |
-| R11 Facturation | Fait (lot 5) | Numérotation continue par agence et par année, attribuée à l'émission (`FA-2027-0001`, avoirs `AV-`). Facture émise non modifiable (`FACTURE_VERROUILLEE`), annulation par avoir. TVA au taux de l'agence, prix TTC |
-| R12 Livraison à l'aéroport | Fait (lot 4) | Numéro de vol exigé, frais fixes par agence comptés une seule fois |
-| R13 Véhicule | Absent | Dates d'assurance stockées et affichées ; ni alerte ni blocage. Le kilométrage peut baisser par modification de la fiche |
-| R14 Liste noire | Fait (lot 3) | Un seul mécanisme : la suspension, posée et levée par le Gérant |
-| R15 Isolation et audit | Partiel | Filtrage par `tenantScope`, avec des trous (section 8). Pas de journal d'audit |
+| R1 Pas de chevauchement | Couvert (lot 4) | Verrou sur le véhicule pendant le contrôle : `VEHICULE_INDISPONIBLE`. Un véhicule en retard reste indisponible |
+| R2 Alerte sur une demande non confirmée (D1) | Couvert (lots 4, 7) | « Demandes à traiter » avec alerte après 2 h, e-mail au gérant à la demande si Resend est configuré. Reste : alerte par e-mail à l'échéance des 2 h, liée aux e-mails (issue #9) |
+| R3 Client vérifié avant départ | Couvert (lot 3) | `CLIENT_NON_VERIFIE`, `PERMIS_EXPIRE`, `CLIENT_SUSPENDU`. Photos des pièces exigées seulement si le stockage est configuré |
+| R4 Montant estimé | Couvert (lot 4) | Jours × tarif de catégorie, plus chauffeur et livraison (T5). Pas de remise : la spécification n'en définit pas le calcul |
+| R5 Caution avant départ | Couvert (lots 4, 5) | `CAUTION_MANQUANTE`, dérogation motivée du gérant, auditée au lot 8 |
+| R6 Conditions du départ | Couvert (lots 4, 5, 8) | Caution, dates, client, véhicule, signature, 4 photos (`PHOTOS_MANQUANTES`, si le stockage est configuré) |
+| R7 Retour | Couvert (lot 4) | Seul un véhicule parti revient, kilométrage contrôlé, passage par `CONTROLE_RETOUR`, état des lieux de retour |
+| R8 Retard (D2, D5) | Couvert (lots 4, 5) | Tâche planifiée, une journée par jour entamé, pénalité validée par le gérant (`PENALITE_A_VALIDER`), décision auditée |
+| R9 Annulation | Couvert | Motif obligatoire et codé, compteur d'absences, refus de la demande en ligne à 3 absences (T14). L'annulation par le client n'existe pas en V1 (pas de compte client) |
+| R10 Litige | Couvert (lot 5) | Caution retenue et déduite de la facture, clôture par le gérant, auditée |
+| R11 Facturation | Couvert (lot 5) | Numérotation continue, `FACTURE_VERROUILLEE`, avoir audité |
+| R12 Livraison à l'aéroport | Couvert (lot 4) | `VOL_MANQUANT`, frais fixes par agence |
+| R13 Véhicule | Partiel | Assurance échue : véhicule non réservable ; échéances signalées à l'écran. Reste : le kilométrage peut baisser par la fiche véhicule. Justification : la correction d'une saisie erronée doit rester possible ; à trancher (verrou ou correction auditée) |
+| R14 Liste noire | Couvert (lot 3) | Suspension posée et levée par le Gérant, levée auditée |
+| R15 Isolation et audit | Couvert (lots 1, 8) | `tenantScope` sur toutes les tables métier, 404 pour une autre agence (T12), journal d'audit |
 
 ## 5. Modules (section 6)
 
 | ID | Statut | Constat |
 | --- | --- | --- |
-| SEC-01 Authentification | Partiel | Google, Microsoft, SSO. Mot de passe désactivé, pas de téléphone ; session de 7 jours |
-| SEC-02 Mot de passe oublié | Absent | |
-| SEC-03 Employés | Partiel | Changement de rôle, dernier `owner` protégé. Arrivée par code d'entreprise, pas d'invitation par e-mail ni de désactivation |
-| SEC-04 Agence | Partiel | Nom, site, coordonnées, taux de TVA, NINEA, RCCM et logo (stockage de fichiers requis) |
-| CRM-01 Fiche client | Fait (lot 3) | Recherche par nom, e-mail, téléphone et permis ; la fiche existante est proposée |
-| CRM-02 Vérification des pièces | Fait (lot 3) | Non vérifié, vérifié, refusé avec motif ; toute modification repasse à non vérifié |
-| CRM-03 Historique client | Partiel | Activités ; pas d'onglet des paiements, litiges, absences, total dépensé |
-| CRM-04 Liste noire | Fait (lot 3) | Voir R14 |
-| CRM-05 Profil client | Absent | |
-| FLO-01 Véhicules | Partiel | Liste filtrable par statut et type, fiche, photos. Suppression réelle et non archivage ; aucun contrôle de rôle |
-| FLO-02 Catégories et tarifs | Absent | |
-| FLO-03 Planning | Partiel | Vue semaine des contrats. Pas de vue mois ni de maintenance sur le planning |
-| FLO-04 Maintenance | Partiel | Saisie et clôture. Ne change pas le statut du véhicule et ne signale aucun conflit |
-| FLO-05 Alertes d'échéances | Absent | |
-| RES-01 Disponibilité | Partiel | Recherche par dates ; sans montant estimé, caution ni exclusion d'assurance échue |
-| RES-02 Créer | Partiel | Client, véhicule, dates, conducteurs ; sans options ni montant issu de la catégorie |
-| RES-03 Demandes à traiter | Partiel (lot 4) | Bandeau et filtre sur la liste des contrats |
-| RES-04 Modifier | Partiel | Dates revérifiées et montant recalculé. Le recalcul efface les kilomètres supplémentaires et la caution retenue. Pas de changement de véhicule, pas de verrou après le départ |
-| RES-05 Annuler | Partiel | Côté agence seulement |
-| CON-01 Départ | Partiel | Kilométrage et carburant ; pas d'assistant, de photos, de PDF ni de signature |
-| CON-02 Retour | Partiel | Kilométrage, carburant, kilomètres supplémentaires ; pas de comparaison, de retard ni de litige |
-| CON-03 Prolonger | Partiel | Changement de date de fin avec contrôle de disponibilité ; aucune trace de l'ancienne date |
-| CON-04 Contrat PDF | Fait (lot 5) | PDF en français avec signature tactile. Sans stockage de fichiers, le PDF est produit à la demande à partir de la signature et des conditions figées en base ; avec stockage, il est conservé à une adresse publique difficile à deviner |
-| CON-05 Litige | Partiel (lot 4) | Voir R10 |
-| PAI-01 Enregistrer | Partiel (lot 5) | Référence obligatoire pour Wave et Orange Money, solde restant affiché. Aucun prestataire de paiement branché (interface `PaymentProvider` seule) |
-| PAI-02 Caution | Partiel (lot 5) | Restitution égale à la caution encaissée moins les retenues, jamais négative ; aucun paiement `REMBOURSEMENT` créé |
-| PAI-03 Annuler un paiement | Partiel (lot 5) | Modification d'un paiement encaissé et suppression réservées au gérant, impossibles après émission de la facture. Pas d'annulation motivée conservant la trace |
-| FAC-01 à FAC-03 | Fait (lot 5) | Facture créée à la clôture, liste filtrable par période, statut et client, PDF, avoir, export CSV (numéro, date, client, HT, TTC, statut) |
-| KPI-01 Tableau de bord | Fait (lot 6) | Période au choix, chiffres encaissé et facturé, occupation, locations, durée, retards, top véhicules, impayés, départs et retours du jour. Réservé au gérant |
-| KPI-02 Export CSV | Partiel | Factures (lot 5) et rentabilité par véhicule (lot 6). Pas d'export des réservations ni des paiements |
-| CLI-01 à CLI-05 Fenêtre client | Partiel (lot 7) | Pages /a/{slug}, /a/{slug}/vehicule/{id} et /a/{slug}/demande, activées par le gérant. Catalogue, disponibilités, demande avec code de suivi, e-mail au gérant si Resend est configuré. Pas de page de suivi ni d'annulation par le client, pas d'e-mail au client |
+| SEC-01 Authentification | Écart accepté | Google, Microsoft, SSO, sessions de 7 jours ; le code prime sur la technique |
+| SEC-02 Mot de passe oublié | Sans objet | Pas de mot de passe (SEC-01) |
+| SEC-03 Employés | Couvert | Rôles, dernier `owner` protégé, arrivée par code d'entreprise, changement de rôle audité. Invitation par e-mail : liée à l'issue #9 |
+| SEC-04 Agence | Couvert | Coordonnées, horaires, TVA, NINEA, RCCM, logo |
+| CRM-01 Fiche client | Couvert | Recherche par nom, e-mail et téléphone. Le numéro de permis n'est plus cherchable : il est chiffré (lot 8) |
+| CRM-02 Vérification des pièces | Couvert (lot 3) | Une modification repasse à non vérifié, sauf si le numéro est inchangé |
+| CRM-03 Historique client | Partiel | Activités et contrats de la fiche. Reste : onglets paiements et litiges, total dépensé. Justification : lecture seule, sans règle, à faire avec l'écran client V2 |
+| CRM-04 Liste noire | Couvert (lot 3) | Voir R14 |
+| CRM-05 Profil client | Reporté | Suppose un compte client (`ClientAccount`) : V2 |
+| FLO-01 Véhicules | Couvert | Liste filtrée côté serveur, fiche, photos, archivage, modification réservée au Gérant |
+| FLO-02 Catégories et tarifs | Couvert (lot 2) | Changement de tarif audité |
+| FLO-03 Planning | Couvert | Vues semaine et mois |
+| FLO-04 Maintenance | Couvert | `blocksAvailability` retire le véhicule de la disponibilité |
+| FLO-05 Alertes d'échéances | Partiel | Bandeau à l'écran (`vehicles.expiring`). Reste : e-mail, lié à l'issue #9 |
+| RES-01 Disponibilité | Couvert (lots 2, 4) | Tarif et caution de la catégorie, assurance échue exclue ; le montant se calcule à la création (R4) |
+| RES-02 Créer | Couvert (lot 4) | Options, montant issu de la catégorie |
+| RES-03 Demandes à traiter | Couvert (lot 4) | |
+| RES-04 Modifier | Couvert, avec écart | Dates revérifiées et montant recalculé. Après le départ, début, lieux, vol, livraison et chauffeur sont figés, et le véhicule ne se change pas ; la fin reste modifiable pour une prolongation (CON-03). La spec (T7) demande un verrou complet : le code garde la prolongation, sinon CON-03 serait impossible |
+| RES-05 Annuler | Couvert | Côté agence ; pas de compte client en V1 |
+| CON-01 Départ | Couvert (lots 4, 5, 8) | Kilométrage, carburant, photos, signature, PDF |
+| CON-02 Retour | Couvert (lots 4, 5) | Retard, litige, kilomètres supplémentaires |
+| CON-03 Prolonger | Couvert | Contrôle de disponibilité, ancienne date gardée dans l'activité |
+| CON-04 Contrat PDF | Couvert (lot 5) | Avec stockage, PDF conservé à une adresse publique difficile à deviner. Reste : le passer en privé comme les pièces (issue #6) |
+| CON-05 Litige | Couvert (lot 5) | Voir R10 |
+| PAI-01 Enregistrer | Couvert (lot 5) | Aucun prestataire branché : `PaymentProvider` prêt |
+| PAI-02 Caution | Couvert (lot 5) | Restitution calculée. Pas de paiement `REMBOURSEMENT` écrit : la restitution est portée par le contrat |
+| PAI-03 Annuler un paiement | Partiel | Réservé au Gérant, impossible après facture. Reste : annulation motivée qui garde la ligne. Justification : la facture et l'avoir couvrent le cas comptable |
+| FAC-01 à FAC-03 | Couvert (lot 5) | |
+| KPI-01 Tableau de bord | Couvert (lot 6) | Réservé au gérant |
+| KPI-02 Export CSV | Partiel | Factures et rentabilité par véhicule. Reste : réservations et paiements, même mécanisme |
+| CLI-01 à CLI-05 Fenêtre client | Partiel (lot 7) | Catalogue, disponibilités, demande avec consentement et code de suivi. Reste : page de suivi (issue #4), e-mails au client (issue #9) |
 
 ## 6. Recette (section 10)
 
-État après le lot 7. Les tests automatisés portent sur les services, pas sur l'interface.
+État après le lot 8. Les tests automatisés appellent les services sur une vraie base
+Postgres, un fichier par groupe dans `apps/api/test` :
+`recette-reservations.spec.ts`, `recette-depart-retour.spec.ts`,
+`recette-facturation.spec.ts`, `recette-securite.spec.ts`.
 
-| Test | État |
+| Test | Fichier | État |
+| --- | --- | --- |
+| T1 | réservations | Automatisé |
+| T2 | réservations | Automatisé : demande en attente, véhicule bloqué. Le suivi par le client n'existe pas encore (issue #4) |
+| T3 (adapté, D1) | réservations | Automatisé : la demande reste en attente et apparaît en alerte après 2 h. Pas de notification hors écran |
+| T4 | départ et retour | Automatisé |
+| T5 | réservations | Automatisé : 125 000 FCFA |
+| T6 | départ et retour | Automatisé |
+| T7 | départ et retour | Automatisé : départ refusé sans les 4 photos (stockage configuré), contrat figé après départ sauf la date de fin (voir RES-04). **Manuel** : rendu visuel du PDF |
+| T8 (adapté, D2) | départ et retour | Automatisé |
+| T9 | départ et retour | Automatisé |
+| T10 | départ et retour | Automatisé |
+| T11 | facturation | Automatisé ; l'annulation par le gérant passe par un avoir |
+| T12 | sécurité | Automatisé : 404 sur un client et un véhicule de l'autre agence |
+| T13 | sécurité | Automatisé : 403 sur liste noire, tarifs, indicateurs, journal et corbeille |
+| T14 | réservations | Automatisé |
+| T15 | facturation | Automatisé sur trois contrats connus. **Manuel** : contrôle à la main sur un mois de données de démonstration |
+
+À faire à la main avant la mise en service : un parcours complet au navigateur (création,
+départ avec photos et signature, retour, facture), le PDF du contrat et de la facture, et
+T15 sur les données de démonstration.
+
+## 7. Lot 8 : journal d'audit, sécurité, archivage
+
+| Sujet | Fait |
 | --- | --- |
-| T1 | Couvert |
-| T3 (adapté, D1) | Partiel : alerte à l'écran, sans notification |
-| T5 | Couvert |
-| T6 | Couvert |
-| T7 | Partiel : signature et PDF faits (lot 5), pas de photos |
-| T8 (adapté, D2) | Couvert |
-| T9 | Couvert (lot 5) |
-| T10 | Couvert (lot 5) |
-| T11 | Couvert (lot 5) ; l'annulation par le gérant passe par un avoir |
-| T13 | Partiel : les indicateurs sont refusés à l'employé (lot 6) |
-| T15 | Partiel : calculs vérifiés par test sur trois contrats connus, pas sur les données de démonstration |
-| T2 | Partiel (lot 7) : demande en attente, véhicule bloqué, code de suivi, visible dans « Demandes à traiter ». Le client ne peut pas encore suivre sa demande |
-| T14 | Couvert pour la demande en ligne (lot 7) |
-| T4, T12 | Non revus dans ce lot |
+| Journal d'audit | Table `auditLog` : changement de tarif, annulation, archivage et restauration, retenue et dérogation de caution, clôture de litige, décision de pénalité, avoir, levée de suspension, changement de rôle, anonymisation, affichage d'un numéro. Paramètres → Journal d'audit, Gérant seulement |
+| Archivage | Véhicule, client et contrat avec historique : archivés, jamais supprimés. Paramètres → Corbeille pour restaurer |
+| Numéros de pièce | Chiffrés (AES-256-GCM, clé dérivée de `BETTER_AUTH_SECRET`), masqués, dévoilés au Gérant avec trace. Commande `identity:secure` pour l'existant |
+| Fichiers des pièces | Stockage privé, lien signé valable 5 minutes et lié à la personne, jamais d'adresse de stockage dans l'API |
+| Données personnelles | Consentement obligatoire dans la demande en ligne, anonymisation par le Gérant |
+| Journaux | Aucun numéro de pièce, adresse de fichier ni signature dans les journaux ou l'audit (vérifié par test) |
 
-## 7. Choix de l'agence active
+Points pour le juriste :
+
+- Une facture émise garde le nom du client (`parties`) après anonymisation : c'est le
+  document comptable, conservé 5 ans.
+- La durée de conservation des pièces (1 an après le dernier contrat) n'est pas
+  automatisée : l'anonymisation est manuelle.
+
+## 8. Choix de l'agence active
 
 | Question | Réponse |
 | --- | --- |
@@ -202,7 +234,7 @@ La spécification demande qu'un gérant puisse gérer plusieurs agences : il fau
 sélecteur d'agence et une seule source pour l'agence active. Rien ne permet aujourd'hui de
 créer une deuxième agence sans écrire en base.
 
-## 8. Cloisonnement entre agences : défauts constatés
+## 9. Cloisonnement entre agences : défauts constatés
 
 **Corrigé le 23 décembre 2026** sur la branche `fix/tenant-isolation`, avec un test à deux
 agences dans `apps/api/test/isolation-links.spec.ts`. Le relevé ci-dessous décrit l'état
@@ -228,7 +260,7 @@ entretiens rattachés au véhicule d'une autre agence.
 Autre effet de plusieurs agences : l'agent IA (`soleOrganizationId`) échoue sur une tâche
 qui ne désigne aucun enregistrement.
 
-## 9. Écarts techniques
+## 10. Écarts techniques
 
 Le code prime sur la technique, la spécification sur les règles métier.
 
@@ -239,11 +271,11 @@ Le code prime sur la technique, la spécification sur les règles métier.
 | Réservation et contrat | Deux entités, deux statuts | Une seule, `RentalContract` | Décidé (D4) : étendre `RentalContract` |
 | Authentification | E-mail ou téléphone et mot de passe, jetons de 15 min et 30 jours, verrouillage | Better Auth, OAuth et SSO, sessions de 7 jours | Sessions : le code. Le mot de passe et le téléphone sont un besoin à confirmer |
 | Erreurs | 422 avec code stable | Exceptions Nest traduites en erreurs tRPC, messages en anglais | Ajouter un code stable aux erreurs tRPC |
-| Suppression | Archivage, paiements jamais supprimés | Suppressions réelles | La spécification |
+| Suppression | Archivage, paiements jamais supprimés | Archivage avec historique (lot 8), suppression réelle sinon | Fait |
 | Langue | Français | Mélange français et anglais | La spécification |
-| Tâches planifiées (R2, R8, FLO-05) | Système | Aucune dans `apps/api` | À concevoir selon l'hébergement |
+| Tâches planifiées (R2, R8, FLO-05) | Système | Tâche de retard (lot 4) ; alertes à l'écran | Fait pour R8 ; e-mails liés à l'issue #9 |
 
-## 10. Tests et vérifications avant modification
+## 11. Tests et vérifications avant modification (lot 0)
 
 Relevé sur une copie de `ac571e6`, sous Windows 11, avec Bun 1.3.12 et un Postgres 17
 temporaire. La CI tourne sous Linux : son résultat sur ce commit n'a pas été consulté.

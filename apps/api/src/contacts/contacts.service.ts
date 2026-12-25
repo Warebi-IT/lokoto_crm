@@ -1,4 +1,5 @@
 import {
+	AuditAction,
 	ClientStatus,
 	ClientVerification,
 	type ContactBriefSections,
@@ -12,7 +13,13 @@ import {
 	type RecordSource,
 } from "@crm/db";
 import { blobEnabled } from "@crm/db/blob";
+import {
+	decryptIdentity,
+	encryptIdentity,
+	maskIdentity,
+} from "@crm/db/identity-crypto";
 import { normalizePhone } from "@crm/db/phone";
+import { withDeleted } from "@crm/db/soft-delete";
 import { requireTenant } from "@crm/db/tenant";
 import {
 	BadRequestException,
@@ -23,16 +30,17 @@ import {
 } from "@nestjs/common";
 import { AgentQueueService } from "../agent/agent-queue.service";
 import { AgentTriggerService } from "../agent/agent-trigger.service";
+import { recordAudit } from "../audit/audit-log";
 import {
 	ActivityStampService,
 	type StampTargets,
 } from "../crm/activity-stamp.service";
 import { type BulkResult, runBulk } from "../crm/bulk";
 import { requireOwned } from "../crm/owned";
+import { assertNoOpenRental, hasHistory } from "../crm/record-removal";
 import { blankToNull, normalizeEmail, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
-import { assertNeverInvoiced } from "../invoices/ledger";
 import { assertAllowed } from "../permissions/actor";
 import {
 	countsByKey,
@@ -50,7 +58,9 @@ import type {
 	ContactVerifyInput,
 	FactDecisionInput,
 } from "./contacts.contracts";
+import { documentLink } from "./document-links";
 import { licenseCovers } from "./eligibility";
+import { readStoredDocument } from "./stored-documents";
 
 const RENTAL_CONTRACT_SELECT = {
 	id: true,
@@ -234,6 +244,7 @@ export class ContactsService {
 				noShowCount: true,
 				status: true,
 				suspensionReason: true,
+				anonymizedAt: true,
 				title: true,
 				linkedinUrl: true,
 				twitterUrl: true,
@@ -303,6 +314,8 @@ export class ContactsService {
 			documents,
 			licenseExpiresAt,
 			phoneNormalized,
+			identityDocumentNumber,
+			licenseNumber,
 			...rest
 		} = contact;
 
@@ -323,6 +336,11 @@ export class ContactsService {
 
 		return {
 			...rest,
+			anonymizedAt: rest.anonymizedAt?.toISOString() ?? null,
+			identityDocumentNumber: maskIdentity(
+				decryptIdentity(identityDocumentNumber),
+			),
+			licenseNumber: maskIdentity(decryptIdentity(licenseNumber)),
 			licenseExpiresAt: isoDay(licenseExpiresAt),
 			sharedPhoneWith: sharedPhoneWith?.id === id ? null : sharedPhoneWith,
 			fields: await this.fields.valuesFor("CONTACT", id),
@@ -340,7 +358,7 @@ export class ContactsService {
 				evidence: fact.evidence as FactEvidence[],
 				observedAt: fact.observedAt.toISOString(),
 			})),
-			documents: documents.map((document) => ({
+			documents: documents.map(({ url: _url, ...document }) => ({
 				...document,
 				createdAt: document.createdAt.toISOString(),
 			})),
@@ -406,10 +424,79 @@ export class ContactsService {
 		return await this.setStatus(input.id, ClientStatus.SUSPENDED, input.reason);
 	}
 
+	async revealIdentity(id: string) {
+		assertAllowed("audit.view");
+
+		const contact = await this.db.contact.findUnique({
+			where: { id },
+			select: {
+				firstName: true,
+				lastName: true,
+				identityDocumentNumber: true,
+				licenseNumber: true,
+			},
+		});
+
+		if (!contact) {
+			throw new NotFoundException(`Aucun client avec l’identifiant ${id}.`);
+		}
+
+		await recordAudit(this.db, {
+			action: AuditAction.IDENTITY_REVEALED,
+			entityType: "contact",
+			entityId: id,
+			entityLabel: [contact.firstName, contact.lastName]
+				.filter(Boolean)
+				.join(" "),
+		});
+
+		return {
+			identityDocumentNumber: decryptIdentity(contact.identityDocumentNumber),
+			licenseNumber: decryptIdentity(contact.licenseNumber),
+		};
+	}
+
 	async liftSuspension(id: string) {
 		assertAllowed("client.blacklist");
 
-		return await this.setStatus(id, ClientStatus.ACTIVE, null);
+		const before = await this.db.contact.findUnique({
+			where: { id },
+			select: {
+				status: true,
+				suspensionReason: true,
+				firstName: true,
+				lastName: true,
+			},
+		});
+		if (!before) {
+			throw new NotFoundException(`Aucun client avec l’identifiant ${id}.`);
+		}
+
+		return await this.db.$transaction(async (tx) => {
+			const lifted = await tx.contact.update({
+				where: { id },
+				data: { status: ClientStatus.ACTIVE, suspensionReason: null },
+				select: { id: true, status: true },
+			});
+
+			if (before.status !== ClientStatus.ACTIVE) {
+				await recordAudit(tx, {
+					action: AuditAction.SUSPENSION_LIFTED,
+					entityType: "contact",
+					entityId: id,
+					entityLabel: [before.firstName, before.lastName]
+						.filter(Boolean)
+						.join(" "),
+					before: {
+						status: before.status,
+						suspensionReason: before.suspensionReason,
+					},
+					after: { status: ClientStatus.ACTIVE },
+				});
+			}
+
+			return lifted;
+		});
 	}
 
 	private async setStatus(
@@ -468,14 +555,16 @@ export class ContactsService {
 	): Promise<void> {
 		if (!phoneNormalized) return;
 
-		const existing = await this.db.contact.findFirst({
-			where: { phoneNormalized, ...(ownId ? { id: { not: ownId } } : {}) },
-			select: { firstName: true, lastName: true },
-		});
+		const existing = await withDeleted(() =>
+			this.db.contact.findFirst({
+				where: { phoneNormalized, ...(ownId ? { id: { not: ownId } } : {}) },
+				select: { firstName: true, lastName: true, deletedAt: true },
+			}),
+		);
 
 		if (existing) {
 			throw new ConflictException(
-				`Ce numéro est déjà celui de ${[existing.firstName, existing.lastName].filter(Boolean).join(" ")}.`,
+				duplicateMessage("Ce numéro est déjà celui de", existing),
 			);
 		}
 	}
@@ -484,13 +573,15 @@ export class ContactsService {
 		const email = normalizeEmail(input.email ?? "");
 
 		if (email) {
-			const existing = await this.db.contact.findFirst({
-				where: { email: { equals: email, mode: "insensitive" } },
-				select: { id: true, firstName: true, lastName: true },
-			});
+			const existing = await withDeleted(() =>
+				this.db.contact.findFirst({
+					where: { email: { equals: email, mode: "insensitive" } },
+					select: { firstName: true, lastName: true, deletedAt: true },
+				}),
+			);
 			if (existing) {
 				throw new ConflictException(
-					`${[existing.firstName, existing.lastName].filter(Boolean).join(" ")} already uses ${email}.`,
+					duplicateMessage("Cette adresse e-mail est déjà celle de", existing),
 				);
 			}
 		}
@@ -527,16 +618,61 @@ export class ContactsService {
 
 	async delete(id: string): Promise<{ id: string; name: string }> {
 		assertAllowed("client.delete");
-		await assertNeverInvoiced(this.db, { contactId: id });
 
 		let deleted: {
-			targets: StampTargets;
+			targets: StampTargets | null;
 			name: string;
 			suppressed: boolean;
 		};
 
 		try {
 			deleted = await this.db.$transaction(async (tx) => {
+				const found = await tx.contact.findUnique({
+					where: { id },
+					select: {
+						firstName: true,
+						lastName: true,
+						_count: { select: { rentalContracts: true, driverOn: true } },
+					},
+				});
+
+				if (!found) {
+					throw new NotFoundException(`Aucun client avec l’identifiant ${id}.`);
+				}
+
+				await assertNoOpenRental(
+					tx,
+					{ contactId: id },
+					"Ce client a une location en cours ou à venir : annulez-la ou clôturez-la avant de le supprimer.",
+				);
+
+				const label = [found.firstName, found.lastName]
+					.filter(Boolean)
+					.join(" ");
+
+				if (hasHistory(found._count)) {
+					await tx.contact.update({
+						where: { id },
+						data: { deletedAt: new Date() },
+					});
+					await recordAudit(tx, {
+						action: AuditAction.RECORD_DELETED,
+						entityType: "contact",
+						entityId: id,
+						entityLabel: label,
+						after: { archived: true },
+					});
+					return { targets: null, name: label, suppressed: false };
+				}
+
+				await recordAudit(tx, {
+					action: AuditAction.RECORD_DELETED,
+					entityType: "contact",
+					entityId: id,
+					entityLabel: label,
+					after: { archived: false },
+				});
+
 				const targets = await this.stamp.targetsOf({ contactId: id }, tx);
 
 				await tx.agentTask.deleteMany({ where: { contactId: id } });
@@ -574,7 +710,11 @@ export class ContactsService {
 			throw this.translate(error, id);
 		}
 
-		await this.stamp.recomputeAfterDelete(deleted.targets, { contactId: id });
+		if (deleted.targets) {
+			await this.stamp.recomputeAfterDelete(deleted.targets, {
+				contactId: id,
+			});
+		}
 
 		this.logger.log({
 			message: "Contact deleted",
@@ -644,9 +784,24 @@ export class ContactsService {
 					const changed = IDENTITY_FIELDS.some(
 						(field) =>
 							data[field] !== undefined &&
-							String(data[field]) !== String(before?.[field]),
+							String(data[field]) !==
+								String(
+									field === "identityDocumentNumber" ||
+										field === "licenseNumber"
+										? decryptIdentity(before?.[field] ?? null)
+										: before?.[field],
+								),
 					);
 					if (changed) Object.assign(data, UNVERIFIED);
+				}
+
+				if (typeof data.identityDocumentNumber === "string") {
+					data.identityDocumentNumber = encryptIdentity(
+						data.identityDocumentNumber,
+					);
+				}
+				if (typeof data.licenseNumber === "string") {
+					data.licenseNumber = encryptIdentity(data.licenseNumber);
 				}
 
 				const updated = await tx.contact.update({
@@ -856,14 +1011,27 @@ export class ContactsService {
 			"document";
 		const path = `contacts/${contactId}/${input.type.toLowerCase()}/${safeName}`;
 		const { put } = await import("@vercel/blob");
-		const blob = await put(path, file.buffer, {
-			access: "public",
-			contentType: file.mimetype,
-			addRandomSuffix: true,
-		});
+		let blob: { url: string };
+		try {
+			blob = await put(path, file.buffer, {
+				access: "private",
+				contentType: file.mimetype,
+				addRandomSuffix: true,
+			});
+		} catch (error) {
+			this.logger.warn({
+				message: "Private document storage refused the upload",
+				contactId,
+				reason: error instanceof Error ? error.message : String(error),
+			});
+			throw new BadRequestException(
+				"Le stockage de fichiers n’accepte pas les documents privés. Activez un stockage privé avant d’envoyer des pièces d’identité.",
+			);
+		}
 
 		const document = await this.db.contactDocument.create({
 			data: {
+				organizationId: requireTenant(),
 				contactId,
 				type: input.type,
 				url: blob.url,
@@ -932,7 +1100,10 @@ export class ContactsService {
 		});
 	}
 
-	private serializeDocument(document: {
+	private serializeDocument({
+		url: _url,
+		...document
+	}: {
 		id: string;
 		type: string;
 		url: string;
@@ -941,6 +1112,138 @@ export class ContactsService {
 		createdAt: Date;
 	}) {
 		return { ...document, createdAt: document.createdAt.toISOString() };
+	}
+
+	async documentLink(documentId: string, userId: string) {
+		const document = await this.db.contactDocument.findUnique({
+			where: { id: documentId },
+			select: { id: true },
+		});
+
+		if (!document) {
+			throw new NotFoundException(
+				`Aucun document avec l’identifiant ${documentId}.`,
+			);
+		}
+
+		return documentLink(
+			document.id,
+			userId,
+			process.env.BETTER_AUTH_SECRET ?? "",
+		);
+	}
+
+	async openDocument(documentId: string) {
+		const document = await this.db.contactDocument.findUnique({
+			where: { id: documentId },
+			select: { url: true, fileName: true, contentType: true },
+		});
+
+		if (!document) {
+			throw new NotFoundException(
+				`Aucun document avec l’identifiant ${documentId}.`,
+			);
+		}
+
+		const body = blobEnabled() ? await readStoredDocument(document.url) : null;
+
+		if (!body) {
+			throw new NotFoundException("Ce document n’est plus disponible.");
+		}
+
+		return {
+			body,
+			contentType: document.contentType ?? "application/octet-stream",
+			fileName: (document.fileName ?? "document").replace(
+				/[^a-zA-Z0-9._-]+/g,
+				"-",
+			),
+		};
+	}
+
+	async anonymize(id: string) {
+		assertAllowed("client.delete");
+
+		const removed = await this.db.$transaction(async (tx) => {
+			const contact = await tx.contact.findUnique({
+				where: { id },
+				select: { firstName: true, lastName: true, anonymizedAt: true },
+			});
+
+			if (!contact) {
+				throw new NotFoundException(`Aucun client avec l’identifiant ${id}.`);
+			}
+
+			if (contact.anonymizedAt) return [];
+
+			await assertNoOpenRental(
+				tx,
+				{ contactId: id },
+				"Ce client a une location en cours ou à venir : annulez-la ou clôturez-la avant de l’anonymiser.",
+			);
+
+			const documents = await tx.contactDocument.findMany({
+				where: { contactId: id },
+				select: { url: true },
+			});
+
+			await tx.contactDocument.deleteMany({ where: { contactId: id } });
+			await tx.contactFact.deleteMany({ where: { contactId: id } });
+			await tx.contactBrief.deleteMany({ where: { contactId: id } });
+			await tx.agentTask.deleteMany({ where: { contactId: id } });
+			await tx.agentEvent.deleteMany({ where: { contactId: id } });
+
+			await tx.contact.update({
+				where: { id },
+				data: {
+					firstName: "Client anonymisé",
+					lastName: null,
+					email: null,
+					phone: null,
+					phoneNormalized: null,
+					title: null,
+					linkedinUrl: null,
+					twitterUrl: null,
+					githubUrl: null,
+					imageUrl: null,
+					identityDocumentType: null,
+					identityDocumentNumber: null,
+					licenseNumber: null,
+					licenseExpiresAt: null,
+					verificationNote: null,
+					suspensionReason: null,
+					clientAccountId: null,
+					anonymizedAt: new Date(),
+				},
+			});
+
+			await recordAudit(tx, {
+				action: AuditAction.CLIENT_ANONYMIZED,
+				entityType: "contact",
+				entityId: id,
+				entityLabel: "Client anonymisé",
+				after: { documentsRemoved: documents.length },
+			});
+
+			return documents.map((document) => document.url);
+		});
+
+		if (removed.length > 0 && blobEnabled()) {
+			try {
+				const { del } = await import("@vercel/blob");
+				await del(removed);
+			} catch (error) {
+				this.logger.warn({
+					message: "Failed to delete anonymized contact documents",
+					contactId: id,
+					reason: error instanceof Error ? error.message : String(error),
+				});
+			}
+		}
+
+		this.logger.log({ message: "Contact anonymized", contactId: id });
+
+		return { id };
 	}
 
 	private searchFilter(q: string): Prisma.ContactWhereInput {
@@ -953,7 +1256,6 @@ export class ContactsService {
 				{ lastName: { contains: term, mode: "insensitive" } },
 				{ email: { contains: term, mode: "insensitive" } },
 				{ phone: { contains: term } },
-				{ licenseNumber: { contains: term, mode: "insensitive" } },
 				...this.phoneMatch(term),
 			],
 		};
@@ -1006,4 +1308,21 @@ export class ContactsService {
 		}
 		return error;
 	}
+}
+
+function duplicateMessage(
+	what: string,
+	existing: {
+		firstName: string;
+		lastName: string | null;
+		deletedAt: Date | null;
+	},
+): string {
+	const name = [existing.firstName, existing.lastName]
+		.filter(Boolean)
+		.join(" ");
+
+	return existing.deletedAt
+		? `${what} ${name}, client supprimé : restaurez-le depuis Paramètres → Corbeille.`
+		: `${what} ${name}.`;
 }

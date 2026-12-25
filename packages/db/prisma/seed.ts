@@ -24,6 +24,7 @@ import {
 	VehicleStatus,
 	VehicleType,
 } from "../src/generated/prisma/enums";
+import { encryptIdentity } from "../src/identity-crypto";
 import { normalizePhone } from "../src/phone";
 import { readReportingCurrency, settingsId } from "../src/settings";
 import { requireTenant, runInTenant } from "../src/tenant";
@@ -223,8 +224,10 @@ const CONTACT_COUNT = 40;
 function verifiedIdentity() {
 	return {
 		identityDocumentType: IdentityDocumentType.NATIONAL_ID,
-		identityDocumentNumber: `1${integer(100000000000, 999999999999)}`,
-		licenseNumber: `SN-${integer(100000, 999999)}`,
+		identityDocumentNumber: encryptIdentity(
+			`1${integer(100000000000, 999999999999)}`,
+		),
+		licenseNumber: encryptIdentity(`SN-${integer(100000, 999999)}`),
 		licenseExpiresAt: daysFromNow(integer(120, 1500), 12),
 		verification: ClientVerification.VERIFIED,
 	};

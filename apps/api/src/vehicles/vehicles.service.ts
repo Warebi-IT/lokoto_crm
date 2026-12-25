@@ -1,4 +1,5 @@
 import {
+	AuditAction,
 	type Db,
 	type Prisma,
 	Prisma as PrismaNamespace,
@@ -14,12 +15,14 @@ import {
 	Logger,
 	NotFoundException,
 } from "@nestjs/common";
+import { changedFields, recordAudit } from "../audit/audit-log";
 import {
 	ActivityStampService,
 	type StampTargets,
 } from "../crm/activity-stamp.service";
 import { type BulkResult, runBulk } from "../crm/bulk";
 import { requireOwned } from "../crm/owned";
+import { assertNoOpenRental, hasHistory } from "../crm/record-removal";
 import {
 	assertWholeAmounts,
 	decimalFromCents,
@@ -30,7 +33,6 @@ import {
 import { ConversionService } from "../currency/conversion.service";
 import { InjectDatabase } from "../database/database.constants";
 import { FieldsService } from "../fields/fields.service";
-import { assertNeverInvoiced } from "../invoices/ledger";
 import { allowed, assertAllowed } from "../permissions/actor";
 import {
 	countsByKey,
@@ -521,6 +523,9 @@ export class VehiclesService {
 		await this.assertMayUpdate(id, input);
 
 		const data: Prisma.VehicleUpdateInput = {};
+		let rateChange:
+			| (NonNullable<ReturnType<typeof changedFields>> & { label?: string })
+			| null = null;
 
 		if (input.type !== undefined) data.type = input.type;
 		if (input.fuelType !== undefined) data.fuelType = input.fuelType;
@@ -580,7 +585,7 @@ export class VehiclesService {
 		if (input.dailyRateCents !== undefined || input.currency !== undefined) {
 			const current = await this.db.vehicle.findUnique({
 				where: { id },
-				select: { dailyRate: true, currency: true },
+				select: { dailyRate: true, currency: true, plateNumber: true },
 			});
 
 			if (!current) {
@@ -602,12 +607,26 @@ export class VehiclesService {
 				data,
 				await this.conversion.convertFields(dailyRate, currency),
 			);
+
+			rateChange = changedFields(current, { dailyRate, currency });
+			if (rateChange) rateChange.label = current.plateNumber;
 		}
 
 		try {
 			return await this.db.$transaction(async (tx) => {
 				if (input.fields) {
 					await this.fields.applyValues(tx, "VEHICLE", id, input.fields);
+				}
+
+				if (rateChange) {
+					await recordAudit(tx, {
+						action: AuditAction.RATE_CHANGED,
+						entityType: "vehicle",
+						entityId: id,
+						entityLabel: rateChange.label,
+						before: rateChange.before,
+						after: rateChange.after,
+					});
 				}
 
 				return await tx.vehicle.update({
@@ -621,36 +640,93 @@ export class VehiclesService {
 		}
 	}
 
-	async delete(id: string): Promise<{ id: string; plateNumber: string }> {
+	async delete(
+		id: string,
+	): Promise<{ id: string; plateNumber: string; archived: boolean }> {
 		assertAllowed("vehicle.write");
-		await assertNeverInvoiced(this.db, { vehicleId: id });
 
-		let deleted: { targets: StampTargets; plateNumber: string };
+		let deleted: {
+			targets: StampTargets | null;
+			plateNumber: string;
+			archived: boolean;
+		};
 
 		try {
 			deleted = await this.db.$transaction(async (tx) => {
-				const targets = await this.stamp.targetsOf({ vehicleId: id }, tx);
-
-				const vehicle = await tx.vehicle.delete({
+				const vehicle = await tx.vehicle.findUnique({
 					where: { id },
-					select: { plateNumber: true },
+					select: {
+						plateNumber: true,
+						make: true,
+						model: true,
+						_count: {
+							select: {
+								rentalContracts: true,
+								incidents: true,
+								maintenanceRecords: true,
+								charges: true,
+							},
+						},
+					},
 				});
 
-				return { targets, plateNumber: vehicle.plateNumber };
+				if (!vehicle) {
+					throw new NotFoundException(
+						`Aucun véhicule avec l’identifiant ${id}.`,
+					);
+				}
+
+				await assertNoOpenRental(
+					tx,
+					{ vehicleId: id },
+					"Ce véhicule a une location en cours ou à venir : annulez-la ou clôturez-la avant de le supprimer.",
+				);
+
+				const archived = hasHistory(vehicle._count);
+				let targets: StampTargets | null = null;
+
+				if (archived) {
+					await tx.vehicle.update({
+						where: { id },
+						data: { deletedAt: new Date() },
+					});
+				} else {
+					targets = await this.stamp.targetsOf({ vehicleId: id }, tx);
+					await tx.vehicle.delete({ where: { id } });
+				}
+
+				await recordAudit(tx, {
+					action: AuditAction.RECORD_DELETED,
+					entityType: "vehicle",
+					entityId: id,
+					entityLabel: vehicle.plateNumber,
+					before: {
+						plateNumber: vehicle.plateNumber,
+						make: vehicle.make,
+						model: vehicle.model,
+					},
+					after: { archived },
+				});
+
+				return { targets, plateNumber: vehicle.plateNumber, archived };
 			});
 		} catch (error) {
 			throw this.translate(error, id);
 		}
 
-		await this.stamp.recomputeAfterDelete(deleted.targets, { vehicleId: id });
+		if (deleted.targets) {
+			await this.stamp.recomputeAfterDelete(deleted.targets, {
+				vehicleId: id,
+			});
+		}
 
 		this.logger.log({
 			message: "Vehicle deleted",
 			vehicleId: id,
-			plateNumber: deleted.plateNumber,
+			archived: deleted.archived,
 		});
 
-		return { id, plateNumber: deleted.plateNumber };
+		return { id, plateNumber: deleted.plateNumber, archived: deleted.archived };
 	}
 
 	async bulkSetStatus(input: VehicleBulkStatusInput): Promise<BulkResult> {
@@ -823,7 +899,7 @@ export class VehiclesService {
 			error.code === "P2002"
 		) {
 			return new BadRequestException(
-				"Un véhicule avec cette immatriculation existe déjà.",
+				"Un véhicule avec cette immatriculation existe déjà. S’il a été supprimé, restaurez-le depuis Paramètres → Corbeille.",
 			);
 		}
 		if (

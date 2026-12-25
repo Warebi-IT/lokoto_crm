@@ -53,6 +53,9 @@ export const publicRequestInput = z.object({
 		.regex(/^\+?[0-9 ().-]{6,}$/, "Ce numéro de téléphone n’est pas valide."),
 	email: z.email("Cette adresse e-mail n’est pas valide.").max(120).optional(),
 	withDriver: z.boolean().default(false),
+	consent: z.literal(true, {
+		error: "Acceptez le traitement de vos données pour envoyer la demande.",
+	}),
 	note: z.string().trim().max(500).optional(),
 	company: z.string().max(200).optional(),
 });

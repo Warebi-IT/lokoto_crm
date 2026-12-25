@@ -362,7 +362,9 @@ describe("one agency acting with another agency's ids", () => {
 		});
 		expect(annotations.map((row) => row.view)).toEqual(["FRONT"]);
 		expect(
-			await db.contactDocument.count({ where: { id: ids.document } }),
+			await runUnscoped(() =>
+				db.contactDocument.count({ where: { id: ids.document } }),
+			),
 		).toBe(1);
 		expect(
 			(await db.contactFact.findUniqueOrThrow({ where: { id: ids.fact } }))

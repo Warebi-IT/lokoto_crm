@@ -4,6 +4,7 @@ import { ConfigModule } from "@nestjs/config";
 import { AuthModule as BetterAuthModule } from "@thallesp/nestjs-better-auth";
 import { ActivitiesModule } from "./activities/activities.module";
 import { AgentModule } from "./agent/agent.module";
+import { AuditModule } from "./audit/audit.module";
 import { AuthModule } from "./auth/auth.module";
 import { BackfillModule } from "./backfill/backfill.module";
 import { AppCacheModule } from "./cache/cache.module";
@@ -34,6 +35,7 @@ import { SettingsModule } from "./settings/settings.module";
 import { SsoModule } from "./sso/sso.module";
 import { SyncModule } from "./sync/sync.module";
 import { TelemetryModule } from "./telemetry/telemetry.module";
+import { TrashModule } from "./trash/trash.module";
 import { TrpcModule } from "./trpc/trpc.module";
 import { UsersModule } from "./users/users.module";
 import { VehicleCategoriesModule } from "./vehicle-categories/vehicle-categories.module";
@@ -71,6 +73,8 @@ import { WorkspaceModule } from "./workspace/workspace.module";
 		InvoicesModule,
 		ProfitabilityModule,
 		PublicBookingModule,
+		AuditModule,
+		TrashModule,
 		FieldsModule,
 		ActivitiesModule,
 		AgentModule,

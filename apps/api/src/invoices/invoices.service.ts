@@ -1,5 +1,6 @@
 import {
 	ActivityType,
+	AuditAction,
 	type Db,
 	InvoiceKind,
 	InvoiceStatus,
@@ -12,6 +13,7 @@ import { blobEnabled } from "@crm/db/blob";
 import { minorUnitsOf } from "@crm/db/currency";
 import { requireTenant } from "@crm/db/tenant";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { recordAudit } from "../audit/audit-log";
 import { BusinessRuleError } from "../crm/business-rule";
 import { toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
@@ -466,6 +468,20 @@ export class InvoicesService {
 			await ensureDraft(tx, {
 				id: original.rentalContractId,
 				currency: original.currency,
+			});
+
+			await recordAudit(tx, {
+				action: AuditAction.INVOICE_CREDITED,
+				entityType: "invoice",
+				entityId: original.id,
+				entityLabel: original.number,
+				before: { status: original.status, total: original.total },
+				after: {
+					status: InvoiceStatus.CANCELLED,
+					creditNote: note.number,
+					reason: input.reason,
+					currency: original.currency,
+				},
 			});
 
 			await tx.activity.create({

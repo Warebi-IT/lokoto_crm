@@ -2,6 +2,12 @@ export const clients = {
 	identite: "Identité et permis",
 	typePiece: "Type de pièce",
 	numeroPiece: "Numéro de pièce",
+	aRenseigner: "À renseigner",
+	voirNumeros: "Voir les numéros complets",
+	anonymiser: "Anonymiser",
+	anonymiserTitre: "Anonymiser ce client ?",
+	anonymiserAide:
+		"Le nom, le téléphone, l’e-mail, les numéros et les fichiers des pièces sont effacés définitivement. Les contrats et les factures sont conservés. Cette action est inscrite au journal d’audit et ne peut pas être annulée.",
 	numeroPermis: "Numéro de permis",
 	expirationPermis: "Expiration du permis",
 	choisirUneDate: "Choisir une date",

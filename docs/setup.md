@@ -163,6 +163,13 @@ BDD_URL="…" bunx prisma migrate diff \
 strings, asserted by `packages/env/test/root.spec.ts`. **Generate your own secret**;
 never reuse one from an example, a tutorial, or another environment.
 
+CNI and licence numbers are encrypted with a key derived from `BETTER_AUTH_SECRET`.
+Changing that secret makes them unreadable: before you rotate it, plan to run
+`PREVIOUS_BETTER_AUTH_SECRET=<old> bun run --filter=api identity:secure` with the new
+one in `.env`. The same command, without the variable, encrypts numbers saved before
+encryption existed and moves identity files to private storage. Against a remote
+database it is a write: run it on purpose.
+
 ## Tests
 
 ```sh
