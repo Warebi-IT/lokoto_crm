@@ -1,11 +1,8 @@
 "use client";
 
 import Calendar from "@carbon/icons-react/es/Calendar";
-import CarFront from "@carbon/icons-react/es/CarFront";
-import Currency from "@carbon/icons-react/es/Currency";
 import Edit from "@carbon/icons-react/es/Edit";
 import Information from "@carbon/icons-react/es/Information";
-import Meter from "@carbon/icons-react/es/Meter";
 import ToolKit from "@carbon/icons-react/es/ToolKit";
 import TrashCan from "@carbon/icons-react/es/TrashCan";
 import Warning from "@carbon/icons-react/es/Warning";
@@ -57,7 +54,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { useId, useState } from "react";
 import { toast } from "sonner";
-import { AgentPanel } from "@/components/crm/agent-panel";
 import { FieldsCog, RecordFields } from "@/components/crm/fields/record-fields";
 import {
 	InlineDateField,
@@ -66,7 +62,6 @@ import {
 	savingValue,
 } from "@/components/crm/inline-field";
 import { RentalStatusIndicator } from "@/components/crm/rental-status";
-import { Timeline } from "@/components/crm/timeline/timeline";
 import { AreaTrend } from "@/components/dashboard-charts";
 import {
 	DetailSheetBody,
@@ -76,7 +71,6 @@ import {
 	DetailSheetSection,
 	DetailSheetStat,
 	DetailSheetStats,
-	type DetailSheetTab,
 } from "@/components/detail-sheet";
 import { LocalDay } from "@/components/local-date-time";
 import { t } from "@/lib/i18n";
@@ -86,12 +80,8 @@ import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { usePermission } from "@/lib/use-permission";
-import { isAwaitingPhoto, VEHICLE_PHOTO_POLL_MS } from "@/lib/vehicle-photo";
-import {
-	vehicleStatusIcon,
-	vehicleStatusTone,
-	vehicleTypeIcon,
-} from "@/lib/vehicle-status";
+import { isAwaitingPhoto } from "@/lib/vehicle-photo";
+import { vehicleTypeIcon } from "@/lib/vehicle-status";
 import type {
 	DamageAnnotationDraft,
 	DamagePoint,
@@ -101,9 +91,7 @@ import type {
 } from "../vehicle-damage/vehicle-damage-editor";
 import { VehicleDamageEditor } from "../vehicle-damage/vehicle-damage-editor";
 import { QuickAddForm } from "./quick-add";
-import { RecordActions } from "./record-actions";
-import { RecordSheetFrame } from "./record-parts";
-import { useOpenRecord, useRecordSheetView } from "./record-stack";
+import { useOpenRecord } from "./record-stack";
 
 type Vehicle = RouterOutputs["vehicles"]["byId"];
 type VehicleCharge = RouterOutputs["vehicleCharges"]["listByVehicle"][number];
@@ -250,29 +238,6 @@ const MILEAGE_TREND_CONFIG: ChartConfig = {
 	mileage: { label: t.vehicleSheet.kilometrage, color: "var(--chart-1)" },
 };
 
-function VehicleMedia({ vehicle }: { vehicle: Vehicle }) {
-	const [broken, setBroken] = useState(false);
-	const photo = vehicle.photoUrls[0];
-
-	return (
-		<div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
-			{photo && !broken ? (
-				<Image
-					src={photo}
-					alt={`${vehicle.make} ${vehicle.model}`}
-					fill
-					className="object-cover"
-					onError={() => setBroken(true)}
-				/>
-			) : isAwaitingPhoto(vehicle.photoUrls, vehicle.createdAt) ? (
-				<Spinner aria-label={t.vehicleSheet.imageBientotDisponible} />
-			) : (
-				<Icon icon={CarFront} className="text-muted-foreground" />
-			)}
-		</div>
-	);
-}
-
 function VehiclePhotos({ vehicle }: { vehicle: Vehicle }) {
 	const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
 	const photos = vehicle.photoUrls.filter((url) => !broken.has(url));
@@ -343,36 +308,6 @@ function VehiclePhotos({ vehicle }: { vehicle: Vehicle }) {
 				) : null}
 			</div>
 		</DetailSheetSection>
-	);
-}
-
-function VehicleExpiryBanner({ vehicleId }: { vehicleId: string }) {
-	const trpc = useTRPC();
-	const expiring = useQuery(trpc.vehicles.expiring.queryOptions());
-	const rows = (expiring.data ?? []).filter(
-		(row) => row.vehicleId === vehicleId,
-	);
-
-	if (rows.length === 0) return null;
-
-	return (
-		<ul className="flex flex-wrap gap-2">
-			{rows.map((row) => (
-				<li key={row.field}>
-					<StatusIndicator
-						tone={row.expired ? "error" : "warning"}
-						icon={row.expired ? Warning : Calendar}
-						label={
-							<>
-								{t.fleet.echeance[row.field]}{" "}
-								{row.expired ? t.fleet.echue : t.fleet.expireLe}{" "}
-								<LocalDay date={row.expiresAt} />
-							</>
-						}
-					/>
-				</li>
-			))}
-		</ul>
 	);
 }
 

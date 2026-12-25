@@ -188,6 +188,7 @@ export function Timeline({ anchor }: { anchor: TimelineAnchor }) {
 					}}
 					size="sm"
 					spacing={0}
+					className="flex-wrap"
 				>
 					{TIMELINE_TABS.map((option) => (
 						<ToggleGroupItem key={option} value={option}>

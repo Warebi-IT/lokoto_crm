@@ -22,7 +22,7 @@ const Logo = ({ className, ...props }: React.SVGProps<SVGSVGElement>) => (
 type WordmarkTone = "brand" | "rail" | "onBrand" | "current";
 
 const WORDMARK_TONE: Record<WordmarkTone, string> = {
-	brand: "text-brand",
+	brand: "text-brand dark:text-highlight",
 	rail: "text-sidebar-primary",
 	onBrand: "text-sidebar",
 	current: "",

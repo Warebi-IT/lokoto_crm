@@ -1,3 +1,4 @@
+import { can } from "@crm/auth/permissions";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
@@ -48,17 +49,20 @@ async function Settings() {
 	const trpc = getServerTrpc();
 	const queryClient = getServerQueryClient();
 
-	await Promise.all([
-		queryClient.prefetchQuery(trpc.workspace.get.queryOptions()),
-		queryClient.prefetchQuery(trpc.workspace.agentUsage.queryOptions()),
-	]);
+	const workspace = await queryClient.fetchQuery(
+		trpc.workspace.get.queryOptions(),
+	);
+	const manager = can(workspace.viewerRole, "team.manage");
+	if (manager) {
+		await queryClient.prefetchQuery(trpc.workspace.agentUsage.queryOptions());
+	}
 
 	return (
 		<HydrateClient>
 			<div className="flex w-full max-w-160 flex-col gap-8">
 				<WorkspaceForm />
 				<AgencyProfileForm />
-				<AgentCost />
+				{manager ? <AgentCost /> : null}
 			</div>
 		</HydrateClient>
 	);

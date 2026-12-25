@@ -1,8 +1,4 @@
 "use client";
-
-import CarFront from "@carbon/icons-react/es/CarFront";
-import Email from "@carbon/icons-react/es/Email";
-import Phone from "@carbon/icons-react/es/Phone";
 import type { FieldValueJson } from "@crm/db/fields";
 import {
 	Accordion,
@@ -10,54 +6,29 @@ import {
 	AccordionItem,
 	AccordionTrigger,
 } from "@crm/ui/components/accordion";
-import { Alert, AlertDescription, AlertTitle } from "@crm/ui/components/alert";
-import { Button } from "@crm/ui/components/button";
-import { EmptyCellValue } from "@crm/ui/components/empty-cell";
-import { Icon } from "@crm/ui/components/icon";
-import { PersonAvatar } from "@crm/ui/components/person-avatar";
-import { SimpleTable, SimpleTableRow } from "@crm/ui/components/simple-table";
-import { TableCell } from "@crm/ui/components/table";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AgentPanel } from "@/components/crm/agent-panel";
 import { contactName } from "@/components/crm/contact-name";
-import { ContactEnrichmentAction } from "@/components/crm/enrichment-actions";
-import { EnrichmentIndicator } from "@/components/crm/enrichment-status";
 import { FieldsCog, RecordFields } from "@/components/crm/fields/record-fields";
 import {
 	InlineField,
 	InlineSelectField,
 	savingValue,
 } from "@/components/crm/inline-field";
-import { RentalStatusIndicator } from "@/components/crm/rental-status";
-import { Timeline } from "@/components/crm/timeline/timeline";
 import {
 	DetailSheetBody,
-	DetailSheetEmpty,
 	DetailSheetProperties,
 	DetailSheetProperty,
 	DetailSheetProse,
 	DetailSheetSection,
-	DetailSheetStat,
-	DetailSheetStats,
-	type DetailSheetTab,
 } from "@/components/detail-sheet";
-import {
-	LocalDateTime,
-	LocalDay,
-	LocalRelativeDate,
-} from "@/components/local-date-time";
-import { ENRICHMENT_POLL_MS, isEnriching } from "@/lib/enrichment-status";
+import { LocalDateTime, LocalRelativeDate } from "@/components/local-date-time";
 import { t } from "@/lib/i18n";
 import { savingField } from "@/lib/pending-field";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { ClientIdentity, ClientNotices } from "./client-identity";
-import { ContactDocuments } from "./contact-documents";
-import { RecordActions } from "./record-actions";
-import { MoneyAmount, RecordSheetFrame } from "./record-parts";
-import { useOpenRecord, useRecordSheetView } from "./record-stack";
 
 type Contact = RouterOutputs["contacts"]["byId"];
 
@@ -72,7 +43,7 @@ const GENDER_OPTIONS = [
 	{ value: "F", label: t.contactSheet.femme },
 ] as const;
 
-const RENTAL_CONTRACT_COLUMNS = [
+const _RENTAL_CONTRACT_COLUMNS = [
 	{
 		id: "vehicle",
 		header: t.contactSheet.vehicule,

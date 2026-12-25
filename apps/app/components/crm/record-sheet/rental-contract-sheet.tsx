@@ -1,14 +1,10 @@
 "use client";
 
 import Add from "@carbon/icons-react/es/Add";
-import Calendar from "@carbon/icons-react/es/Calendar";
 import Close from "@carbon/icons-react/es/Close";
-import Currency from "@carbon/icons-react/es/Currency";
 import Edit from "@carbon/icons-react/es/Edit";
 import OverflowMenuVertical from "@carbon/icons-react/es/OverflowMenuVertical";
-import PiggyBank from "@carbon/icons-react/es/PiggyBank";
 import TrashCan from "@carbon/icons-react/es/TrashCan";
-import UserAvatar from "@carbon/icons-react/es/UserAvatar";
 import UserMultiple from "@carbon/icons-react/es/UserMultiple";
 import Wallet from "@carbon/icons-react/es/Wallet";
 import Warning from "@carbon/icons-react/es/Warning";
@@ -70,7 +66,6 @@ import { cn } from "@crm/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { toast } from "sonner";
-import { AgentPanel } from "@/components/crm/agent-panel";
 import { contactName } from "@/components/crm/contact-name";
 import { FieldsCog, RecordFields } from "@/components/crm/fields/record-fields";
 import {
@@ -79,10 +74,7 @@ import {
 	InlineTextArea,
 	savingValue,
 } from "@/components/crm/inline-field";
-import { OwnerCell } from "@/components/crm/owner-cell";
-import { RentalStatusMenu } from "@/components/crm/status-change";
 import { StatusStepper } from "@/components/crm/status-stepper";
-import { Timeline } from "@/components/crm/timeline/timeline";
 import type { DamageAnnotationDraft } from "@/components/crm/vehicle-damage/vehicle-damage-editor";
 import { VehicleDamageEditor } from "@/components/crm/vehicle-damage/vehicle-damage-editor";
 import {
@@ -91,23 +83,17 @@ import {
 	DetailSheetProperties,
 	DetailSheetProperty,
 	DetailSheetSection,
-	DetailSheetStat,
-	DetailSheetStats,
-	type DetailSheetTab,
 	PROPERTY_LABEL,
 	PROPERTY_ROW,
 } from "@/components/detail-sheet";
 import { LocalDateTime, LocalDay } from "@/components/local-date-time";
 import { t } from "@/lib/i18n";
 import { savingField } from "@/lib/pending-field";
-import { reportedAmount } from "@/lib/reported-money";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { uploadErrorMessage } from "@/lib/upload-error";
 import { usePermission } from "@/lib/use-permission";
-import { ContractBilling } from "./contract-billing";
-import { NextContractAction } from "./contract-handover";
 import {
 	type Damage,
 	DamageFields,
@@ -117,9 +103,8 @@ import {
 } from "./contract-lifecycle";
 import { QuickAddForm } from "./quick-add";
 import { AttachDriver } from "./quick-add-rental";
-import { RecordActions } from "./record-actions";
-import { AddRow, MoneyAmount, RecordSheetFrame } from "./record-parts";
-import { useOpenRecord, useRecordSheetView } from "./record-stack";
+import { AddRow } from "./record-parts";
+import { useOpenRecord } from "./record-stack";
 
 type RentalContract = RouterOutputs["rentalContracts"]["byId"];
 type ContractIncidentRow = {

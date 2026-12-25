@@ -833,8 +833,8 @@ function ContractDetails({
 				{t.contractPage.details}
 			</h2>
 			<Tabs value={tab} onValueChange={onTabChange} className="min-w-0">
-				<div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-					<TabsList>
+				<div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0">
+					<TabsList variant="wrap">
 						{sections.map((section) => (
 							<TabsTrigger key={section.value} value={section.value}>
 								{section.label}

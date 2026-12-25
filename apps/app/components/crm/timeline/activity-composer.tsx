@@ -109,6 +109,7 @@ export function ActivityComposer({ anchor }: { anchor: TimelineAnchor }) {
 						onValueChange={(next) => next && setType(next as ComposableType)}
 						size="sm"
 						spacing={0}
+						className="flex-wrap"
 					>
 						{TYPES.map((option) => (
 							<ToggleGroupItem
