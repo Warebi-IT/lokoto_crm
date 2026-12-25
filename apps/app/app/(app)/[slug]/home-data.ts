@@ -30,6 +30,7 @@ export function useHomeData() {
 	);
 	const day = useQuery(trpc.rentalContracts.planning.queryOptions(inputs.day));
 	const expiring = useQuery(trpc.vehicles.expiring.queryOptions());
+	const presence = useQuery(trpc.vehicles.presence.queryOptions());
 
 	const contracts = day.data?.contracts ?? [];
 	const departures = contracts.filter(
@@ -50,6 +51,7 @@ export function useHomeData() {
 		nextReturn,
 		day,
 		expiring,
+		presence,
 		departures,
 		returns,
 	};

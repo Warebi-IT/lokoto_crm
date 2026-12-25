@@ -586,6 +586,8 @@ const appRouter = t.router({
     availability: publicProcedure
       .input(vehicleAvailabilityInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<VehiclesRouter["availability"]>>),
+    presence: publicProcedure
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<VehiclesRouter["presence"]>>),
     expiring: publicProcedure
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<VehiclesRouter["expiring"]>>),
     catalog: publicProcedure

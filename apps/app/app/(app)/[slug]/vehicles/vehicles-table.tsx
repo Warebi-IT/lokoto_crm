@@ -34,6 +34,7 @@ import { hasFilters } from "@/components/data-table/has-filters";
 import { ListSearch } from "@/components/data-table/list-search";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { LocalDay, LocalRelativeTime } from "@/components/local-date-time";
+import { presenceSummary } from "@/lib/fleet-presence";
 import { t } from "@/lib/i18n";
 import { formatReported } from "@/lib/reported-money";
 import { useTRPC } from "@/lib/trpc/client";
@@ -284,17 +285,17 @@ export function useFleetCounts() {
 		...trpc.vehicles.list.queryOptions(input),
 		placeholderData: (previous) => previous,
 	});
-	const status = vehicles.data?.facetCounts?.status ?? {};
 	const type = vehicles.data?.facetCounts?.type ?? {};
 	const total = Object.values(type).reduce((sum, count) => sum + count, 0);
-	const present = total - (status.RENTED ?? 0) - (status.STOLEN ?? 0);
-	return { ready: Boolean(vehicles.data), total, present, type };
+	return { ready: Boolean(vehicles.data), total, type };
 }
 
 export function FleetSummary() {
-	const { ready, total, present } = useFleetCounts();
-	if (!ready) return null;
-	return <>{t.vehiclePage.resume(total, Math.max(0, present))}</>;
+	const trpc = useTRPC();
+	const presence = useQuery(trpc.vehicles.presence.queryOptions());
+	if (!presence.data) return null;
+	const { counts } = presence.data;
+	return <>{t.vehiclePage.resume(counts.total, presenceSummary(counts))}</>;
 }
 
 export function VehiclesTable() {

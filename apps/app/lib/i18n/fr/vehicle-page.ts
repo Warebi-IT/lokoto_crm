@@ -34,8 +34,8 @@ export const vehiclePage = {
 	categorie: "Catégorie",
 	details: "Détails du véhicule",
 	introuvable: "Ce véhicule est introuvable ou vous n’y avez pas accès.",
-	resume: (total: number, present: number) =>
-		`${total} ${total > 1 ? "véhicules" : "véhicule"}, ${present} sur place aujourd’hui.`,
+	resume: (total: number, detail: string) =>
+		`${total} ${total > 1 ? "véhicules" : "véhicule"} : ${detail}.`,
 	types: "Types de véhicules",
 	tous: "Tous",
 	typesPluriel: {

@@ -81,6 +81,7 @@ async function Home() {
 			),
 		),
 		settle(queryClient.fetchQuery(trpc.vehicles.expiring.queryOptions())),
+		settle(queryClient.fetchQuery(trpc.vehicles.presence.queryOptions())),
 	]);
 
 	const firstName = user.name.split(" ")[0] ?? "";

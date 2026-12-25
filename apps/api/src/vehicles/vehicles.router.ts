@@ -39,6 +39,11 @@ export class VehiclesRouter {
 	}
 
 	@Query()
+	async presence() {
+		return this.vehicles.presence();
+	}
+
+	@Query()
 	async expiring() {
 		return this.vehicles.expiring();
 	}

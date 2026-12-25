@@ -14,6 +14,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { LocalDay } from "@/components/local-date-time";
+import { presenceSummary } from "@/lib/fleet-presence";
 import { t } from "@/lib/i18n";
 import { useWorkspaceUrl } from "@/lib/use-workspace-url";
 import {
@@ -35,11 +36,11 @@ type Spot = {
 };
 
 export function HomeParc() {
-	const { day, late, expiring, today } = useHomeData();
+	const { day, late, expiring, presence, today } = useHomeData();
 	const openRecord = useOpenRecord();
 	const workspaceUrl = useWorkspaceUrl();
 
-	if (!day.data || !late.data || !expiring.data) {
+	if (!day.data || !late.data || !expiring.data || !presence.data) {
 		return <Skeleton className="min-h-96 rounded-xl" />;
 	}
 
@@ -50,9 +51,10 @@ export function HomeParc() {
 			.map((item) => item.vehicleId),
 	);
 	const contracts = day.data.contracts;
+	const stateOf = presence.data.byVehicle;
 
 	const spots: Spot[] = day.data.vehicles
-		.filter((vehicle) => vehicle.status !== "STOLEN")
+		.filter((vehicle) => stateOf[vehicle.id] !== "STOLEN")
 		.map((vehicle) => {
 			const own = contracts.filter(
 				(contract) => contract.vehicleId === vehicle.id,
@@ -66,7 +68,7 @@ export function HomeParc() {
 					contract.status === "RESERVED" &&
 					contract.startDate.slice(0, 10) === today,
 			);
-			const absent = Boolean(out) || vehicle.status === "RENTED";
+			const absent = Boolean(out) || stateOf[vehicle.id] === "RENTED";
 			const plate = vehicle.plateNumber;
 
 			if (lateIds.has(vehicle.id) || out?.status === "LATE") {
@@ -107,7 +109,7 @@ export function HomeParc() {
 					event: Boolean(backToday),
 				};
 			}
-			if (vehicle.status === "MAINTENANCE") {
+			if (stateOf[vehicle.id] === "MAINTENANCE") {
 				return {
 					vehicle,
 					absent: false,
@@ -117,7 +119,7 @@ export function HomeParc() {
 					event: true,
 				};
 			}
-			if (vehicle.status === "OUT_OF_SERVICE") {
+			if (stateOf[vehicle.id] === "OUT_OF_SERVICE") {
 				return {
 					vehicle,
 					absent: false,
@@ -158,18 +160,7 @@ export function HomeParc() {
 			};
 		});
 
-	const outCount = spots.filter((spot) => spot.absent).length;
-	const maintenance = spots.filter(
-		(spot) => spot.vehicle.status === "MAINTENANCE",
-	).length;
-	const present = spots.length - outCount - maintenance;
-	const summary = [
-		t.home.surPlace(present),
-		outCount > 0 ? t.home.chezClients(outCount) : null,
-		maintenance > 0 ? t.home.enEntretienCompte(maintenance) : null,
-	]
-		.filter(Boolean)
-		.join(", ");
+	const summary = presenceSummary(presence.data.counts);
 
 	const shown =
 		spots.length > SHOWN

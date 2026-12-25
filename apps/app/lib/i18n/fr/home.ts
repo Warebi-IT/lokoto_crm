@@ -51,6 +51,9 @@ export const home = {
 		`${count} ${plural(count, "véhicule sur place", "véhicules sur place")}`,
 	chezClients: (count: number) => `${count} chez des clients`,
 	enEntretienCompte: (count: number) => `${count} en entretien`,
+	horsServiceCompte: (count: number) => `${count} hors service`,
+	volesCompte: (count: number) =>
+		`${count} ${plural(count, "déclaré volé", "déclarés volés")}`,
 	aucunVehicule: "Aucun véhicule dans la flotte pour le moment.",
 	ajouterUnVehicule: "Ajouter un véhicule",
 	rentreA: (time: string) => `Rentre à ${time}`,

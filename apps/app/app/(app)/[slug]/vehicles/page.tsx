@@ -74,6 +74,7 @@ async function Vehicles({
 		),
 		queryClient.prefetchQuery(trpc.users.list.queryOptions()),
 		queryClient.prefetchQuery(trpc.vehicles.expiring.queryOptions()),
+		queryClient.prefetchQuery(trpc.vehicles.presence.queryOptions()),
 	]);
 
 	return (

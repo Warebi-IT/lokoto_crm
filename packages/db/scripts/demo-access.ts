@@ -22,7 +22,7 @@ function hostOf(url: string | undefined): string | null {
 
 const [email, roleArg = "gerant"] = process.argv.slice(2);
 
-if (!email || !email.includes("@")) {
+if (!email?.includes("@")) {
 	fail("Usage : bun run demo:access <email> [gerant|employe]");
 }
 

@@ -44,6 +44,7 @@ import {
 	resolveOrderBy,
 } from "../trpc/list-input";
 import { coverFloor } from "./insurance";
+import { countPresence, ON_ROAD_STATUSES, presenceOf } from "./presence";
 import { effectiveRate } from "./pricing";
 import { VehicleImagesService } from "./vehicle-images.service";
 import type {
@@ -462,6 +463,44 @@ export class VehiclesService {
 				};
 			}),
 		};
+	}
+
+	async presence(): Promise<{
+		counts: {
+			total: number;
+			onSite: number;
+			rented: number;
+			maintenance: number;
+			outOfService: number;
+			stolen: number;
+		};
+		byVehicle: Record<
+			string,
+			"ON_SITE" | "RENTED" | "MAINTENANCE" | "OUT_OF_SERVICE" | "STOLEN"
+		>;
+	}> {
+		assertAllowed("vehicle.view");
+
+		const vehicles = await this.db.vehicle.findMany({
+			select: {
+				id: true,
+				status: true,
+				rentalContracts: {
+					where: { status: { in: ON_ROAD_STATUSES } },
+					select: { id: true },
+					take: 1,
+				},
+			},
+		});
+
+		const byVehicle = Object.fromEntries(
+			vehicles.map((vehicle) => [
+				vehicle.id,
+				presenceOf(vehicle.status, vehicle.rentalContracts.length > 0),
+			]),
+		);
+
+		return { counts: countPresence(Object.values(byVehicle)), byVehicle };
 	}
 
 	async expiring() {
