@@ -23,6 +23,7 @@ import {
 } from "@crm/ui/components/record-tile";
 import { Skeleton } from "@crm/ui/components/skeleton";
 import { StatusIndicator } from "@crm/ui/components/status-indicator";
+import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import { dayInAppZone, formatMoney } from "@crm/ui/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
@@ -212,32 +213,20 @@ function AvailableCard({
 	priority: boolean;
 }) {
 	const workspaceUrl = useWorkspaceUrl();
-	const [broken, setBroken] = useState(false);
-	const photo = fleet?.photoUrls[0];
 	const name = `${vehicle.make} ${vehicle.model}`;
 	const money = (cents: number) => formatMoney(cents, vehicle.currency);
 
 	return (
 		<li>
 			<RecordTile className="h-full">
-				<RecordTileMedia>
-					{photo && !broken ? (
-						<Image
-							src={photo}
-							alt={name}
-							fill
-							sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
-							priority={priority}
-							className="object-cover"
-							onError={() => setBroken(true)}
-						/>
-					) : (
-						<Icon
-							icon={vehicleTypeIcon(fleet?.type)}
-							className="size-12"
-							aria-hidden="true"
-						/>
-					)}
+				<RecordTileMedia className="bg-panel">
+					<VehicleImage
+						vehicle={fleet ?? { type: null }}
+						name={name}
+						priority={priority}
+						sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
+						className="rounded-none"
+					/>
 				</RecordTileMedia>
 				<RecordTileHeader>
 					<RecordTileTitle>

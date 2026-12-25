@@ -13,6 +13,7 @@ export const planning = {
 	precedent: "Précédent",
 	suivant: "Suivant",
 	semaine: "Semaine",
+	echelle: "Échelle du planning",
 	mois: "Mois",
 	vehicule: "Véhicule",
 	aucunVehiculeDansLaFlotte: "Aucun véhicule dans la flotte.",

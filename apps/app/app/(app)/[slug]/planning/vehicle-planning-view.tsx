@@ -5,10 +5,12 @@ import ChevronRight from "@carbon/icons-react/es/ChevronRight";
 import { Button } from "@crm/ui/components/button";
 import { Spinner } from "@crm/ui/components/spinner";
 import { StatusIndicator } from "@crm/ui/components/status-indicator";
+import { ToggleGroup, ToggleGroupItem } from "@crm/ui/components/toggle-group";
+import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import { dayInAppZone } from "@crm/ui/lib/format";
 import { cn } from "@crm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useOpenRecord } from "@/components/crm/record-sheet/record-stack";
 import { t } from "@/lib/i18n";
 import { rentalStatusPresentation } from "@/lib/rental-status";
@@ -66,6 +68,8 @@ const WEEK_TITLE = new Intl.DateTimeFormat("fr-FR", {
 function dayDate(value: string): Date {
 	return new Date(`${value}T12:00:00`);
 }
+
+const subscribeNothing = () => () => {};
 
 export function VehiclePlanningView({
 	initialStart,
@@ -126,7 +130,12 @@ export function VehiclePlanningView({
 	}, [contracts]);
 
 	const columnWidth = scale === "month" ? "2.5rem" : "9rem";
-	const gridTemplateColumns = `14rem repeat(${days.length}, minmax(${columnWidth}, 1fr))`;
+	const hydrated = useSyncExternalStore(
+		subscribeNothing,
+		() => true,
+		() => false,
+	);
+	const gridTemplateColumns = `16rem repeat(${days.length}, minmax(${columnWidth}, 1fr))`;
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -158,25 +167,23 @@ export function VehiclePlanningView({
 					</span>
 				</div>
 				<div className="flex items-center gap-2">
-					{planning.isFetching && (
+					{hydrated && planning.isFetching ? (
 						<Spinner className="size-4 text-muted-foreground" />
-					)}
-					<div className="inline-flex rounded-md border p-1">
-						<Button
-							variant={scale === "week" ? "secondary" : "ghost"}
-							size="sm"
-							onClick={() => setScale("week")}
-						>
-							{t.planning.semaine}
-						</Button>
-						<Button
-							variant={scale === "month" ? "secondary" : "ghost"}
-							size="sm"
-							onClick={() => setScale("month")}
-						>
-							{t.planning.mois}
-						</Button>
-					</div>
+					) : null}
+					<ToggleGroup
+						type="single"
+						variant="segmented"
+						size="segment"
+						spacing={1}
+						value={scale}
+						onValueChange={(next) => {
+							if (next === "week" || next === "month") setScale(next);
+						}}
+						aria-label={t.planning.echelle}
+					>
+						<ToggleGroupItem value="week">{t.planning.semaine}</ToggleGroupItem>
+						<ToggleGroupItem value="month">{t.planning.mois}</ToggleGroupItem>
+					</ToggleGroup>
 				</div>
 			</div>
 
@@ -287,7 +294,7 @@ export function VehiclePlanningView({
 										openRecord({ kind: "rentalContract", id: contract.id })
 									}
 									className={cn(
-										"relative z-1 mx-1 my-2 flex h-8 items-center gap-1 truncate rounded-md px-2 text-left text-xs transition-[filter] hover:brightness-95",
+										"relative z-1 mx-1 flex h-10 self-center items-center gap-2 truncate rounded-full px-4 text-left text-xs leading-4 outline-none transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
 										TONE_CLASS[presentation.tone],
 									)}
 									style={{
@@ -332,21 +339,29 @@ function VehicleRow({
 			<button
 				type="button"
 				onClick={onOpen}
-				className="sticky left-0 z-10 flex min-w-0 flex-col items-start justify-center border-b bg-card px-4 py-2 text-left hover:bg-muted"
+				className="sticky left-0 z-10 flex min-w-0 items-center gap-4 border-b bg-card px-4 py-2 text-left outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
 				style={{ gridColumn: 1, gridRow: row }}
 			>
-				<span className="truncate font-medium text-sm">
-					{vehicle.make} {vehicle.model}
-				</span>
-				<span className="truncate text-muted-foreground text-xs">
-					{vehicle.plateNumber}
+				<VehicleImage
+					vehicle={vehicle}
+					name={`${vehicle.make} ${vehicle.model}`}
+					size="thumb"
+					sizes="64px"
+				/>
+				<span className="flex min-w-0 flex-col">
+					<span className="truncate font-medium text-sm">
+						{vehicle.make} {vehicle.model}
+					</span>
+					<span className="truncate font-numeric text-muted-foreground text-xs">
+						{vehicle.plateNumber}
+					</span>
 				</span>
 			</button>
 			{days.map((day, index) => (
 				<div
 					key={day}
 					className={cn(
-						"h-12 border-b border-l",
+						"h-16 border-b border-l",
 						day === today && "border-l-2 border-l-primary",
 					)}
 					style={{ gridColumn: index + 2, gridRow: row }}

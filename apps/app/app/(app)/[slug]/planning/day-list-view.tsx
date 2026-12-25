@@ -13,6 +13,7 @@ import {
 	RecordTileTitle,
 } from "@crm/ui/components/record-tile";
 import { Skeleton } from "@crm/ui/components/skeleton";
+import { VehicleImage } from "@crm/ui/components/vehicle-image";
 import { dayInAppZone } from "@crm/ui/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -111,6 +112,14 @@ export function DayListView() {
 									}
 								>
 									<RecordTile>
+										{vehicle ? (
+											<VehicleImage
+												vehicle={vehicle}
+												name={`${vehicle.make} ${vehicle.model}`}
+												size="row"
+												sizes="88px"
+											/>
+										) : null}
 										<RecordTileHeader>
 											<RecordTileTitle>
 												{vehicle

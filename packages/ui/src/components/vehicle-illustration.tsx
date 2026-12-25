@@ -115,15 +115,16 @@ function VehicleIllustration({
 	className?: string;
 }) {
 	const colors = SHADES[shade];
-	const style = {
+	const style = (shade === "black" ? {} : {
 		"--vehicule": colors.body,
 		"--vehicule-ombre": colors.shadow,
-	} as CSSProperties;
+	}) as CSSProperties;
 
 	return (
 		<svg
 			data-slot="vehicle-illustration"
 			data-absent={absent || undefined}
+			data-shade={shade}
 			xmlns="http://www.w3.org/2000/svg"
 			viewBox="0 0 320 160"
 			role={label ? "img" : undefined}
@@ -132,7 +133,7 @@ function VehicleIllustration({
 			focusable="false"
 			style={style}
 			className={cn(
-				"block h-auto w-full data-absent:opacity-16 data-absent:brightness-0 dark:data-absent:invert",
+				"block h-auto w-full data-absent:opacity-16 data-absent:brightness-0 data-[shade=black]:[--vehicule:#2b2f2e] data-[shade=black]:[--vehicule-ombre:#161918] dark:data-absent:invert dark:data-[shade=black]:[--vehicule:#59615c] dark:data-[shade=black]:[--vehicule-ombre:#414844]",
 				className,
 			)}
 			dangerouslySetInnerHTML={{ __html: DRAWINGS[drawing] }}
