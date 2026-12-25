@@ -1,6 +1,8 @@
 # Rapport : design Lokoto et fichiers privés
 
-Branche `feat/lokoto-design`, partie de `feat/lokoto-v1-lot7` (`aa38f65`), 11 commits.
+Branche à tester : **`feat/lokoto-v1-design`**. Elle réunit le lot 8 et le design
+(`feat/lokoto-design`, partie de `feat/lokoto-v1-lot7`, `aa38f65`). La fusion a été
+faite par la session des lots V1 ; le détail est dans `docs/lokoto-design-fusion.md`.
 
 ## En une phrase
 
@@ -17,7 +19,9 @@ contrôle visuel reste entièrement à faire avant une mise en production.
    tourne. Redémarrez l'API. Tant que la variable manque, l'envoi des pièces, des
    photos d'incident, des contrats signés et des factures stockées est refusé avec
    un message clair. Rien n'est jamais envoyé dans l'espace public.
-2. **Appliquer la migration** `20261231000000_lokoto_private_files` sur votre base :
+2. **Vérifier la migration** `20261231000000_lokoto_private_files`. La session des
+   lots V1 dit l'avoir **déjà appliquée à la base Neon**. Confirmez que cette base
+   pouvait la recevoir (ce n'est pas une base locale). Sur une autre base :
    `bun run db:deploy`. Elle ajoute des colonnes et rend `url` facultatif, sans rien
    supprimer.
 3. **Copier les anciens fichiers vers l'espace privé** (jamais lancé). Depuis la
@@ -37,11 +41,10 @@ contrôle visuel reste entièrement à faire avant une mise en production.
    depuis le vrai logo.
 5. **Faire le contrôle visuel** : `bun run dev`, puis chaque écran à 360, 768 et
    1280 px, en clair et en sombre, en Gérant puis en Employé (voir section 7).
-6. **Fusionner avec lot8 avec soin.** Une autre session travaillait en même temps
-   sur lot8 (non commité) avec sa propre version des pièces clients (liens signés,
-   `contact-document-file.controller.ts`). Conflit attendu sur
-   `contacts.service.ts`, le schéma Prisma et les migrations : il faudra garder une
-   seule approche.
+6. **Relire la fusion avec le lot 8** (`docs/lokoto-design-fusion.md`). Elle est faite
+   et poussée ; à regarder surtout : le départ guidé avec les 4 photos, la case de
+   consentement de la demande en ligne, le journal d'audit et la corbeille dans le
+   nouveau design. Pour continuer le design, partir de `feat/lokoto-v1-design`.
 7. **Vérifier la CI sous Linux** : tous mes contrôles ont tourné sous Windows.
 
 ## 2. Les étapes
@@ -57,10 +60,24 @@ contrôle visuel reste entièrement à faire avant une mise en production.
 | 6 Page publique | Faite | En-tête agence, dates collantes, catalogue 1/2/3 colonnes, fiche avec barre fixe, demande dans l'ordre demandé, confirmation avec « Référence de votre demande » et « Copier ». |
 | 7 Contrôle qualité | Partielle | Contrastes mesurés, compilation de production corrigée, recherche des restes. **Pas de contrôle visuel, clavier, tactile ni réseau lent** : pas de navigateur. |
 | 8 Rapport | Faite | Ce document. |
+| Fusion avec le lot 8 | Faite (par la session des lots V1) | Branche `feat/lokoto-v1-design`, commit `dd8c1ce`. Six fichiers en conflit, une seule approche gardée pour les fichiers privés. Pas relue écran par écran. |
 
 ## 3. Les décisions prises sans vous
 
 Celles que vous pourriez contester d'abord.
+
+- **Fusion : une seule approche pour les fichiers privés, celle du design.** Les
+  liens signés de 5 minutes du lot 8 sont retirés (`documentLink`,
+  `contact-document-file.controller.ts`, `document-links.ts`,
+  `stored-documents.ts`). Raison : elle couvre aussi contrats, factures et photos
+  d'incident, et vérifie le vrai type du fichier. Écart avec la demande du lot 8 :
+  l'adresse `/api/files/...` n'expire pas, mais elle ne s'ouvre qu'avec une session
+  d'un membre de l'agence. `identity:secure` ne chiffre plus que les numéros.
+- **Fusion : le départ guidé demande 4 photos** à l'étape « Véhicule » quand le
+  stockage est configuré. Sans cela, le serveur du lot 8 refuse le départ
+  (`PHOTOS_MANQUANTES`). Sans stockage, les photos ne sont pas demandées.
+- **Fusion : case de consentement obligatoire** dans la demande en ligne, à l'étape
+  « note » ; le bouton d'envoi reste bloqué tant qu'elle n'est pas cochée.
 
 - **Finance, graphiques en tableau** : chaque graphique a un sélecteur
   « Graphique / Tableau » (nouveau composant `packages/ui/src/components/chart-view.tsx`,
@@ -114,8 +131,9 @@ Celles que vous pourriez contester d'abord.
 - **Liste des contrats** : ni numéro de contrat, ni solde restant dû. La liste
   affiche le montant total. La fiche, elle, affiche le solde
   (`invoices.forContract`).
-- **Photos au départ et comparaison automatique** (CON-01, CON-02) : l'API ne gère
-  pas de photos d'état des lieux. L'étape 3 du départ le dit, sans champ factice.
+- **Photos au départ** (CON-01) : apportées par le lot 8 et branchées sur le départ
+  guidé à la fusion. **Comparaison automatique** départ / retour (CON-02) : toujours
+  absente de l'API.
 - **Caution exigée** : la caution de la catégorie n'est pas renvoyée avec le
   contrat, d'où la différence possible décrite plus haut.
 - **Planning** : la requête ne renvoie pas la photo du véhicule (colonne sans photo).
@@ -134,8 +152,11 @@ Celles que vous pourriez contester d'abord.
 
 ## 5. Problèmes trouvés hors de la mission (non corrigés)
 
-- **Sécurité** : dans le travail en cours de lot8, `stored-documents.ts` lit les
-  fichiers « privés » avec le jeton de l'espace public. À trancher lors de la fusion.
+- **Sécurité, réglé à la fusion** : `stored-documents.ts` du lot 8, qui lisait les
+  fichiers « privés » avec le jeton de l'espace public, a été retiré.
+- **Base distante** : la session des lots V1 a appliqué une migration à la base
+  Neon. Ma consigne m'interdisait toute commande sur une base non locale : à vous de
+  confirmer que c'était voulu.
 - **Sécurité** : le `.env` du dépôt principal pointe `BDD_URL` vers une base Neon
   distante. Un `db:reset` lancé par erreur viserait cette base.
 - **Abus** : les lectures publiques (`publicBooking.agency`, `vehicle`) n'ont pas de
@@ -160,6 +181,13 @@ Celles que vous pourriez contester d'abord.
 | `bun run test` | 9/9, aucun échec | 9/9, aucun échec : api 407, agent 209, app 138, db 54, auth 32, telemetry 61, env 17 |
 | `next build` (app) | non mesuré | passe, 32 pages |
 | Contrastes des tokens | — | 39 couples mesurés, tous au-dessus du seuil (texte 4,5, contours 3) |
+
+Après la fusion (`feat/lokoto-v1-design`), d'après `docs/lokoto-design-fusion.md`
+(mesuré par l'autre session, sous Windows) : types 13/13, tests 9/9 avec 949 tests
+et 0 échec (api 438), Biome sans erreur. De mon côté, sur la même branche :
+types 13/13, lint 9/9, tests 9/9 (949 tests, 0 échec, api 438) sur la base de test
+locale. La compilation de production et le contrôle visuel n’ont pas été refaits
+après la fusion.
 
 Nouveaux tests : `apps/api/test/private-files.spec.ts` (sans session refus, autre
 agence 404, membre accès, fichier déguisé refusé, variable absente aucun envoi
