@@ -10,10 +10,7 @@ import {
 } from "@crm/ui/components/data-table";
 import { EmptyCellValue } from "@crm/ui/components/empty-cell";
 import { Spinner } from "@crm/ui/components/spinner";
-import {
-	IndicatorDot,
-	StatusIndicator,
-} from "@crm/ui/components/status-indicator";
+import { StatusIndicator } from "@crm/ui/components/status-indicator";
 import { useTableSelection } from "@crm/ui/hooks/use-table-selection";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
@@ -30,6 +27,7 @@ import { formatReported } from "@/lib/reported-money";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
 import { isAwaitingPhoto, VEHICLE_PHOTO_POLL_MS } from "@/lib/vehicle-photo";
+import { vehicleStatusIcon, vehicleStatusTone } from "@/lib/vehicle-status";
 import { VehiclesBulkActions } from "./vehicles-bulk-actions";
 import { vehiclesSearchParams } from "./vehicles-search-params";
 
@@ -47,18 +45,6 @@ const FUEL_LABEL: Record<string, string> = {
 	DIESEL: t.vehicles.diesel,
 	GASOLINE: t.vehicles.essence,
 	ELECTRIC: t.vehicles.electrique,
-};
-
-const STATUS_TONE: Record<
-	string,
-	"neutral" | "info" | "warning" | "success" | "error"
-> = {
-	AVAILABLE: "success",
-	RESERVED: "info",
-	RENTED: "info",
-	MAINTENANCE: "warning",
-	OUT_OF_SERVICE: "warning",
-	STOLEN: "error",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -106,7 +92,8 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 		width: "w-[14%]",
 		cell: (row) => (
 			<StatusIndicator
-				tone={STATUS_TONE[row.status] ?? "neutral"}
+				tone={vehicleStatusTone(row.status)}
+				icon={vehicleStatusIcon(row.status)}
 				label={STATUS_LABEL[row.status] ?? row.status}
 			/>
 		),
@@ -122,7 +109,7 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 			row.dailyRateCents === null ? (
 				<EmptyCellValue />
 			) : (
-				<span className="tabular-nums">
+				<span className="font-numeric">
 					{formatReported(row, row.dailyRateCents, row.currency)}
 				</span>
 			),
@@ -135,7 +122,7 @@ const COLUMNS: DataTableColumn<VehicleRow>[] = [
 		width: "w-[10%]",
 		hideBelow: "md",
 		cell: (row) => (
-			<span className="tabular-nums text-muted-foreground">
+			<span className="font-numeric text-muted-foreground">
 				{row.mileage.toLocaleString("fr-FR")} km
 			</span>
 		),
@@ -186,15 +173,15 @@ function VehicleCard({ vehicle }: { vehicle: VehicleRow }) {
 	const photo = vehicle.photoUrls[0];
 
 	return (
-		<div className="relative flex h-full min-h-[380px] flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-shadow hover:shadow-md">
+		<div className="relative flex h-full min-h-[380px] flex-col overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md">
 			<div className="shrink-0 px-4 pt-2">
 				<div className="translate-x-5 font-bold text-md uppercase leading-tight tracking-tight">
 					{vehicle.make} {vehicle.model}
 				</div>
-				<div className="mt-0.5 text-muted-foreground text-xs">
+				<div className="mt-1 text-muted-foreground text-xs">
 					{TYPE_LABEL[vehicle.type] ?? vehicle.type}
 				</div>
-				<div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+				<div className="mt-2 flex flex-wrap items-center gap-2">
 					<Pill icon={FuelIcon}>
 						{FUEL_LABEL[vehicle.fuelType] ?? vehicle.fuelType}
 					</Pill>
@@ -203,16 +190,12 @@ function VehicleCard({ vehicle }: { vehicle: VehicleRow }) {
 			</div>
 
 			<div className="relative min-h-[180px] flex-1 overflow-hidden">
-				<div
-					aria-hidden
-					className="absolute inset-x-0 bottom-16 mx-auto h-3 w-2/3 rounded-full bg-black/50 blur-md"
-				/>
 				{photo && !broken ? (
 					<Image
 						src={photo}
 						alt={`${vehicle.make} ${vehicle.model}`}
 						fill
-						className="scale-170 object-contain p-3"
+						className="scale-170 object-contain p-4"
 						onError={() => setBroken(true)}
 					/>
 				) : isAwaitingPhoto(vehicle.photoUrls, vehicle.createdAt) ? (
@@ -224,22 +207,19 @@ function VehicleCard({ vehicle }: { vehicle: VehicleRow }) {
 			</div>
 
 			<div className="shrink-0 px-4 pb-4">
-				<div className="mb-1.5 flex items-center gap-1.5">
-					<IndicatorDot
-						tone={STATUS_TONE[vehicle.status] ?? "neutral"}
-						className="size-1.5 shrink-0"
-						bloom="low"
+				<div className="mb-2 flex items-center gap-2">
+					<StatusIndicator
+						tone={vehicleStatusTone(vehicle.status)}
+						icon={vehicleStatusIcon(vehicle.status)}
+						label={STATUS_LABEL[vehicle.status] ?? vehicle.status}
 					/>
-					<span className="text-xs">
-						{STATUS_LABEL[vehicle.status] ?? vehicle.status}
-					</span>
 				</div>
 				<div>
 					{vehicle.dailyRateCents === null ? (
 						<EmptyCellValue />
 					) : (
 						<>
-							<span className="font-bold text-xl tabular-nums">
+							<span className="font-bold text-xl font-numeric">
 								{formatReported(
 									vehicle,
 									vehicle.dailyRateCents,

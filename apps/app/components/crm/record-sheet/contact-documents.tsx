@@ -121,7 +121,7 @@ function DocumentTypeSection({
 					{documents.map((document) => (
 						<li
 							key={document.id}
-							className="flex items-center justify-between gap-2 rounded-md border px-3 py-2"
+							className="flex items-center justify-between gap-2 rounded-md border px-4 py-2"
 						>
 							<a
 								href={document.fileUrl}

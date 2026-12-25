@@ -94,7 +94,7 @@ export function SortableItem({
 			ref={setNodeRef}
 			style={{ transform: CSS.Transform.toString(transform), transition }}
 			className={cn(
-				"flex items-center gap-2.5",
+				"flex items-center gap-2",
 				isDragging && "relative z-10 bg-background",
 				className,
 			)}

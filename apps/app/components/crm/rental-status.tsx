@@ -9,6 +9,13 @@ export function RentalStatusIndicator({
 	status: RentalContractStatus;
 	className?: string;
 }) {
-	const { label, tone } = rentalStatusPresentation(status);
-	return <StatusIndicator tone={tone} label={label} className={className} />;
+	const { label, tone, icon } = rentalStatusPresentation(status);
+	return (
+		<StatusIndicator
+			tone={tone}
+			icon={icon}
+			label={label}
+			className={className}
+		/>
+	);
 }

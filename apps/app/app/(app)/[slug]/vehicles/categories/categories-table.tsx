@@ -48,7 +48,7 @@ export function CategoriesTable() {
 						clickable={mayEdit}
 						onClick={mayEdit ? () => setEditing(category) : undefined}
 					>
-						<TableCell className="px-3">
+						<TableCell className="px-4">
 							<div className="font-medium">{category.name}</div>
 							{category.description ? (
 								<div className="text-muted-foreground">
@@ -56,16 +56,16 @@ export function CategoriesTable() {
 								</div>
 							) : null}
 						</TableCell>
-						<TableCell className="px-3 text-right tabular-nums">
+						<TableCell className="px-4 text-right font-numeric">
 							{formatMoney(category.dailyRateCents, category.currency)}
 						</TableCell>
-						<TableCell className="px-3 text-right tabular-nums">
+						<TableCell className="px-4 text-right font-numeric">
 							{formatMoney(category.depositAmountCents, category.currency)}
 						</TableCell>
-						<TableCell className="px-3 text-right tabular-nums">
+						<TableCell className="px-4 text-right font-numeric">
 							{category.mileageIncludedPerDay ?? t.fleet.illimite}
 						</TableCell>
-						<TableCell className="px-3 text-right tabular-nums">
+						<TableCell className="px-4 text-right font-numeric">
 							{category.vehicleCount}
 						</TableCell>
 					</SimpleTableRow>

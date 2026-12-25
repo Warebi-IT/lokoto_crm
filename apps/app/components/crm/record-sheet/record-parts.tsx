@@ -95,7 +95,7 @@ export function AddRow({
 					variant="ghost"
 					size="sm"
 					onClick={onClick}
-					className="h-9 w-full justify-start px-5 font-normal text-muted-foreground"
+					className="h-9 w-full justify-start px-6 font-normal text-muted-foreground"
 				>
 					<Icon icon={Add} data-icon="inline-start" />
 					{label}
@@ -114,7 +114,7 @@ export function MoneyAmount({
 }) {
 	if (amountCents === null) return <EmptyCellValue />;
 	return (
-		<span className="tabular-nums">{formatMoney(amountCents, currency)}</span>
+		<span className="font-numeric">{formatMoney(amountCents, currency)}</span>
 	);
 }
 

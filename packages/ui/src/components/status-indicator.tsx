@@ -1,5 +1,11 @@
+import CheckmarkFilled from "@carbon/icons-react/es/CheckmarkFilled";
+import CircleDash from "@carbon/icons-react/es/CircleDash";
+import ErrorFilled from "@carbon/icons-react/es/ErrorFilled";
+import Information from "@carbon/icons-react/es/Information";
+import Scales from "@carbon/icons-react/es/Scales";
+import WarningAlt from "@carbon/icons-react/es/WarningAlt";
+import type { CarbonIcon } from "@crm/ui/components/icon";
 import { Spinner } from "@crm/ui/components/spinner";
-import { type Bloom, bloomClass } from "@crm/ui/lib/dither";
 import { cn } from "@crm/ui/lib/utils";
 import type * as React from "react";
 
@@ -9,57 +15,57 @@ export type StatusTone =
 	| "info"
 	| "success"
 	| "warning"
-	| "error";
+	| "error"
+	| "dispute";
 
 export type StatusSize = "default" | "sm";
 
-const SIZE_CLASS: Record<StatusSize, string> = {
-	default: "",
-	sm: "text-xs",
+const TONE_CLASS: Record<StatusTone, string> = {
+	neutral: "bg-status-neutral-surface text-status-neutral",
+	primary: "bg-status-success-surface text-status-success",
+	info: "bg-status-info-surface text-status-info",
+	success: "bg-status-success-surface text-status-success",
+	warning: "bg-status-warning-surface text-status-warning",
+	error: "bg-status-error-surface text-status-error",
+	dispute: "bg-status-dispute-surface text-status-dispute",
+};
+
+const TONE_ICON: Record<StatusTone, CarbonIcon> = {
+	neutral: CircleDash,
+	primary: CheckmarkFilled,
+	info: Information,
+	success: CheckmarkFilled,
+	warning: WarningAlt,
+	error: ErrorFilled,
+	dispute: Scales,
 };
 
 const TONE_COLOR: Record<StatusTone, string> = {
-	neutral: "var(--color-muted-foreground)",
-	primary: "var(--color-primary)",
-	info: "var(--color-info)",
-	success: "var(--color-success)",
-	warning: "var(--color-warning)",
-	error: "var(--color-destructive)",
+	neutral: "var(--color-status-neutral)",
+	primary: "var(--color-status-success)",
+	info: "var(--color-status-info)",
+	success: "var(--color-status-success)",
+	warning: "var(--color-status-warning)",
+	error: "var(--color-status-error)",
+	dispute: "var(--color-status-dispute)",
 };
 
 function IndicatorDot({
 	tone = "neutral",
 	color,
-	pulse = false,
-	bloom = "low",
 	className,
 	style,
 	...props
 }: React.ComponentProps<"span"> & {
 	tone?: StatusTone;
 	color?: string;
-	pulse?: boolean;
-	bloom?: Bloom;
 }) {
-	const resolved = color ?? TONE_COLOR[tone];
-
 	return (
 		<span
 			data-slot="indicator-dot"
 			data-tone={tone}
-			className={cn(
-				"inline-block size-1.5 shrink-0",
-				pulse && "animate-pulse",
-				bloomClass(bloom),
-				className,
-			)}
-			style={
-				{
-					backgroundColor: resolved,
-					"--bloom-color": resolved,
-					...style,
-				} as React.CSSProperties
-			}
+			className={cn("inline-block size-2 shrink-0 rounded-full", className)}
+			style={{ backgroundColor: color ?? TONE_COLOR[tone], ...style }}
 			{...props}
 		/>
 	);
@@ -67,44 +73,37 @@ function IndicatorDot({
 
 function StatusIndicator({
 	tone = "neutral",
-	color,
+	icon,
 	label,
-	pulse = false,
 	busy = false,
-	bloom = "low",
 	size = "default",
 	className,
 	...props
 }: Omit<React.ComponentProps<"span">, "color"> & {
 	tone?: StatusTone;
-	color?: string;
+	icon?: CarbonIcon;
 	label: React.ReactNode;
-	pulse?: boolean;
 	busy?: boolean;
-	bloom?: Bloom;
 	size?: StatusSize;
 }) {
+	const Glyph = icon ?? TONE_ICON[tone];
+
 	return (
 		<span
 			data-slot="status-indicator"
 			data-tone={tone}
+			data-size={size}
 			className={cn(
-				"inline-flex min-w-0 items-center gap-2 text-muted-foreground",
-				SIZE_CLASS[size],
+				"inline-flex h-6 min-w-0 max-w-full items-center gap-1 rounded-full pr-2 pl-1 font-medium text-xs leading-4",
+				TONE_CLASS[tone],
 				className,
 			)}
 			{...props}
 		>
 			{busy ? (
-				<Spinner className="size-3 shrink-0" />
+				<Spinner className="size-4 shrink-0" />
 			) : (
-				<IndicatorDot
-					tone={tone}
-					color={color}
-					pulse={pulse}
-					bloom={bloom}
-					aria-hidden="true"
-				/>
+				<Glyph aria-hidden="true" className="size-4 shrink-0" />
 			)}
 			<span className="truncate">{label}</span>
 		</span>

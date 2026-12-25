@@ -39,7 +39,7 @@ export function AppHeader({ user }: { user: User }) {
 	const label = workspaceLabel(workspace.data?.name);
 
 	return (
-		<header className="flex h-12 shrink-0 items-center gap-2 border-b px-3 [view-transition-name:app-header]">
+		<header className="flex h-12 shrink-0 items-center gap-2 border-b px-4 [view-transition-name:app-header]">
 			<div className="flex shrink-0 items-center gap-1">
 				<Button
 					variant="ghost"
@@ -61,7 +61,7 @@ export function AppHeader({ user }: { user: User }) {
 				<span className="min-w-0 truncate font-medium text-sm">{label}</span>
 			</div>
 
-			<div className="ml-auto flex shrink-0 items-center gap-1.5">
+			<div className="ml-auto flex shrink-0 items-center gap-2">
 				<UserMenu
 					user={user}
 					onSignOut={() => {
@@ -78,7 +78,7 @@ export function AppHeader({ user }: { user: User }) {
 export function AppHeaderFallback() {
 	return (
 		<header
-			className="flex h-12 shrink-0 items-center gap-2 border-b px-3 [view-transition-name:app-header]"
+			className="flex h-12 shrink-0 items-center gap-2 border-b px-4 [view-transition-name:app-header]"
 			aria-busy="true"
 		>
 			<div className="flex shrink-0 items-center gap-1">
@@ -89,7 +89,7 @@ export function AppHeaderFallback() {
 				<Skeleton className="h-4 w-24" />
 			</div>
 
-			<div className="ml-auto flex shrink-0 items-center gap-1.5">
+			<div className="ml-auto flex shrink-0 items-center gap-2">
 				<Avatar className="size-7">
 					<AvatarFallback />
 				</Avatar>

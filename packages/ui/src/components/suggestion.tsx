@@ -25,7 +25,7 @@ export function Suggestion({
 			data-slot="suggestion"
 			className="flex min-w-0 items-start gap-2 py-1 text-muted-foreground text-xs"
 		>
-			<div className="min-w-0 flex-1 space-y-0.5">
+			<div className="min-w-0 flex-1 space-y-1">
 				<p className="truncate">
 					<span className="text-foreground">{value}</span>
 				</p>

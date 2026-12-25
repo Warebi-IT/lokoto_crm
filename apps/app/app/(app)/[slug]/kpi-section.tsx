@@ -18,7 +18,7 @@ import { usePermission } from "@/lib/use-permission";
 
 type Kpis = RouterOutputs["dashboard"]["kpis"];
 
-const CELL = "px-3 py-2.5 align-middle";
+const CELL = "px-4 py-2 align-middle";
 
 const percent = (value: number | null) =>
 	value === null ? "—" : formatPercent(value);
@@ -153,10 +153,10 @@ function Figures({ data }: { data: Kpis }) {
 							<TableCell className={`${CELL} truncate font-medium`}>
 								{row.category ?? t.indicators.sansCategorie}
 							</TableCell>
-							<TableCell className={`${CELL} text-right tabular-nums`}>
+							<TableCell className={`${CELL} text-right font-numeric`}>
 								{row.rentedDays}
 							</TableCell>
-							<TableCell className={`${CELL} text-right tabular-nums`}>
+							<TableCell className={`${CELL} text-right font-numeric`}>
 								{percent(row.rate)}
 							</TableCell>
 						</SimpleTableRow>
@@ -181,7 +181,7 @@ function Figures({ data }: { data: Kpis }) {
 							<TableCell className={`${CELL} truncate font-medium`}>
 								{row.label}
 							</TableCell>
-							<TableCell className={`${CELL} text-right tabular-nums`}>
+							<TableCell className={`${CELL} text-right font-numeric`}>
 								{money(row.billedCents)}
 							</TableCell>
 						</SimpleTableRow>
@@ -208,10 +208,10 @@ function Figures({ data }: { data: Kpis }) {
 						<TableCell className={`${CELL} truncate font-medium`}>
 							{row.label}
 						</TableCell>
-						<TableCell className={`${CELL} text-right tabular-nums`}>
+						<TableCell className={`${CELL} text-right font-numeric`}>
 							{row.rentedDays}
 						</TableCell>
-						<TableCell className={`${CELL} text-right tabular-nums`}>
+						<TableCell className={`${CELL} text-right font-numeric`}>
 							{percent(row.rate)}
 						</TableCell>
 					</SimpleTableRow>
@@ -256,7 +256,7 @@ function Movements({
 							{row.customer}
 						</p>
 					</TableCell>
-					<TableCell className={`${CELL} text-right tabular-nums`}>
+					<TableCell className={`${CELL} text-right font-numeric`}>
 						<LocalDay date={row[day]} />
 					</TableCell>
 				</SimpleTableRow>

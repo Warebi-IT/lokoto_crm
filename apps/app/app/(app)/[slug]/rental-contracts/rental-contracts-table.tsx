@@ -98,7 +98,7 @@ const COLUMNS: DataTableColumn<ContractRow>[] = [
 			row.totalAmountCents === null ? (
 				<EmptyCellValue />
 			) : (
-				<span className="tabular-nums">
+				<span className="font-numeric">
 					{formatReported(row, row.totalAmountCents, row.currency)}
 				</span>
 			),

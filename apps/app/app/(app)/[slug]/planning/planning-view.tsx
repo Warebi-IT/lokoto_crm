@@ -12,8 +12,8 @@ export function PlanningView({ initialStart }: { initialStart: string }) {
 	const [mode, setMode] = useState<Mode>("calendar");
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-3">
-			<div className="inline-flex w-fit rounded-md border p-0.5">
+		<div className="flex min-h-0 flex-1 flex-col gap-4">
+			<div className="inline-flex w-fit rounded-md border p-1">
 				<Button
 					variant={mode === "calendar" ? "secondary" : "ghost"}
 					size="sm"

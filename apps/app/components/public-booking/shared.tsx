@@ -36,7 +36,7 @@ export function StayPicker() {
 	};
 
 	return (
-		<div className="flex flex-col gap-3 sm:flex-row">
+		<div className="flex flex-col gap-4 sm:flex-row">
 			<Field>
 				<FieldLabel htmlFor={fromId}>{t.publicPage.depart}</FieldLabel>
 				<DatePicker

@@ -43,7 +43,7 @@ import { KpiSection } from "./kpi-section";
 import { overviewParsers } from "./overview-search-params";
 import { PendingRequests } from "./rental-contracts/pending-requests";
 
-const CELL = "px-3 py-2.5 align-middle";
+const CELL = "px-4 py-2 align-middle";
 
 const STATUS_COLOR: Record<string, string> = {
 	DRAFT: "var(--chart-5)",
@@ -174,7 +174,7 @@ export function DashboardSummary() {
 												}
 											/>
 										</TableCell>
-										<TableCell className={`${CELL} text-right tabular-nums`}>
+										<TableCell className={`${CELL} text-right font-numeric`}>
 											{contract.totalAmountCents === null ? (
 												<EmptyCellValue />
 											) : (
@@ -284,10 +284,7 @@ function ContractCell({
 
 function ValueMeter({ share, color }: { share: number; color: string }) {
 	return (
-		<span
-			className="bloom-low flex h-1.5 w-full overflow-hidden bg-muted"
-			style={{ "--bloom-color": color } as CSSProperties}
-		>
+		<span className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
 			<span
 				className="h-full w-(--share)"
 				style={

@@ -62,7 +62,7 @@ export function SimpleTable({
 			className={cn("w-full", panel && "table-fixed", className)}
 			containerClassName={cn(
 				panel && "min-h-0 flex-1 overflow-x-hidden overflow-y-auto",
-				!panel && "rounded-xl border bg-card shadow-xs",
+				!panel && "rounded-xl border bg-card",
 				containerClassName,
 			)}
 		>
@@ -80,8 +80,8 @@ export function SimpleTable({
 							key={column.id}
 							aria-label={column.header ? undefined : column.srLabel}
 							className={cn(
-								headerHeight ?? "h-9",
-								"px-3 font-normal text-muted-foreground",
+								headerHeight ?? "h-12",
+								"px-4 font-normal text-muted-foreground",
 								column.width,
 								ALIGN_CLASS[column.align ?? "left"],
 								column.className,

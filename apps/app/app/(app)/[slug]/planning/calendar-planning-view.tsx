@@ -145,7 +145,7 @@ export function CalendarPlanningView({
 	}, [days, weekStart, contracts, vehicleById]);
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-3">
+		<div className="flex min-h-0 flex-1 flex-col gap-4">
 			<div className="flex items-center justify-between gap-2">
 				<div className="flex items-center gap-2">
 					<Button
@@ -181,7 +181,7 @@ export function CalendarPlanningView({
 				)}
 			</div>
 
-			<div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card shadow-xs">
+			<div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card">
 				<div className="flex min-w-full">
 					<div className="sticky left-0 z-20 w-14 shrink-0 border-r bg-card">
 						<div className="sticky top-0 z-10 h-14 border-b bg-muted" />
@@ -215,14 +215,14 @@ export function CalendarPlanningView({
 									className={cn(
 										"sticky top-0 z-10 flex h-14 flex-col items-center justify-center border-b bg-muted text-xs",
 										isToday
-											? "font-semibold text-primary"
+											? "font-semibold text-primary-text"
 											: "text-muted-foreground",
 									)}
 								>
 									<div className="capitalize">
 										{WEEKDAY_LABEL.format(dayDate(day))}
 									</div>
-									<div className="tabular-nums">
+									<div className="font-numeric">
 										{DAY_NUMBER_LABEL.format(dayDate(day))}
 									</div>
 								</div>
@@ -263,7 +263,7 @@ export function CalendarPlanningView({
 														})
 													}
 													className={cn(
-														"absolute overflow-hidden rounded-md px-1.5 py-1 text-left shadow-xs transition-[filter] hover:brightness-95",
+														"absolute overflow-hidden rounded-md px-2 py-1 text-left transition-[filter] hover:brightness-95",
 														TONE_CLASS[presentation.tone],
 													)}
 													style={{

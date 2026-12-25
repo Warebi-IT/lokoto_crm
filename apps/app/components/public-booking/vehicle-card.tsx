@@ -27,7 +27,7 @@ export function VehicleCard({
 	return (
 		<Card>
 			<CardContent>
-				<div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+				<div className="flex flex-col gap-4 sm:flex-row sm:items-center">
 					{photo ? (
 						<Image
 							src={photo}

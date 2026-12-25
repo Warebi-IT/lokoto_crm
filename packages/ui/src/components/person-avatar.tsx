@@ -24,7 +24,7 @@ export function PersonAvatar({
 	return (
 		<Avatar size={size} {...props}>
 			{url ? <AvatarImage src={url} alt="" /> : null}
-			<AvatarFallback className="bg-primary/10 text-primary">
+			<AvatarFallback className="bg-primary/10 text-primary-text">
 				{initialsFromName(label)}
 			</AvatarFallback>
 		</Avatar>

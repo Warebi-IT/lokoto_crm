@@ -2,7 +2,7 @@ import { cn } from "@crm/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const emptyVariants = cva(
-	"group/empty flex w-full min-w-0 flex-col items-center justify-center gap-4 rounded-lg border-dashed px-6 py-12 text-center text-balance",
+	"group/empty flex w-full min-w-0 flex-col items-center justify-center gap-4 rounded-xl border-dashed px-6 py-12 text-center text-balance",
 	{
 		variants: {
 			width: {
@@ -51,7 +51,7 @@ const emptyMediaVariants = cva(
 		variants: {
 			variant: {
 				default: "bg-transparent",
-				icon: "flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground [&_svg:not([class*='size-'])]:size-4",
+				icon: "flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground [&_svg:not([class*='size-'])]:size-4",
 			},
 		},
 		defaultVariants: {
@@ -90,7 +90,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
 		<div
 			data-slot="empty-description"
 			className={cn(
-				"text-balance text-xs/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+				"text-balance text-muted-foreground text-sm [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary-text",
 				className,
 			)}
 			{...props}
@@ -99,7 +99,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
 }
 
 const emptyContentVariants = cva(
-	"flex w-full max-w-sm min-w-0 items-center gap-2.5 text-xs text-balance group-data-[width=wide]/empty:max-w-2xl",
+	"flex w-full max-w-sm min-w-0 items-center gap-2 text-sm text-balance group-data-[width=wide]/empty:max-w-2xl",
 	{
 		variants: {
 			layout: {

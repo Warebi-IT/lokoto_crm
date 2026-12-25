@@ -135,7 +135,7 @@ export function ClientIdentity({ contact }: { contact: Contact }) {
 					/>
 				</DetailSheetProperty>
 				<DetailSheetProperty label={t.clients.absences}>
-					<span className="tabular-nums">{contact.noShowCount}</span>
+					<span className="font-numeric">{contact.noShowCount}</span>
 				</DetailSheetProperty>
 				{contact.verificationNote ? (
 					<DetailSheetProperty label={t.clients.motif} wide>

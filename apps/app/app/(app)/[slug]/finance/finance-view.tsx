@@ -230,7 +230,6 @@ export function FinanceView() {
 								xKey="month"
 								height={220}
 								variant="gradient"
-								bloom="high"
 								showLegend
 								formatValue={exact}
 							/>
@@ -254,10 +253,10 @@ export function FinanceView() {
 								centerLabel={t.finance.depenses2}
 								formatValue={exact}
 							/>
-							<ul className="flex flex-col px-5 pb-1 md:px-6">
+							<ul className="flex flex-col px-6 pb-1 md:px-6">
 								{expenseSlices.map((slice) => (
 									<li key={slice.key} className="border-t first:border-t-0">
-										<div className="flex items-center gap-2.5 py-2 text-xs">
+										<div className="flex items-center gap-2 py-2 text-xs">
 											<span
 												aria-hidden
 												className="size-1.5 shrink-0"
@@ -266,7 +265,7 @@ export function FinanceView() {
 											<span className="min-w-0 flex-1 truncate">
 												{slice.label}
 											</span>
-											<span className="w-14 shrink-0 text-right font-medium tabular-nums">
+											<span className="w-14 shrink-0 text-right font-medium font-numeric">
 												{money(slice.value)}
 											</span>
 										</div>
@@ -293,7 +292,6 @@ export function FinanceView() {
 								xKey="month"
 								height={180}
 								variant="gradient"
-								bloom="high"
 								formatValue={(value) => formatPercent(Number(value))}
 							/>
 						</div>
@@ -376,10 +374,10 @@ export function FinanceView() {
 									centerLabel={t.finance.caTotal}
 									formatValue={exact}
 								/>
-								<ul className="flex flex-col px-5 pb-1 md:px-6">
+								<ul className="flex flex-col px-6 pb-1 md:px-6">
 									{segmentSlices.map((slice) => (
 										<li key={slice.key} className="border-t first:border-t-0">
-											<div className="flex items-center gap-2.5 py-2 text-xs">
+											<div className="flex items-center gap-2 py-2 text-xs">
 												<span
 													aria-hidden
 													className="size-1.5 shrink-0"
@@ -388,7 +386,7 @@ export function FinanceView() {
 												<span className="min-w-0 flex-1 truncate">
 													{slice.label}
 												</span>
-												<span className="w-14 shrink-0 text-right font-medium tabular-nums">
+												<span className="w-14 shrink-0 text-right font-medium font-numeric">
 													{money(slice.value)}
 												</span>
 											</div>
@@ -446,10 +444,10 @@ export function FinanceView() {
 									centerLabel={t.finance.topClients2}
 									formatValue={exact}
 								/>
-								<ul className="flex flex-col px-5 pb-1 md:px-6">
+								<ul className="flex flex-col px-6 pb-1 md:px-6">
 									{clientSlices.map((slice) => (
 										<li key={slice.key} className="border-t first:border-t-0">
-											<div className="flex items-center gap-2.5 py-2 text-xs">
+											<div className="flex items-center gap-2 py-2 text-xs">
 												<span
 													aria-hidden
 													className="size-1.5 shrink-0"
@@ -458,7 +456,7 @@ export function FinanceView() {
 												<span className="min-w-0 flex-1 truncate">
 													{slice.label || t.finance.sansNom}
 												</span>
-												<span className="w-14 shrink-0 text-right font-medium tabular-nums">
+												<span className="w-14 shrink-0 text-right font-medium font-numeric">
 													{money(slice.value)}
 												</span>
 											</div>
@@ -507,19 +505,19 @@ function SegmentTable({
 		>
 			{segments.map((segment) => (
 				<SimpleTableRow key={segment.type}>
-					<TableCell className="py-2.5 pl-5 font-medium">
+					<TableCell className="py-2 pl-6 font-medium">
 						{TYPE_LABEL[segment.type] ?? segment.type}
 					</TableCell>
-					<TableCell className="py-2.5 text-right text-muted-foreground tabular-nums">
+					<TableCell className="py-2 text-right text-muted-foreground font-numeric">
 						{formatCount(segment.vehicleCount, t.finance.vehicule)}
 					</TableCell>
-					<TableCell className="py-2.5 text-right tabular-nums">
+					<TableCell className="py-2 text-right font-numeric">
 						{money(segment.revenueCents)}
 					</TableCell>
-					<TableCell className="py-2.5 text-right tabular-nums">
+					<TableCell className="py-2 text-right font-numeric">
 						{money(segment.netCents)}
 					</TableCell>
-					<TableCell className="py-2.5 pr-5 text-right text-muted-foreground tabular-nums">
+					<TableCell className="py-2 pr-6 text-right text-muted-foreground font-numeric">
 						{ratio(segment.netCents, segment.revenueCents)}
 					</TableCell>
 				</SimpleTableRow>
@@ -564,14 +562,14 @@ function VehicleTable({
 					clickable
 					onClick={() => openRecord({ kind: "vehicle", id: vehicle.vehicleId })}
 				>
-					<TableCell className="truncate py-2.5 pl-5 font-medium">
+					<TableCell className="truncate py-2 pl-6 font-medium">
 						{vehicle.make} {vehicle.model}
 						<span className="text-muted-foreground">
 							{" "}
 							· {vehicle.plateNumber}
 						</span>
 					</TableCell>
-					<TableCell className="py-2.5 pr-5 text-right tabular-nums">
+					<TableCell className="py-2 pr-6 text-right font-numeric">
 						{money(metric === "net" ? vehicle.netCents : vehicle.revenueCents)}
 					</TableCell>
 				</SimpleTableRow>
@@ -611,13 +609,13 @@ function ClientTable({
 					clickable
 					onClick={() => openRecord({ kind: "contact", id: client.contactId })}
 				>
-					<TableCell className="truncate py-2.5 pl-5 font-medium">
+					<TableCell className="truncate py-2 pl-6 font-medium">
 						{client.firstName} {client.lastName ?? ""}
 					</TableCell>
-					<TableCell className="py-2.5 text-right text-muted-foreground tabular-nums">
+					<TableCell className="py-2 text-right text-muted-foreground font-numeric">
 						{formatCount(client.contractCount, "contrat")}
 					</TableCell>
-					<TableCell className="py-2.5 pr-5 text-right tabular-nums">
+					<TableCell className="py-2 pr-6 text-right font-numeric">
 						{money(client.revenueCents)}
 					</TableCell>
 				</SimpleTableRow>
@@ -628,7 +626,7 @@ function ClientTable({
 
 function EmptyChart({ label }: { label: string }) {
 	return (
-		<div className="flex flex-1 items-center justify-center px-5 py-10 text-muted-foreground text-sm md:px-6">
+		<div className="flex flex-1 items-center justify-center px-6 py-10 text-muted-foreground text-sm md:px-6">
 			{label}
 		</div>
 	);

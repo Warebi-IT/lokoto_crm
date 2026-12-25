@@ -76,7 +76,7 @@ const RENTAL_CONTRACT_COLUMNS = [
 		id: "vehicle",
 		header: t.contactSheet.vehicule,
 		width: "w-[26%]",
-		className: "pl-5",
+		className: "pl-6",
 	},
 	{ id: "role", header: t.contactSheet.role, width: "w-[16%]" },
 	{ id: "status", header: t.contactSheet.statut, width: "w-[18%]" },
@@ -394,7 +394,7 @@ function WeKnowThem({
 			<DetailSheetProperties>
 				{emails > 0 ? (
 					<DetailSheetProperty label={t.contactSheet.eMails}>
-						<span className="tabular-nums">{emails}</span>
+						<span className="font-numeric">{emails}</span>
 						<span className="text-muted-foreground">
 							{" · "}
 							{lastReplyAt ? (
@@ -411,7 +411,7 @@ function WeKnowThem({
 
 				{meetings > 0 ? (
 					<DetailSheetProperty label={t.contactSheet.rendezVous}>
-						<span className="tabular-nums">{meetings}</span>
+						<span className="font-numeric">{meetings}</span>
 					</DetailSheetProperty>
 				) : null}
 
@@ -455,28 +455,28 @@ function ContactRentalContracts({ contact }: { contact: Contact }) {
 						openRecord({ kind: "rentalContract", id: contract.id })
 					}
 				>
-					<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
+					<TableCell className="truncate py-2 pr-4 pl-6 font-medium">
 						{contract.vehicle.make} {contract.vehicle.model}
 						<span className="text-muted-foreground">
 							{" "}
 							· {contract.vehicle.plateNumber}
 						</span>
 					</TableCell>
-					<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+					<TableCell className="truncate px-4 py-2 text-muted-foreground">
 						{contract.role === "PRIMARY"
 							? t.contactSheet.locataire
 							: t.contactSheet.conducteurAdditionnel}
 					</TableCell>
-					<TableCell className="px-3 py-2.5">
+					<TableCell className="px-4 py-2">
 						<RentalStatusIndicator status={contract.status} />
 					</TableCell>
-					<TableCell className="px-3 py-2.5 text-right">
+					<TableCell className="px-4 py-2 text-right">
 						<MoneyAmount
 							amountCents={contract.totalAmountCents}
 							currency={contract.currency}
 						/>
 					</TableCell>
-					<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+					<TableCell className="truncate px-4 py-2 text-muted-foreground">
 						<LocalDay date={contract.startDate} /> –{" "}
 						<LocalDay date={contract.endDate} />
 					</TableCell>

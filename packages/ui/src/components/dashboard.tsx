@@ -10,7 +10,7 @@ function StatGroup({
 		<div
 			data-slot="stat-group"
 			className={cn(
-				"@container/stats overflow-hidden rounded-xl border bg-card shadow-xs",
+				"@container/stats overflow-hidden rounded-xl border bg-card",
 				className,
 			)}
 			{...props}
@@ -92,13 +92,13 @@ function ChartCard({
 		<div
 			data-slot="chart-card"
 			className={cn(
-				"flex flex-col rounded-xl border bg-card shadow-xs",
+				"flex flex-col rounded-xl border bg-card",
 				className,
 			)}
 			{...props}
 		>
 			{title || description || action ? (
-				<div className="flex items-start justify-between gap-4 p-5 md:p-6">
+				<div className="flex items-start justify-between gap-4 p-6 md:p-6">
 					<div className="flex min-w-0 flex-col gap-1">
 						{title ? (
 							<h3 className="truncate font-medium text-sm">{title}</h3>
@@ -112,11 +112,11 @@ function ChartCard({
 					{action ? <div className="shrink-0">{action}</div> : null}
 				</div>
 			) : null}
-			<div className="flex flex-1 flex-col justify-center pb-5 md:pb-6">
+			<div className="flex flex-1 flex-col justify-center pb-6 md:pb-6">
 				{children}
 			</div>
 			{footer ? (
-				<div className="border-t px-5 py-3 text-muted-foreground text-xs md:px-6">
+				<div className="border-t px-6 py-4 text-muted-foreground text-xs md:px-6">
 					{footer}
 				</div>
 			) : null}
@@ -136,7 +136,7 @@ function KpiCard({
 		<div
 			data-slot="kpi-card"
 			className={cn(
-				"flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-xs md:p-6",
+				"flex flex-col gap-4 rounded-xl border bg-card p-6 md:p-6",
 				className,
 			)}
 			{...props}

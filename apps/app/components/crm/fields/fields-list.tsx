@@ -58,7 +58,7 @@ import { STANDARD_FIELDS } from "./standard-fields";
 
 type Field = RouterOutputs["fields"]["list"][number];
 
-const ROW = "flex items-center gap-2.5 border-b px-5 py-2";
+const ROW = "flex items-center gap-2 border-b px-6 py-2";
 
 function summaryOf(field: Field): string {
 	const parts: string[] = [];
@@ -108,7 +108,7 @@ function DisclosureRow({
 			<CollapsibleTrigger asChild>
 				<button
 					type="button"
-					className="flex w-full items-center gap-2 border-b px-5 py-2.5 text-left"
+					className="flex w-full items-center gap-2 border-b px-6 py-2 text-left"
 				>
 					<Icon
 						icon={ChevronRight}
@@ -194,7 +194,7 @@ export function FieldsList({
 						{standard.map((field) => (
 							<li
 								key={field}
-								className="px-5 py-1 text-muted-foreground text-xs"
+								className="px-6 py-1 text-muted-foreground text-xs"
 							>
 								{field}
 							</li>
@@ -246,7 +246,7 @@ export function FieldsList({
 							</Empty>
 						) : (
 							<>
-								<div className="flex items-center justify-between gap-3 px-5 pt-3.5 pb-2">
+								<div className="flex items-center justify-between gap-4 px-6 pt-4 pb-2">
 									<span className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
 										{CUSTOM_GROUP}
 									</span>
@@ -322,7 +322,7 @@ export function FieldsList({
 									{archived.map((field) => (
 										<li
 											key={field.id}
-											className="flex items-center gap-2.5 px-5 py-2"
+											className="flex items-center gap-2 px-6 py-2"
 										>
 											<span className="flex-1 truncate text-muted-foreground text-xs">
 												{field.label}
@@ -344,7 +344,7 @@ export function FieldsList({
 			</div>
 
 			{live.length > 0 ? (
-				<div className="flex shrink-0 items-center justify-between gap-3 border-t px-5 py-3">
+				<div className="flex shrink-0 items-center justify-between gap-4 border-t px-6 py-4">
 					<Button onClick={onNew}>
 						<Icon icon={Add} data-icon="inline-start" />
 						{NEW_FIELD}

@@ -9,9 +9,9 @@ utiliser le `.env` du dépôt principal (Neon distant).
 
 ## Étapes
 
-- [ ] Organisation (en cours)
-- [ ] 1 Fichiers privés
-- [ ] 2 Fondations
+- [x] Organisation
+- [x] 1 Fichiers privés (commit aac11b8)
+- [x] 2 Fondations
 - [ ] 3 Marque, navigation, connexion
 - [ ] 4 Accueil, contrats, départ, retour
 - [ ] 5 Autres écrans
@@ -26,3 +26,15 @@ utiliser le `.env` du dépôt principal (Neon distant).
   Travail fait dans un worktree séparé pour ne pas toucher au répertoire de l'autre
   session. Le worktree est hors OneDrive.
 - `BDD_URL` du `.env` principal désigne Neon : rien n'est lancé contre elle.
+- Étape 1 : les PDF de contrat et de facture restent téléchargés par tRPC (base64),
+  qui lit désormais le fichier privé s'il existe ; la route /api/files/contracts et
+  /api/files/invoices existe aussi. Les anciens fichiers publics restent lisibles par
+  la route (lecture serveur de l'adresse Blob) jusqu'à la migration.
+- Étape 1 : R3 exige les photos de pièces quand le stockage privé est configuré (et
+  non plus le stockage public).
+- Étape 2 : espacements convertis par règle (padding vers le haut : 3→4, 5→6, 7→8 ;
+  gap et marge : 5→4, 7→6 ; 0.5→1 ; 1.5 et 2.5→2), écrans non relus un par un.
+- Étape 2 : badge par défaut neutre (plus vert plein). Spinner aux formes Comp AI
+  remplacé par un cercle. Ombres de repos retirées.
+- Étape 2 : icônes lucide restantes dans packages/ui (select, checkbox…) non
+  remplacées par Carbon.

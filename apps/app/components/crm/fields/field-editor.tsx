@@ -103,7 +103,7 @@ function optionId(option: { id?: string }, index: number): string {
 	return option.id ?? `draft-${index}`;
 }
 
-const SECTION = "flex flex-col gap-4 border-b px-5 py-4";
+const SECTION = "flex flex-col gap-4 border-b px-6 py-4";
 
 function draftFrom(field: FieldRecord | undefined): Draft {
 	return {
@@ -145,9 +145,9 @@ function Coverage({ field }: { field: FieldRecord }) {
 	const covered = filled >= total;
 
 	return (
-		<div className="shrink-0 border-t px-5 py-3">
-			<div className="flex items-center gap-3 rounded-md bg-muted p-3">
-				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+		<div className="shrink-0 border-t px-6 py-4">
+			<div className="flex items-center gap-4 rounded-md bg-muted p-4">
+				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<StatusIndicator
 						tone="primary"
 						className="font-medium text-foreground"
@@ -267,7 +267,7 @@ export function FieldEditor({
 
 				<div className={SECTION}>
 					<Field orientation="horizontal">
-						<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+						<div className="flex min-w-0 flex-1 flex-col gap-1">
 							<FieldLabel htmlFor={agentId}>{AGENT_LABEL}</FieldLabel>
 							<FieldDescription>{AGENT_HELP}</FieldDescription>
 						</div>
@@ -329,7 +329,7 @@ export function FieldEditor({
 									})
 								}
 							>
-								<div className="flex flex-col gap-1.5">
+								<div className="flex flex-col gap-2">
 									{draft.options.map((option, index) => (
 										<SortableItem
 											key={optionId(option, index)}
@@ -384,7 +384,7 @@ export function FieldEditor({
 					) : null}
 				</div>
 
-				<div className="flex flex-col gap-2.5 border-b px-5 py-4">
+				<div className="flex flex-col gap-2 border-b px-6 py-4">
 					<FieldLabel className="items-center gap-2 font-normal">
 						<Checkbox
 							checked={draft.showOnSheet}
@@ -408,7 +408,7 @@ export function FieldEditor({
 
 			{field ? <Coverage field={field} /> : null}
 
-			<div className="flex shrink-0 items-center gap-2 border-t px-5 py-3">
+			<div className="flex shrink-0 items-center gap-2 border-t px-6 py-4">
 				<Button disabled={saving || draft.label.trim() === ""} onClick={save}>
 					{field ? SAVE : ADD_FIELD}
 				</Button>

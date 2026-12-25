@@ -164,7 +164,7 @@ export function AsyncButtonContent({
 						<m.span
 							key={state.status}
 							aria-hidden={!active}
-							className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+							className="col-start-1 row-start-1 inline-flex items-center justify-center gap-2 whitespace-nowrap"
 							initial={false}
 							animate={{
 								opacity: active ? 1 : 0,

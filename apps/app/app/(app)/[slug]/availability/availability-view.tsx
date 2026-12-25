@@ -82,10 +82,10 @@ export function AvailabilityView() {
 							);
 
 							return (
-								<li key={vehicle.id} className="border-b py-3 last:border-b-0">
+								<li key={vehicle.id} className="border-b py-4 last:border-b-0">
 									<Link
 										href={workspaceUrl(`/vehicles/${vehicle.id}`)}
-										className="flex items-baseline justify-between gap-3 hover:underline"
+										className="flex items-baseline justify-between gap-4 hover:underline"
 									>
 										<span className="min-w-0 truncate">
 											<span className="font-medium">

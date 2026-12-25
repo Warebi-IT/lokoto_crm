@@ -61,7 +61,7 @@ export function AuthHeading({
 	description: ReactNode;
 }) {
 	return (
-		<div className="flex flex-col gap-3 text-left">
+		<div className="flex flex-col gap-4 text-left">
 			<Link href="/" aria-label={t.navigation.accueil} className="flex">
 				<Logo className="size-6 shrink-0" />
 			</Link>

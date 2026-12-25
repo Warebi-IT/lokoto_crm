@@ -30,8 +30,8 @@ export function TablePagination({
 	const rangeEnd = Math.min(page * pageSize, total);
 
 	return (
-		<div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-			<span className="flex items-center gap-2 text-muted-foreground text-xs tabular-nums">
+		<div className="flex shrink-0 flex-wrap items-center justify-between gap-4">
+			<span className="flex items-center gap-2 text-muted-foreground text-sm font-numeric">
 				{loading && <Spinner />}
 				{meta ??
 					(total === 0
@@ -53,7 +53,7 @@ export function TablePagination({
 						<ChevronLeft data-icon="inline-start" />
 						{labels.previous}
 					</Button>
-					<span className="text-muted-foreground text-xs tabular-nums">
+					<span className="text-muted-foreground text-sm font-numeric">
 						{page} / {totalPages}
 					</span>
 					<Button

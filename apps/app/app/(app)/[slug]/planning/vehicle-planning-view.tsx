@@ -116,7 +116,7 @@ export function VehiclePlanningView({
 	const gridTemplateColumns = `14rem repeat(${days.length}, minmax(${columnWidth}, 1fr))`;
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-3">
+		<div className="flex min-h-0 flex-1 flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-2">
 					<Button
@@ -148,7 +148,7 @@ export function VehiclePlanningView({
 					{planning.isFetching && (
 						<Spinner className="size-4 text-muted-foreground" />
 					)}
-					<div className="inline-flex rounded-md border p-0.5">
+					<div className="inline-flex rounded-md border p-1">
 						<Button
 							variant={scale === "week" ? "secondary" : "ghost"}
 							size="sm"
@@ -167,10 +167,10 @@ export function VehiclePlanningView({
 				</div>
 			</div>
 
-			<div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card shadow-xs">
+			<div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card">
 				<div className="grid min-w-max" style={{ gridTemplateColumns }}>
 					<div
-						className="sticky top-0 left-0 z-20 border-b bg-muted px-3 py-2 text-muted-foreground text-xs"
+						className="sticky top-0 left-0 z-20 border-b bg-muted px-4 py-2 text-muted-foreground text-xs"
 						style={{ gridColumn: 1, gridRow: 1 }}
 					>
 						{t.planning.vehicule}
@@ -191,12 +191,12 @@ export function VehiclePlanningView({
 									<div className="capitalize">
 										{DAY_LABEL.format(dayDate(day))}
 									</div>
-									<div className="tabular-nums">
+									<div className="font-numeric">
 										{DAY_NUMBER.format(dayDate(day))}
 									</div>
 								</>
 							) : (
-								<div className="tabular-nums">{Number(day.slice(-2))}</div>
+								<div className="font-numeric">{Number(day.slice(-2))}</div>
 							)}
 						</div>
 					))}
@@ -256,7 +256,7 @@ export function VehiclePlanningView({
 										openRecord({ kind: "rentalContract", id: contract.id })
 									}
 									className={cn(
-										"m-1 flex items-center truncate rounded-md px-2 py-1 text-left text-xs shadow-xs transition-[filter] hover:brightness-95",
+										"m-1 flex items-center truncate rounded-md px-2 py-1 text-left text-xs transition-[filter] hover:brightness-95",
 										TONE_CLASS[presentation.tone],
 									)}
 									style={{
@@ -297,7 +297,7 @@ function VehicleRow({
 			<button
 				type="button"
 				onClick={onOpen}
-				className="sticky left-0 z-10 flex min-w-0 flex-col items-start justify-center border-b bg-card px-3 py-2 text-left hover:bg-muted"
+				className="sticky left-0 z-10 flex min-w-0 flex-col items-start justify-center border-b bg-card px-4 py-2 text-left hover:bg-muted"
 				style={{ gridColumn: 1, gridRow: row }}
 			>
 				<span className="truncate font-medium text-sm">

@@ -92,8 +92,8 @@ export function TimelineEntry({
 	);
 
 	return (
-		<li className="flex gap-2.5 py-2">
-			<span className="mt-0.5 shrink-0 text-muted-foreground">
+		<li className="flex gap-2 py-2">
+			<span className="mt-1 shrink-0 text-muted-foreground">
 				{isTask ? (
 					<Checkbox
 						checked={done}
@@ -115,8 +115,8 @@ export function TimelineEntry({
 			</span>
 
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
-				<div className="flex min-w-0 items-baseline gap-3">
-					<div className="min-w-0 flex-1 space-y-0.5">
+				<div className="flex min-w-0 items-baseline gap-4">
+					<div className="min-w-0 flex-1 space-y-1">
 						{headline ? (
 							<p
 								className={cn(
@@ -148,7 +148,7 @@ export function TimelineEntry({
 
 					<span className="shrink-0 text-muted-foreground">
 						<span className="hidden sm:inline">{author} · </span>
-						<span className="tabular-nums">
+						<span className="font-numeric">
 							<LocalDateTime date={when} options={TIME_OPTIONS} />
 						</span>
 					</span>
@@ -173,7 +173,7 @@ export function TimelineEntry({
 				) : null}
 
 				{footnotes ? (
-					<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
 						{isTask && !done && entry.dueAt ? (
 							<StatusIndicator
 								tone={overdue ? "error" : "info"}

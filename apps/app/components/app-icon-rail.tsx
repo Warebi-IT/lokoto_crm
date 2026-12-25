@@ -174,7 +174,7 @@ function MobileRailLink({
 			asChild
 			variant="ghost"
 			className={cn(
-				"justify-start gap-3 text-muted-foreground",
+				"justify-start gap-4 text-muted-foreground",
 				active &&
 					"bg-muted text-foreground hover:bg-muted hover:text-foreground",
 			)}
@@ -239,7 +239,7 @@ export function AppIconRailFallback() {
 		<nav
 			aria-label={t.navigation.navigationPrincipale}
 			aria-busy="true"
-			className="hidden w-14 shrink-0 flex-col items-center gap-1 rail-surface border-sidebar-border border-r py-3 md:flex [view-transition-name:app-rail]"
+			className="hidden w-14 shrink-0 flex-col items-center gap-1 bg-sidebar border-sidebar-border border-r py-4 md:flex [view-transition-name:app-rail]"
 		>
 			{ITEMS.map((item) => (
 				<Button
@@ -282,7 +282,7 @@ export function AppIconRail() {
 		<>
 			<nav
 				aria-label={t.navigation.navigationPrincipale}
-				className="hidden w-14 shrink-0 flex-col items-center gap-1 rail-surface border-sidebar-border border-r py-3 md:flex [view-transition-name:app-rail]"
+				className="hidden w-14 shrink-0 flex-col items-center gap-1 bg-sidebar border-sidebar-border border-r py-4 md:flex [view-transition-name:app-rail]"
 			>
 				{items.map((item) => (
 					<RailLink
@@ -308,7 +308,7 @@ export function AppIconRail() {
 						</SheetHeader>
 						<nav
 							aria-label={t.navigation.navigationPrincipale}
-							className="flex w-14 shrink-0 flex-col items-center gap-1 border-r py-3"
+							className="flex w-14 shrink-0 flex-col items-center gap-1 border-r py-4"
 						>
 							<Button
 								variant="ghost"

@@ -159,7 +159,7 @@ const CONTRACT_COLUMNS = [
 		id: "renter",
 		header: t.vehicleSheet.client,
 		width: "w-[28%]",
-		className: "pl-5",
+		className: "pl-6",
 	},
 	{ id: "status", header: t.vehicleSheet.statut, width: "w-[18%]" },
 	{ id: "dates", header: t.vehicleSheet.dates, width: "w-[28%]" },
@@ -176,7 +176,7 @@ const MAINTENANCE_COLUMNS = [
 		id: "description",
 		header: t.vehicleSheet.intervention,
 		width: "w-[34%]",
-		className: "pl-5",
+		className: "pl-6",
 	},
 	{ id: "when", header: t.vehicleSheet.date, width: "w-[22%]" },
 	{
@@ -198,7 +198,7 @@ const INCIDENT_COLUMNS = [
 		id: "type",
 		header: t.vehicleSheet.type,
 		width: "w-[16%]",
-		className: "pl-5",
+		className: "pl-6",
 	},
 	{ id: "description", header: t.vehicleSheet.commentaire, width: "w-[30%]" },
 	{ id: "areas", header: t.vehicleSheet.zones, width: "w-[24%]" },
@@ -383,7 +383,7 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 							{vehicle.effectiveDailyRateCents === null ? (
 								<EmptyCellValue />
 							) : (
-								<span className="tabular-nums">
+								<span className="font-numeric">
 									{formatReported(
 										vehicle,
 										vehicle.effectiveDailyRateCents,
@@ -393,7 +393,7 @@ export function VehicleSheet({ vehicleId }: { vehicleId: string }) {
 							)}
 						</DetailSheetStat>
 						<DetailSheetStat label={t.vehicleSheet.kilometrage} icon={Meter}>
-							<span className="tabular-nums">
+							<span className="font-numeric">
 								{vehicle.mileage.toLocaleString("fr-FR")} {t.vehicleSheet.km}
 							</span>
 						</DetailSheetStat>
@@ -719,17 +719,17 @@ function VehicleRentalHistory({ vehicleId }: { vehicleId: string }) {
 						openRecord({ kind: "rentalContract", id: contract.id })
 					}
 				>
-					<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
+					<TableCell className="truncate py-2 pr-4 pl-6 font-medium">
 						{contract.contact.firstName} {contract.contact.lastName ?? ""}
 					</TableCell>
-					<TableCell className="px-3 py-2.5">
+					<TableCell className="px-4 py-2">
 						<RentalStatusIndicator status={contract.status} />
 					</TableCell>
-					<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+					<TableCell className="truncate px-4 py-2 text-muted-foreground">
 						<LocalDay date={contract.startDate} /> –{" "}
 						<LocalDay date={contract.endDate} />
 					</TableCell>
-					<TableCell className="px-3 py-2.5 text-right tabular-nums">
+					<TableCell className="px-4 py-2 text-right font-numeric">
 						{contract.totalAmountCents === null ? (
 							<EmptyCellValue />
 						) : (
@@ -790,10 +790,10 @@ function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
 			<SimpleTable variant="panel" columns={MAINTENANCE_COLUMNS}>
 				{rows.map((record) => (
 					<SimpleTableRow key={record.id}>
-						<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
+						<TableCell className="truncate py-2 pr-4 pl-6 font-medium">
 							{record.description}
 						</TableCell>
-						<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+						<TableCell className="truncate px-4 py-2 text-muted-foreground">
 							{record.completedAt ? (
 								<LocalDay date={record.completedAt} />
 							) : record.scheduledAtDate ? (
@@ -802,10 +802,10 @@ function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
 								<EmptyCellValue />
 							)}
 						</TableCell>
-						<TableCell className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
+						<TableCell className="px-4 py-2 text-right font-numeric text-muted-foreground">
 							{record.odometerAtService ?? <EmptyCellValue />}
 						</TableCell>
-						<TableCell className="px-3 py-2.5 text-right tabular-nums">
+						<TableCell className="px-4 py-2 text-right font-numeric">
 							{record.costCents === null ? (
 								<EmptyCellValue />
 							) : (
@@ -819,7 +819,7 @@ function VehicleMaintenance({ vehicleId }: { vehicleId: string }) {
 				<button
 					type="button"
 					onClick={() => setAdding(true)}
-					className="w-full border-t px-5 py-2 text-left text-muted-foreground text-sm hover:text-foreground"
+					className="w-full border-t px-6 py-2 text-left text-muted-foreground text-sm hover:text-foreground"
 				>
 					{t.vehicleSheet.ajouterUnEntretien}
 				</button>
@@ -1361,20 +1361,20 @@ function ChargeRow({
 
 	return (
 		<SimpleTableRow>
-			<TableCell className="truncate py-2.5 pr-3 font-medium">
+			<TableCell className="truncate py-2 pr-4 font-medium">
 				{charge.label}
 				<span className="text-muted-foreground">
 					{" "}
 					· {t.indicators.categories[charge.category]}
 				</span>
 			</TableCell>
-			<TableCell className="px-3 py-2.5 text-muted-foreground">
+			<TableCell className="px-4 py-2 text-muted-foreground">
 				{
 					CHARGE_FREQUENCY_OPTIONS.find((o) => o.value === charge.frequency)
 						?.label
 				}
 			</TableCell>
-			<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+			<TableCell className="truncate px-4 py-2 text-muted-foreground">
 				<LocalDay date={charge.startDate} />
 				{charge.endDate ? (
 					<>
@@ -1385,7 +1385,7 @@ function ChargeRow({
 					t.vehicleSheet.enCours
 				) : null}
 			</TableCell>
-			<TableCell className="px-3 py-2.5 text-right tabular-nums">
+			<TableCell className="px-4 py-2 text-right font-numeric">
 				{charge.amountCents === null ? (
 					<EmptyCellValue />
 				) : (
@@ -1614,7 +1614,6 @@ function ProfitabilitySection({ vehicleId }: { vehicleId: string }) {
 						xKey="month"
 						height={140}
 						variant="gradient"
-						bloom="low"
 						formatValue={money}
 					/>
 				</div>
@@ -1693,7 +1692,7 @@ function VehicleIncidents({
 				))}
 			</SimpleTable>
 			{adding ? null : (
-				<div className="p-3">
+				<div className="p-4">
 					<Button variant="outline" size="sm" onClick={() => setAdding(true)}>
 						{t.vehicleSheet.signalerUnIncident}
 					</Button>
@@ -1921,18 +1920,18 @@ function IncidentRow({
 	return (
 		<>
 			<SimpleTableRow>
-				<TableCell className="truncate py-2.5 pr-3 pl-5 font-medium">
+				<TableCell className="truncate py-2 pr-4 pl-6 font-medium">
 					{t.vehicleSheet.dommage}
 				</TableCell>
-				<TableCell className="truncate px-3 py-2.5 text-muted-foreground">
+				<TableCell className="truncate px-4 py-2 text-muted-foreground">
 					{incident.description}
 				</TableCell>
-				<TableCell className="px-3 py-2.5 text-muted-foreground">
+				<TableCell className="px-4 py-2 text-muted-foreground">
 					{incident.damageAnnotations.length > 0
 						? t.vehicleSheet.annotatedDamages(incident.damageAnnotations.length)
 						: t.vehicleSheet.nonPrecise}
 				</TableCell>
-				<TableCell className="px-3 py-2.5 text-muted-foreground">
+				<TableCell className="px-4 py-2 text-muted-foreground">
 					{incident.responsibleParty}
 				</TableCell>
 				<TableCell className="py-1 pr-1 text-right">

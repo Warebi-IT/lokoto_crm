@@ -19,7 +19,7 @@ import {
 import { LocalDay } from "@/components/local-date-time";
 import { downloadBase64 } from "@/lib/download";
 import { t } from "@/lib/i18n";
-import { invoiceTone } from "@/lib/invoice-status";
+import { invoiceIcon, invoiceTone } from "@/lib/invoice-status";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
 import type { RouterOutputs } from "@/lib/trpc/types";
@@ -125,7 +125,7 @@ function InvoiceCard({ invoice }: { invoice: Invoice }) {
 	const money = (cents: number) => formatMoney(cents, invoice.currency);
 
 	return (
-		<div className="flex flex-col gap-2 border-b pb-3 text-sm last:border-b-0">
+		<div className="flex flex-col gap-2 border-b pb-4 text-sm last:border-b-0">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<span className="font-medium">
 					{invoice.kind === "CREDIT_NOTE" ? t.billing.avoir : t.billing.facture}{" "}
@@ -139,6 +139,7 @@ function InvoiceCard({ invoice }: { invoice: Invoice }) {
 				</span>
 				<StatusIndicator
 					tone={invoiceTone(invoice.status)}
+					icon={invoiceIcon(invoice.status)}
 					label={t.billing.statuts[invoice.status]}
 				/>
 			</div>
@@ -148,20 +149,20 @@ function InvoiceCard({ invoice }: { invoice: Invoice }) {
 					<span className="text-muted-foreground">
 						{line.label} × {line.quantity}
 					</span>
-					<span className="tabular-nums">{money(line.totalCents)}</span>
+					<span className="font-numeric">{money(line.totalCents)}</span>
 				</div>
 			))}
 			<div className="flex justify-between gap-4 text-muted-foreground">
 				<span>{t.billing.totalHt}</span>
-				<span className="tabular-nums">{money(invoice.subtotalCents)}</span>
+				<span className="font-numeric">{money(invoice.subtotalCents)}</span>
 			</div>
 			<div className="flex justify-between gap-4 text-muted-foreground">
 				<span>{t.billing.tva(invoice.vatRate)}</span>
-				<span className="tabular-nums">{money(invoice.vatCents)}</span>
+				<span className="font-numeric">{money(invoice.vatCents)}</span>
 			</div>
 			<div className="flex justify-between gap-4 font-medium">
 				<span>{t.billing.totalTtc}</span>
-				<span className="tabular-nums">{money(invoice.totalCents)}</span>
+				<span className="font-numeric">{money(invoice.totalCents)}</span>
 			</div>
 
 			<div className="flex flex-wrap gap-2">

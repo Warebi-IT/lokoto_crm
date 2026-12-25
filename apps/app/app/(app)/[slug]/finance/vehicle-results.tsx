@@ -15,7 +15,7 @@ import { downloadText } from "@/lib/download";
 import { t } from "@/lib/i18n";
 import { useTRPC } from "@/lib/trpc/client";
 
-const CELL = "px-3 py-2.5 text-right tabular-nums";
+const CELL = "px-4 py-2 text-right font-numeric";
 
 const AMOUNTS = [
 	["revenueCents", t.indicators.revenus],
@@ -91,7 +91,7 @@ export function VehicleResults() {
 							clickable
 							onClick={() => openRecord({ kind: "vehicle", id: row.vehicleId })}
 						>
-							<TableCell className="truncate px-3 py-2.5 font-medium">
+							<TableCell className="truncate px-4 py-2 font-medium">
 								{row.name}
 								<span className="text-muted-foreground">
 									{" "}
