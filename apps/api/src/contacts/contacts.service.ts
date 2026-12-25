@@ -12,6 +12,7 @@ import {
 	type Prisma,
 	Prisma as PrismaNamespace,
 	type RecordSource,
+	RentalContractStatus,
 } from "@crm/db";
 import { blobEnabled } from "@crm/db/blob";
 import {
@@ -80,10 +81,21 @@ const RENTAL_CONTRACT_SELECT = {
 	status: true,
 	startDate: true,
 	endDate: true,
+	pickupTime: true,
+	returnTime: true,
 	totalAmount: true,
 	currency: true,
 	vehicle: {
-		select: { id: true, plateNumber: true, make: true, model: true },
+		select: {
+			id: true,
+			plateNumber: true,
+			make: true,
+			model: true,
+			type: true,
+			marketCategory: true,
+			color: true,
+			photoUrls: true,
+		},
 	},
 } as const;
 
@@ -106,6 +118,20 @@ const IDENTITY_DOCUMENTS: ContactDocumentType[] = [
 	ContactDocumentType.DRIVERS_LICENSE,
 	ContactDocumentType.ID_CARD,
 ];
+
+const SITUATION_STATUSES = [
+	RentalContractStatus.LATE,
+	RentalContractStatus.ACTIVE,
+	RentalContractStatus.DRAFT,
+	RentalContractStatus.RESERVED,
+	RentalContractStatus.COMPLETED,
+] as const;
+
+function situationRank(contract: { status: RentalContractStatus }) {
+	return SITUATION_STATUSES.indexOf(
+		contract.status as (typeof SITUATION_STATUSES)[number],
+	);
+}
 
 const IDENTITY_FIELDS = [
 	"identityDocumentType",
@@ -235,6 +261,45 @@ export class ContactsService {
 			total,
 			facetCounts,
 		};
+	}
+
+	async situations(contactIds: string[]) {
+		if (contactIds.length === 0) return [];
+
+		const contracts = await this.db.rentalContract.findMany({
+			where: {
+				contactId: { in: contactIds },
+				status: { in: [...SITUATION_STATUSES] },
+			},
+			orderBy: { startDate: "asc" },
+			select: {
+				contactId: true,
+				status: true,
+				startDate: true,
+				endDate: true,
+				pickupTime: true,
+				returnTime: true,
+			},
+		});
+
+		const chosen = new Map<string, (typeof contracts)[number]>();
+		for (const contract of contracts) {
+			const current = chosen.get(contract.contactId);
+			if (!current || situationRank(contract) < situationRank(current)) {
+				chosen.set(contract.contactId, contract);
+			} else if (
+				contract.status === RentalContractStatus.COMPLETED &&
+				current.status === RentalContractStatus.COMPLETED
+			) {
+				chosen.set(contract.contactId, contract);
+			}
+		}
+
+		return [...chosen.values()].map((contract) => ({
+			...contract,
+			startDate: contract.startDate.toISOString(),
+			endDate: contract.endDate.toISOString(),
+		}));
 	}
 
 	async byId(id: string) {
@@ -1301,15 +1366,23 @@ export class ContactsService {
 	private async facetCounts(input: ContactListInput) {
 		const where = this.searchFilter(input.q);
 
-		const [sources] = await Promise.all([
+		const [sources, verifications] = await Promise.all([
 			this.db.contact.groupBy({
 				by: ["source"],
 				where,
 				_count: { _all: true },
 			}),
+			this.db.contact.groupBy({
+				by: ["verification"],
+				where,
+				_count: { _all: true },
+			}),
 		]);
 
-		return { source: countsByKey(sources, "source") };
+		return {
+			source: countsByKey(sources, "source"),
+			verification: countsByKey(verifications, "verification"),
+		};
 	}
 
 	private translate(error: unknown, id: string): unknown {

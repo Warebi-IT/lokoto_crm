@@ -375,6 +375,18 @@ describe("one agency acting with another agency's ids", () => {
 	});
 });
 
+describe("contact situations", () => {
+	it("leave out another organization’s contracts", async () => {
+		const own = await runInTenant(orgA, () =>
+			runAsRole("owner", () => contacts.situations([ids.contact])),
+		);
+		const foreign = await asB(() => contacts.situations([ids.contact]));
+
+		expect(own.map((row) => row.contactId)).toEqual([ids.contact]);
+		expect(foreign).toEqual([]);
+	});
+});
+
 describe("contract balances", () => {
 	it("leave out another organization’s contract", async () => {
 		const own = await runInTenant(orgA, () =>

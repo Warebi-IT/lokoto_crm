@@ -15,6 +15,10 @@ export const contactListInput = listInput.extend({
 
 export type ContactListInput = z.infer<typeof contactListInput>;
 
+export const contactSituationsInput = z.object({
+	contactIds: z.array(z.string().min(1)).max(100),
+});
+
 const genderEnum = z.enum(
 	Object.values(ContactGender) as [ContactGender, ...ContactGender[]],
 );

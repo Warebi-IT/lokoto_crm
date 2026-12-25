@@ -167,7 +167,7 @@ describe("the panel", () => {
 describe("the record sheet", () => {
 	it("keeps the agent tab mounted behind the others", () => {
 		for (const path of [
-			"record-sheet/contact-sheet.tsx",
+			"contact-page/contact-file.tsx",
 			"vehicle-page/vehicle-page.tsx",
 			"contract-page/rental-contract-page.tsx",
 		]) {

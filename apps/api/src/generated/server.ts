@@ -16,7 +16,7 @@ const publicProcedure = t.procedure;
 import { timelineInput, timelineCountsInput, myTasksInput, activityCreateInput, completeInput } from "../activities/activities.contracts";
 import { agentIdInput, agentHistoryInput, agentUpdateInput, agentDeployInput, agentRunNowInput } from "../agent/agents.contracts";
 import { auditListInput } from "../audit/audit.contracts";
-import { contactListInput, contactIdInput, contactOptionsInput, contactPhoneInput, contactVerifyInput, contactSuspendInput, contactCreateInput, contactUpdateArgs, contactBulkInput, factDecisionInput } from "../contacts/contacts.contracts";
+import { contactListInput, contactSituationsInput, contactIdInput, contactOptionsInput, contactPhoneInput, contactVerifyInput, contactSuspendInput, contactCreateInput, contactUpdateArgs, contactBulkInput, factDecisionInput } from "../contacts/contacts.contracts";
 import { conversationListInput, builderResourceSearchInput, conversationIdInput, conversationEventsInput, conversationSaveInput, builderConversationCreateInput, builderConversationSubmitInput, builderQuestionResponseInput, builderResponseRatingInput, sharedConversationInput } from "../conversations/conversations.contracts";
 import { setReportingCurrencyInput, setManualRateInput, removeManualRateInput } from "../currency/currency.contracts";
 import { periodInput } from "../profitability/../dashboard/period";
@@ -131,6 +131,9 @@ const appRouter = t.router({
     list: publicProcedure
       .input(contactListInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ContactsRouter["list"]>>),
+    situations: publicProcedure
+      .input(contactSituationsInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ContactsRouter["situations"]>>),
     byId: publicProcedure
       .input(contactIdInput)
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<ContactsRouter["byId"]>>),

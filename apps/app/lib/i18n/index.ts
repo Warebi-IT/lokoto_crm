@@ -7,6 +7,7 @@ import { bookings } from "./fr/bookings";
 import { clients } from "./fr/clients";
 import { common } from "./fr/common";
 import { connections } from "./fr/connections";
+import { contactPage } from "./fr/contact-page";
 import { contactSheet } from "./fr/contact-sheet";
 import { contacts } from "./fr/contacts";
 import { contractPage } from "./fr/contract-page";
@@ -40,6 +41,7 @@ export const fr = {
 	clients,
 	common,
 	connections,
+	contactPage,
 	contactSheet,
 	contacts,
 	contractPage,

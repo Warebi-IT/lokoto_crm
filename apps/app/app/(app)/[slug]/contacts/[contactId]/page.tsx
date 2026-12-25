@@ -1,13 +1,19 @@
-import { redirect } from "next/navigation";
-import { recordHref } from "@/lib/record-href";
+import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
+import { ContactsScreen } from "../contacts-screen";
 
-export const instant = false;
+export const metadata: Metadata = {
+	title: t.contacts.clients,
+};
 
-export default async function RecordRedirect({
+export default function ContactRoute({
 	params,
-}: {
-	params: Promise<{ slug: string; contactId: string }>;
-}) {
-	const { slug, contactId } = await params;
-	redirect(recordHref(slug, "/contacts", "contact", contactId));
+	searchParams,
+}: PageProps<"/[slug]/contacts/[contactId]">) {
+	return (
+		<ContactsScreen
+			searchParams={searchParams}
+			selectedId={params.then(({ contactId }) => contactId)}
+		/>
+	);
 }

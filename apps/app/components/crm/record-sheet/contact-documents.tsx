@@ -24,6 +24,33 @@ const DOCUMENT_TYPES = [
 	{ value: "PROOF_OF_ADDRESS", label: t.contactSheet.justificatifDeDomicile },
 ] as const;
 
+export function useDocumentUpload(contactId: string, type: string) {
+	const cache = useCrmCache();
+	return useMutation({
+		mutationFn: async (file: File) => {
+			const body = new FormData();
+			body.append("file", file);
+			body.append("type", type);
+			const response = await fetch(`/api/contacts/${contactId}/documents`, {
+				method: "POST",
+				body,
+			});
+			if (!response.ok) {
+				throw new Error(
+					(await uploadErrorMessage(response)) ??
+						t.contactSheet.lEnvoiDuDocumentAEchoue,
+				);
+			}
+			const result = (await response.json()) as { stored: boolean };
+			if (!result.stored) {
+				throw new Error(t.contactSheet.leStockageDesDocumentsNEst);
+			}
+		},
+		onSuccess: () => cache.contact(contactId, { settle: "record" }),
+		onError: (error: Error) => toast.error(error.message),
+	});
+}
+
 export function ContactDocuments({ contact }: { contact: Contact }) {
 	const byType = new Map<string, ContactDocument[]>();
 	for (const document of contact.documents) {
@@ -74,29 +101,7 @@ function DocumentTypeSection({
 	const cache = useCrmCache();
 	const inputId = useId();
 
-	const upload = useMutation({
-		mutationFn: async (file: File) => {
-			const body = new FormData();
-			body.append("file", file);
-			body.append("type", type);
-			const response = await fetch(`/api/contacts/${contactId}/documents`, {
-				method: "POST",
-				body,
-			});
-			if (!response.ok) {
-				throw new Error(
-					(await uploadErrorMessage(response)) ??
-						t.contactSheet.lEnvoiDuDocumentAEchoue,
-				);
-			}
-			const result = (await response.json()) as { stored: boolean };
-			if (!result.stored) {
-				throw new Error(t.contactSheet.leStockageDesDocumentsNEst);
-			}
-		},
-		onSuccess: () => cache.contact(contactId, { settle: "record" }),
-		onError: (error: Error) => toast.error(error.message),
-	});
+	const upload = useDocumentUpload(contactId, type);
 
 	const remove = useMutation({
 		mutationFn: async (documentId: string) => {

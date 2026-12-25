@@ -312,7 +312,11 @@ function NextStepCard({
 		text = t.vehiclePage.disponibleTexte;
 		action = (
 			<Button asChild variant="inverse" className="w-full">
-				<Link href={workspaceUrl("/rental-contracts?new=true")}>
+				<Link
+					href={workspaceUrl(
+						`/rental-contracts?new=true&vehicule=${vehicle.id}`,
+					)}
+				>
 					<Icon icon={Add} data-icon="inline-start" />
 					{t.vehiclePage.reserver}
 				</Link>

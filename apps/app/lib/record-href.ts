@@ -6,7 +6,7 @@ export function recordHref(
 	kind: "contact" | "vehicle" | "rentalContract",
 	id: string,
 ): string {
-	if (kind === "rentalContract" || kind === "vehicle") {
+	if (kind === "rentalContract" || kind === "vehicle" || kind === "contact") {
 		return workspaceUrl(slug, `${list}/${encodeURIComponent(id)}`);
 	}
 	const query = new URLSearchParams({ record: `${kind}:${id}` });

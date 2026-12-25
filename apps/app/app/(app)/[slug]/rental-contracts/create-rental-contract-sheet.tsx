@@ -27,8 +27,19 @@ import { Spinner } from "@crm/ui/components/spinner";
 import { Switch } from "@crm/ui/components/switch";
 import { parseAmount } from "@crm/ui/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { parseAsBoolean, useQueryState } from "nuqs";
-import { type ComponentProps, Suspense, useId, useState } from "react";
+import {
+	parseAsBoolean,
+	parseAsString,
+	useQueryState,
+	useQueryStates,
+} from "nuqs";
+import {
+	type ComponentProps,
+	Suspense,
+	useEffect,
+	useId,
+	useState,
+} from "react";
 import { toast } from "sonner";
 import { contactName } from "@/components/crm/contact-name";
 import { PLACE_OPTIONS } from "@/components/crm/record-sheet/contract-lifecycle";
@@ -78,6 +89,17 @@ function CreateRentalContractForm() {
 	const [pickupTime, setPickupTime] = useState("09:00");
 	const [returnTime, setReturnTime] = useState("18:00");
 	const [pricePerDay, setPricePerDay] = useState("");
+	const [prefill, setPrefill] = useQueryStates({
+		client: parseAsString,
+		vehicule: parseAsString,
+	});
+
+	useEffect(() => {
+		if (!open || (!prefill.client && !prefill.vehicule)) return;
+		if (prefill.client) setContactId(prefill.client);
+		if (prefill.vehicule) setVehicleId(prefill.vehicule);
+		void setPrefill(null);
+	}, [open, prefill, setPrefill]);
 	const [depositAmount, setDepositAmount] = useState("");
 	const [mileageIncludedPerDay, setMileageIncludedPerDay] = useState("");
 	const [mileageRules, setMileageRules] = useState<MileageRuleForm[]>([]);

@@ -17,6 +17,7 @@ import {
 	contactListInput,
 	contactOptionsInput,
 	contactPhoneInput,
+	contactSituationsInput,
 	contactSuspendInput,
 	contactUpdateArgs,
 	contactVerifyInput,
@@ -34,6 +35,11 @@ export class ContactsRouter {
 	@Query({ input: contactListInput })
 	async list(@Input() input: z.infer<typeof contactListInput>) {
 		return this.contacts.list(input);
+	}
+
+	@Query({ input: contactSituationsInput })
+	async situations(@Input("contactIds") contactIds: string[]) {
+		return this.contacts.situations(contactIds);
 	}
 
 	@Query({ input: contactIdInput })
