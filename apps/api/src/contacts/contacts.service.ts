@@ -451,10 +451,13 @@ export class ContactsService {
 			role: "PRIMARY" as const,
 		}));
 
-		const asDriver = driverOn.map(({ role, contract }) => ({
-			...serializeRentalContract(contract),
-			role,
-		}));
+		const primaryIds = new Set(rentalContracts.map((contract) => contract.id));
+		const asDriver = driverOn
+			.filter(({ contract }) => !primaryIds.has(contract.id))
+			.map(({ role, contract }) => ({
+				...serializeRentalContract(contract),
+				role,
+			}));
 
 		const sharedPhoneWith =
 			phoneNormalized === null && contact.phone

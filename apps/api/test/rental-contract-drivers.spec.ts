@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { db } from "@crm/db";
+import { AgentQueueService } from "../src/agent/agent-queue.service";
+import type { AgentTriggerService } from "../src/agent/agent-trigger.service";
+import { ContactsService } from "../src/contacts/contacts.service";
 import { ActivityStampService } from "../src/crm/activity-stamp.service";
 import { ConversionService } from "../src/currency/conversion.service";
 import { FieldsService } from "../src/fields/fields.service";
@@ -14,6 +17,18 @@ const rentalContracts = new RentalContractsService(
 	new ActivityStampService(db),
 	new ConversionService(db),
 	new FieldsService(db, { fieldBackfill: async () => undefined } as never),
+);
+
+const agent = {
+	contactCreated: async () => undefined,
+} as unknown as AgentTriggerService;
+
+const contacts = new ContactsService(
+	db,
+	agent,
+	new AgentQueueService(db),
+	new ActivityStampService(db),
+	new FieldsService(db, agent),
 );
 
 let vehicleId: string;
@@ -115,6 +130,12 @@ describe("bringing an additional driver onto a rental contract", () => {
 		expect(contract.drivers).toHaveLength(1);
 		expect(contract.drivers[0]?.id).toBe(primaryId);
 		expect(contract.drivers[0]?.role).toBe("PRIMARY");
+	});
+
+	it("lists the contract once on the renter's file", async () => {
+		const contact = await contacts.byId(primaryId);
+		const ids = contact.rentalContracts.map((contract) => contract.id);
+		expect(ids.filter((id) => id === contractId)).toHaveLength(1);
 	});
 
 	it("offers everyone not already driving, and nobody already on it", async () => {
