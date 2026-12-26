@@ -77,6 +77,26 @@ Several services do not yet do this; `docs/lokoto-v1-ecarts.md` lists them.
 - **Sign-in never creates an organization.** `resolveActiveOrganization` only returns
   the person's membership; someone without one lands on `/join`.
 - **There is no company code any more.** The `joinCode` column stays, unused.
+- **Everyone else joins by invitation** (`src/team`). `team.invite`, `invitations`,
+  `resend`, `cancel` and `remove` sit behind `AuthMiddleware` and `team.manage`, and
+  every query filters `organizationId` itself: `Invitation` and `Member` are not in
+  `TENANT_MODELS`. One active invitation per address and company, under an advisory
+  lock on the pair; 20 sends or resends per company per day; 7 days of validity, which
+  a resend restarts. The id is 24 random bytes, the link `APP_URL/invitation/<id>`.
+- **The link alone gives nothing.** `team.invitation` is public and shows only the
+  company name and the role, plus a state (valid, expired, cancelled, used, missing,
+  and, signed in, wrong address, unverified address, already a member).
+  `team.accept` locks the invitation row and the same per-user lock as
+  `workspace.create`, checks a verified address equal to the invited one
+  (case-insensitive) and that the person has no company yet, then creates the member,
+  marks the invitation accepted and points the sessions at the company.
+- **Removing access** deletes the member row, cancels that address's pending
+  invitations in the company and deletes the person's sessions. Membership is resolved
+  on every request (`AuthMiddleware` for tRPC, `TenantInterceptor` for files), so the
+  next call is refused either way. Contracts, payments and audit rows stay.
+  Nobody removes themselves, and only an owner removes an owner.
+- **`workspace.members` says, per row, what the viewer may do**: `assignableRoles`
+  and `removable`, from the same rules the service enforces.
 - **One company per person in V1.** Existing double memberships are left as they are.
 - **A request runs in `session.activeOrganizationId`** when the user is a member of it,
   otherwise in their oldest membership (`resolveRequestOrganization`).

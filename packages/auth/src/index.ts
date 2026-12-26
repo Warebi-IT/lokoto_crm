@@ -6,7 +6,11 @@ export {
 	EMAIL_CODE_TTL_SECONDS,
 	settleDeliveries,
 } from "./email-code";
-export { isGoogleConfigured, isMicrosoftConfigured } from "./env";
+export {
+	appUrl,
+	isGoogleConfigured,
+	isMicrosoftConfigured,
+} from "./env";
 export {
 	DISABLED_AUTH_PATHS,
 	type Refusal,

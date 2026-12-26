@@ -27,6 +27,13 @@ export const audit = {
 		ROLE_CHANGED: "Rôle modifié",
 		CLIENT_ANONYMIZED: "Client anonymisé",
 		IDENTITY_REVEALED: "Numéro de pièce consulté",
+		ORGANIZATION_CREATED: "Entreprise créée",
+		INVITATION_SENT: "Invitation envoyée",
+		INVITATION_RESENT: "Invitation renvoyée",
+		INVITATION_CANCELLED: "Invitation annulée",
+		INVITATION_ACCEPTED: "Invitation acceptée",
+		MEMBER_REMOVED: "Accès retiré",
+		VERIFICATION_STATUS_CHANGED: "Statut de vérification modifié",
 	} as Record<string, string>,
 	types: {
 		vehicle: "Véhicule",
@@ -36,6 +43,7 @@ export const audit = {
 		invoice: "Facture",
 		agency: "Agence",
 		member: "Membre",
+		invitation: "Invitation",
 	} as Record<string, string>,
 	champs: {
 		dailyRate: "Tarif par jour",

@@ -1,3 +1,4 @@
+import { safeReturnPath } from "@crm/auth/return-path";
 import type { MailboxProviderId } from "@crm/auth/scopes";
 import type { Metadata } from "next";
 import { redirect, unstable_rethrow } from "next/navigation";
@@ -51,7 +52,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 async function SignIn({
 	searchParams,
 }: Pick<PageProps<"/sign-in">, "searchParams">) {
-	const [session, options, { method }] = await Promise.all([
+	const [session, options, { method, next }] = await Promise.all([
 		getSession().catch((error: unknown) => {
 			unstable_rethrow(error);
 			console.error("Sign-in: could not read the session.", error);
@@ -61,8 +62,10 @@ async function SignIn({
 		searchParams,
 	]);
 
+	const returnTo = safeReturnPath(typeof next === "string" ? next : null);
+
 	if (session) {
-		redirect("/");
+		redirect(returnTo);
 	}
 
 	const configured: MailboxProviderId[] = [];
@@ -102,9 +105,9 @@ async function SignIn({
 				description={t.auth.connectezVousAvecVotreComptePour}
 			/>
 
-			{showSso ? <SsoSignIn providers={providers} /> : null}
+			{showSso ? <SsoSignIn providers={providers} returnTo={returnTo} /> : null}
 			{social.map((provider) => (
-				<SocialSignIn key={provider} provider={provider} />
+				<SocialSignIn key={provider} provider={provider} returnTo={returnTo} />
 			))}
 		</>
 	);

@@ -13,7 +13,7 @@ Branche `feat/lokoto-inscription`, partie de `fix/lokoto-interface-v2-finitions`
 - [x] A. Sécurité de la connexion
 - [x] B. Connexion par code e-mail (serveur ; écrans au lot E)
 - [x] C. Inscription de l'entreprise (serveur, mise en ligne, pages légales ; formulaire au lot E)
-- [ ] D. Équipe
+- [x] D. Équipe
 - [ ] E. Interface
 
 ## Décisions
@@ -36,3 +36,11 @@ Branche `feat/lokoto-inscription`, partie de `fix/lokoto-interface-v2-finitions`
 - Pages `/conditions` et `/confidentialite` : sommaire et « Texte à compléter », bandeau « en cours de rédaction » tant que `LEGAL_TEXTS_READY` vaut `false`.
 - Fixtures mises à jour (règle non affaiblie) : `public-booking.spec.ts`, `marketplace-prep.spec.ts` et `recette/fixture.ts` créent leurs agences `VALIDEE`, puisqu’elles activent la page publique ou la marketplace.
 - Tests du lot C : `apps/api/test/workspace-creation.spec.ts`, 19 tests (règles I2, I3, création simultanée, adresses, quota IP, isolation, mise en ligne, refus avec motif, I9 nom et NINEA, suspension, migration).
+- Lot D : invitations dans `apps/api/src/team` (routeur `team`). Une invitation expirée mais encore « pending » est annulée quand on réinvite la même adresse. Le quota de 20 par jour compte les envois et les renvois.
+- Retrait d’accès : personne ne peut retirer son propre accès, ce qui empêche aussi le dernier propriétaire de partir. Toutes les sessions de la personne sont supprimées (une personne n’a qu’une entreprise en V1).
+- La colonne « Agent de recherche » n’apparaît que si `AGENT_BRIDGE_SECRET` est défini (`workspace.get.researchAgent`) : sans pont, l’agent ne peut pas tourner.
+- Carbon n’a pas de logo WhatsApp : « Partager sur WhatsApp » utilise l’icône `Chat`, comme le bouton WhatsApp de la fiche client.
+- `/sign-in?next=` accepte un chemin interne vérifié par `safeReturnPath` ; le garde du serveur refuse en plus toute adresse de retour externe. La page d’invitation s’en sert.
+- Message « Saisissez le code de votre agence » (ancien code d’entreprise) remplacé par « Votre compte n’est rattaché à aucune entreprise. » dans `AuthMiddleware` et `TenantInterceptor`.
+- `auth.e2e.spec.ts` : le `beforeAll` qui démarre toute l’application a maintenant 30 s au lieu des 5 s par défaut. Il dépassait le délai à chaque passage de la suite complète. Aucune assertion n’a changé.
+- Tests du lot D : `apps/api/test/team.spec.ts`, 16 tests (envoi, doublon, quota, renvoi, annulation, autre entreprise, acceptation avec inscription fermée, mauvaise adresse, adresse non vérifiée, expirée, annulée, utilisée, double acceptation, déjà membre, retrait refusé, retrait effectif pour tRPC et fichiers, contrats conservés).

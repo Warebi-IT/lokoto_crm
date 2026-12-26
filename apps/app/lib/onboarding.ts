@@ -5,6 +5,8 @@ export const ONBOARDING_PATH = "/onboarding";
 
 export const JOIN_PATH = "/join";
 
+export const CREATE_COMPANY_PATH = "/inscription/entreprise";
+
 const GATE_TIMEOUT_MS = 2_000;
 
 export type Gate = "settled" | "required" | "join" | "unknown";

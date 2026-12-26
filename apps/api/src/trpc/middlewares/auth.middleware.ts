@@ -16,7 +16,7 @@ import type {
 } from "../context.types";
 
 export const ORGANIZATION_REQUIRED_MESSAGE =
-	"Saisissez le code de votre agence pour continuer.";
+	"Votre compte n’est rattaché à aucune entreprise.";
 
 @Injectable()
 export class UserMiddleware implements TRPCMiddleware {

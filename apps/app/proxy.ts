@@ -13,11 +13,13 @@ const LANDING_PATH = "/";
 
 const SIGN_IN_PATH = "/sign-in";
 
-const UNGATED = ["/grant-access", "/eve"];
+const UNGATED = ["/grant-access", "/eve", "/invitation"];
 
 const PUBLIC_AGENCY_PAGES = "/a";
 
 const PUBLIC_PAGES = ["/conditions", "/confidentialite"];
+
+const INVITATION_PAGES = "/invitation";
 
 const SECTIONS = ["/contacts", "/vehicles", "/rental-contracts", "/settings"];
 
@@ -35,7 +37,7 @@ export async function proxy(request: NextRequest) {
 	if (
 		getSessionCookie(request, { cookiePrefix: AUTH_COOKIE_PREFIX }) === null
 	) {
-		return isPublic(pathname)
+		return isPublic(pathname) || isUnder(pathname, INVITATION_PAGES)
 			? NextResponse.next()
 			: NextResponse.redirect(new URL(SIGN_IN_PATH, request.nextUrl));
 	}

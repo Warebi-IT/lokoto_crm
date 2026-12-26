@@ -24,7 +24,8 @@ export type AuditEntry = {
 		| "category"
 		| "invoice"
 		| "agency"
-		| "member";
+		| "member"
+		| "invitation";
 	entityId: string;
 	entityLabel?: string | null;
 	before?: Record<string, unknown> | null;

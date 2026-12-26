@@ -31,7 +31,7 @@ describe("Auth (e2e)", () => {
 
 		app = moduleFixture.createNestApplication({ bodyParser: false });
 		await app.init();
-	});
+	}, 30_000);
 
 	afterAll(async () => {
 		await app.close();

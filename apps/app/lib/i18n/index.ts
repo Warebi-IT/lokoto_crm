@@ -29,6 +29,7 @@ import { publicPage } from "./fr/public-page";
 import { rentalContracts } from "./fr/rental-contracts";
 import { settings } from "./fr/settings";
 import { sso } from "./fr/sso";
+import { team } from "./fr/team";
 import { timeline } from "./fr/timeline";
 import { vehiclePage } from "./fr/vehicle-page";
 import { vehicleSheet } from "./fr/vehicle-sheet";
@@ -72,6 +73,7 @@ export const fr = {
 	vehicles,
 	verification,
 	legal,
+	team,
 } as const;
 
 export const t = fr;

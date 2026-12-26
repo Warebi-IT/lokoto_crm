@@ -1,9 +1,11 @@
 import {
 	activeOrganizationOf,
+	assignableRoles,
 	canChangeRole,
 	canRenameWorkspace,
 	isWorkspaceRole,
 	OWNER_ONLY_MESSAGE,
+	removalRefusal,
 	roleChangeRefusal,
 	type WorkspaceRole,
 } from "@crm/auth";
@@ -27,6 +29,7 @@ import {
 	ServiceUnavailableException,
 } from "@nestjs/common";
 import { AgentTriggerService } from "../agent/agent-trigger.service";
+import { bridge } from "../agent/bridge";
 import { changedFields, recordAudit } from "../audit/audit-log";
 import { normalizeDomain } from "../crm/domain";
 import { blankToNull, decimalFromCents, toCents } from "../crm/values";
@@ -74,6 +77,7 @@ export interface Workspace {
 	canRename: boolean;
 	canChangeRoles: boolean;
 	agentEnabled: boolean;
+	researchAgent: boolean;
 }
 
 export type VerificationField = "phone" | "address" | "registration";
@@ -115,6 +119,8 @@ export interface WorkspaceMember {
 	agentEnabled: boolean;
 	joinedAt: string;
 	isViewer: boolean;
+	assignableRoles: WorkspaceRole[];
+	removable: boolean;
 }
 
 export interface AgentUsageSummary {
@@ -202,6 +208,7 @@ export class WorkspaceService {
 			canRename: canRenameWorkspace(role),
 			canChangeRoles: canChangeRole(role),
 			agentEnabled: viewer?.agentEnabled ?? false,
+			researchAgent: bridge() !== null,
 		};
 	}
 
@@ -517,6 +524,7 @@ export class WorkspaceService {
 	): Promise<ListResult<WorkspaceMember>> {
 		const where = this.buildWhere(input);
 		const { skip, take } = paginate(input);
+		const viewerRole = await this.roleOf(userId);
 
 		const [rows, total, roles] = await Promise.all([
 			this.db.member.findMany({
@@ -535,7 +543,7 @@ export class WorkspaceService {
 		]);
 
 		return {
-			rows: rows.map((row) => this.toMember(row, userId)),
+			rows: rows.map((row) => this.toMember(row, userId, viewerRole)),
 			total,
 			facetCounts: { role: countsByKey(roles, "role") },
 		};
@@ -728,17 +736,26 @@ export class WorkspaceService {
 		};
 	}
 
-	private toMember(row: MemberRow, userId: string): WorkspaceMember {
+	private toMember(
+		row: MemberRow,
+		userId: string,
+		viewerRole: WorkspaceRole | null = null,
+	): WorkspaceMember {
+		const role = toRole(row.role);
+		const isViewer = row.userId === userId;
+
 		return {
 			id: row.id,
 			userId: row.userId,
 			name: row.user.name,
 			email: row.user.email,
 			image: row.user.image,
-			role: toRole(row.role),
+			role,
 			agentEnabled: row.agentEnabled,
 			joinedAt: row.createdAt.toISOString(),
-			isViewer: row.userId === userId,
+			isViewer,
+			assignableRoles: assignableRoles(viewerRole, role),
+			removable: !isViewer && removalRefusal(viewerRole, role) === null,
 		};
 	}
 

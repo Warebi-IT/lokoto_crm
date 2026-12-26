@@ -15,7 +15,13 @@ const PROVIDERS = {
 	microsoft: { label: t.auth.continuerAvecMicrosoft, Logo: MicrosoftLogo },
 } as const satisfies Record<MailboxProviderId, unknown>;
 
-export function SocialSignIn({ provider }: { provider: MailboxProviderId }) {
+export function SocialSignIn({
+	provider,
+	returnTo = "/",
+}: {
+	provider: MailboxProviderId;
+	returnTo?: string;
+}) {
 	const [pending, setPending] = useState(false);
 
 	const { label, Logo } = PROVIDERS[provider];
@@ -32,7 +38,7 @@ export function SocialSignIn({ provider }: { provider: MailboxProviderId }) {
 
 		const { error } = await signIn.social({
 			provider,
-			callbackURL: `${origin}/`,
+			callbackURL: `${origin}${returnTo}`,
 			errorCallbackURL: `${origin}/sign-in`,
 		});
 
