@@ -9,6 +9,7 @@ import { decryptIdentity } from "@crm/db/identity-crypto";
 import { requireTenant } from "@crm/db/tenant";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { BusinessRuleError } from "../crm/business-rule";
+import { limitHeavyWork } from "../crm/rate-limit";
 import { InjectDatabase } from "../database/database.constants";
 import {
 	type AgencyParty,
@@ -83,6 +84,7 @@ export class ContractDocumentService {
 	constructor(@InjectDatabase() private readonly db: Db) {}
 
 	async pdf(id: string) {
+		await limitHeavyWork(this.db);
 		const file = await this.file(id);
 
 		return {

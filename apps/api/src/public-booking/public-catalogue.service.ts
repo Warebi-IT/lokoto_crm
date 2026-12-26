@@ -19,6 +19,8 @@ import { runInTenant, runUnscoped } from "@crm/db/tenant";
 import {
 	BadRequestException,
 	ForbiddenException,
+	HttpException,
+	HttpStatus,
 	Injectable,
 	Logger,
 	NotFoundException,
@@ -41,7 +43,11 @@ import {
 } from "../rental-contracts/availability";
 import { coverFloor } from "../vehicles/insurance";
 import { effectiveRate } from "../vehicles/pricing";
-import { consumeBookingQuota } from "./booking-limits";
+import {
+	consumeBookingQuota,
+	PENDING_ONLINE_REQUESTS_PER_AGENCY,
+	TOO_MANY_PENDING_MESSAGE,
+} from "./booking-limits";
 import type { PublicRequestInput } from "./public-booking.contracts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -390,6 +396,20 @@ export class PublicCatalogueService {
 
 			if (!row) {
 				throw new NotFoundException("Ce véhicule n’est pas proposé.");
+			}
+
+			const pending = await this.db.rentalContract.count({
+				where: {
+					channel: RentalChannel.ONLINE,
+					status: RentalContractStatus.DRAFT,
+				},
+			});
+
+			if (pending >= PENDING_ONLINE_REQUESTS_PER_AGENCY) {
+				throw new HttpException(
+					TOO_MANY_PENDING_MESSAGE,
+					HttpStatus.TOO_MANY_REQUESTS,
+				);
 			}
 
 			const price = pricesInFcfa(row, await rowRates(this.db, [row]));

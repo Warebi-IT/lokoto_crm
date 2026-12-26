@@ -35,6 +35,7 @@ import { normalizeDomain } from "../crm/domain";
 import { blankToNull, decimalFromCents, toCents } from "../crm/values";
 import { InjectDatabase } from "../database/database.constants";
 import { assertAllowed } from "../permissions/actor";
+import { detectFileType } from "../storage/file-type";
 import {
 	countsByKey,
 	FACET_ALL,
@@ -539,12 +540,18 @@ export class WorkspaceService {
 			return { stored: false as const, reason: "storage_unavailable" };
 		}
 
-		const extension = file.mimetype === "image/png" ? "png" : "jpg";
+		const detected = detectFileType(file.buffer);
+		if (detected !== "image/png" && detected !== "image/jpeg") {
+			throw new BadRequestException(
+				"Ce fichier n’est pas une vraie image PNG ou JPG. Choisissez un autre fichier.",
+			);
+		}
+		const extension = detected === "image/png" ? "png" : "jpg";
 		const { put } = await import("@vercel/blob");
 		const blob = await put(
 			`agencies/${requireTenant()}/logo.${extension}`,
 			file.buffer,
-			{ access: "public", contentType: file.mimetype, addRandomSuffix: true },
+			{ access: "public", contentType: detected, addRandomSuffix: true },
 		);
 
 		await this.db.organization.update({

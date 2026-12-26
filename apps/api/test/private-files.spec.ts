@@ -57,7 +57,7 @@ mock.module("@vercel/blob", () => ({
 		if (!found || found.access !== options.access) return null;
 		return {
 			statusCode: 200,
-			stream: new Response(found.bytes).body,
+			stream: new Response(new Uint8Array(found.bytes)).body,
 			headers: new Headers(),
 			blob: { contentType: found.contentType, size: found.bytes.length },
 		};

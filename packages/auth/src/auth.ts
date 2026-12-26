@@ -6,7 +6,7 @@ import {
 	betterAuth,
 } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { organization } from "better-auth/plugins/organization";
 import { AUTH_COOKIE_PREFIX } from "./cookies";
@@ -24,7 +24,7 @@ import { env } from "./env";
 import { DISABLED_AUTH_PATHS, refuseAuthRequest } from "./guards";
 import { mailConfigured } from "./mail";
 import { resolveActiveOrganization } from "./organization";
-import { GOOGLE_PROVIDER_ID } from "./scopes";
+import { GOOGLE_PROVIDER_ID, MICROSOFT_PROVIDER_ID } from "./scopes";
 import {
 	isSafeCallbackURL,
 	mayCreateAccount,
@@ -32,6 +32,7 @@ import {
 	signUpOpen,
 } from "./sign-up";
 import { notifySignedIn } from "./signed-in";
+import { emailMatchesSsoDomains } from "./sso-domains";
 import { primaryWorkspaceDomain } from "./workspace";
 
 const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
@@ -129,6 +130,48 @@ const requestGuard = {
 	},
 } satisfies BetterAuthPlugin;
 
+const SERVER_ONLY_PATHS: ReadonlySet<string> = new Set([
+	"/sso/register",
+	"/sso/update-provider",
+	"/sso/delete-provider",
+]);
+
+export function isServerOnlyPath(path: string): boolean {
+	return SERVER_ONLY_PATHS.has(path) || path.startsWith("/organization/");
+}
+
+const BUILT_IN_PROVIDERS: ReadonlySet<string> = new Set([
+	GOOGLE_PROVIDER_ID,
+	MICROSOFT_PROVIDER_ID,
+	"credential",
+]);
+
+async function assertSsoEmailDomain(
+	providerId: string,
+	userId: string,
+): Promise<void> {
+	if (BUILT_IN_PROVIDERS.has(providerId)) return;
+
+	const provider = await db.ssoProvider.findUnique({
+		where: { providerId },
+		select: { domain: true },
+	});
+
+	if (!provider) return;
+
+	const user = await db.user.findUnique({
+		where: { id: userId },
+		select: { email: true },
+	});
+
+	if (!user || !emailMatchesSsoDomains(user.email, provider.domain)) {
+		throw new APIError("FORBIDDEN", {
+			message:
+				"Cette adresse e-mail ne fait pas partie du domaine de ce fournisseur de connexion.",
+		});
+	}
+}
+
 export const auth = betterAuth({
 	appName: "Lokoto",
 	baseURL: env.authUrl,
@@ -180,7 +223,16 @@ export const auth = betterAuth({
 	},
 
 	trustedOrigins: [...env.trustedOrigins],
-	hooks: {},
+	hooks: {
+		before: createAuthMiddleware(async (ctx) => {
+			if (ctx.request && isServerOnlyPath(ctx.path)) {
+				throw new APIError("FORBIDDEN", {
+					message:
+						"Les moyens de connexion se règlent dans les paramètres de l'agence.",
+				});
+			}
+		}),
+	},
 
 	plugins: [
 		requestGuard,
@@ -216,6 +268,15 @@ export const auth = betterAuth({
 	],
 
 	databaseHooks: {
+		account: {
+			create: {
+				before: async (account) => {
+					await assertSsoEmailDomain(account.providerId, account.userId);
+					return { data: account };
+				},
+			},
+		},
+
 		user: {
 			create: {
 				before: async (user) => {

@@ -15,6 +15,7 @@ import { requireTenant } from "@crm/db/tenant";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { recordAudit } from "../audit/audit-log";
 import { BusinessRuleError } from "../crm/business-rule";
+import { limitHeavyWork } from "../crm/rate-limit";
 import { toCents } from "../crm/values";
 import {
 	centsInFcfa,
@@ -592,6 +593,7 @@ export class InvoicesService {
 	}
 
 	async pdf(id: string) {
+		await limitHeavyWork(this.db);
 		const file = await this.file(id);
 
 		return {
@@ -621,6 +623,7 @@ export class InvoicesService {
 	}
 
 	async exportCsv(input: InvoiceListInput) {
+		await limitHeavyWork(this.db);
 		assertAllowed("invoice.charge");
 
 		const rows = await this.db.invoice.findMany({

@@ -2,6 +2,7 @@ import LogoGithub from "@carbon/icons-react/es/LogoGithub";
 import LogoLinkedin from "@carbon/icons-react/es/LogoLinkedin";
 import LogoX from "@carbon/icons-react/es/LogoX";
 import type { CarbonIcon } from "@crm/ui/components/icon";
+import { safeExternalHref } from "./safe-href";
 
 type SocialLink<T> = { key: keyof T; label: string; icon: CarbonIcon };
 
@@ -19,8 +20,9 @@ const CONTACT_LINKS: SocialLink<ContactLinks>[] = [
 
 function present<T>(record: T, links: SocialLink<T>[]) {
 	return links.flatMap((link) => {
-		const href = record[link.key];
-		return typeof href === "string" && href ? [{ ...link, href }] : [];
+		const value = record[link.key];
+		const href = typeof value === "string" ? safeExternalHref(value) : null;
+		return href ? [{ ...link, href }] : [];
 	});
 }
 

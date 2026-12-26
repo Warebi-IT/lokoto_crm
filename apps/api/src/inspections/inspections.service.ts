@@ -1,9 +1,18 @@
 import { type Db, InspectionType, Prisma as PrismaNamespace } from "@crm/db";
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { requireTenant } from "@crm/db/tenant";
+import {
+	BadRequestException,
+	Injectable,
+	Logger,
+	NotFoundException,
+} from "@nestjs/common";
 import { requireOwned } from "../crm/owned";
 import { InjectDatabase } from "../database/database.constants";
 import { RentalContractsService } from "../rental-contracts/rental-contracts.service";
-import type { InspectionCreateInput } from "./inspections.contracts";
+import {
+	type InspectionCreateInput,
+	PRIVATE_PHOTO_URL,
+} from "./inspections.contracts";
 
 const INSPECTED_BY_SELECT = {
 	id: true,
@@ -53,6 +62,14 @@ export class InspectionsService {
 		await requireOwned(this.db, {
 			rentalContractId: input.rentalContractId,
 		});
+
+		const organizationId = requireTenant();
+		for (const url of input.photoUrls ?? []) {
+			const owner = PRIVATE_PHOTO_URL.exec(url)?.[1];
+			if (owner !== undefined && decodeURIComponent(owner) !== organizationId) {
+				throw new BadRequestException("Photo non reconnue.");
+			}
+		}
 
 		if (input.type === InspectionType.CHECK_OUT) {
 			await this.rentalContracts.assertMayDepart(

@@ -1,11 +1,14 @@
 import {
 	auth,
 	canConfigureSso,
+	emailDomain,
 	isGoogleConfigured,
 	isMicrosoftConfigured,
+	isPublicEmailDomain,
 	isWorkspaceRole,
 	mailConfigured,
 	signUpOpen,
+	splitSsoDomains,
 	ssoCallbackBase,
 	ssoCallbackURL,
 	ssoProviderName,
@@ -88,19 +91,6 @@ const STATUS_BY_CODE: Record<string, number> = {
 	UNPROCESSABLE_ENTITY: 400,
 };
 
-function splitDomains(value: string): string[] {
-	return value
-		.split(",")
-		.map((part) =>
-			part
-				.trim()
-				.replace(/^https?:\/\//i, "")
-				.replace(/\/.*$/, ""),
-		)
-		.map((part) => part.toLowerCase())
-		.filter(Boolean);
-}
-
 function lastFour(clientId: unknown): string | null {
 	return typeof clientId === "string" && clientId.length >= 4
 		? clientId.slice(-4)
@@ -128,7 +118,7 @@ function toProvider(row: ProviderRow): SsoProvider {
 		name: ssoProviderName(row.providerId),
 		type: row.samlConfig ? "saml" : "oidc",
 		issuer: row.issuer,
-		domains: splitDomains(row.domain),
+		domains: splitSsoDomains(row.domain),
 		clientIdLastFour: oidc ? lastFour(oidc.clientId) : null,
 		callbackURL: ssoCallbackURL(row.providerId),
 	};
@@ -199,13 +189,15 @@ export class SsoService {
 	): Promise<SsoProvider> {
 		await this.requireConfigurer(userId);
 
-		const domains = splitDomains(input.domain);
+		const domains = splitSsoDomains(input.domain);
 
 		if (domains.length === 0) {
 			throw new BadRequestException(
 				"Indiquez le domaine e-mail de connexion de votre équipe, par exemple agence.sn.",
 			);
 		}
+
+		await this.assertDomainsAllowed(userId, domains);
 
 		await this.call(() =>
 			auth.api.registerSSOProvider({
@@ -300,6 +292,52 @@ export class SsoService {
 
 			throw new InternalServerErrorException(
 				"Impossible de joindre le fournisseur d’identité.",
+			);
+		}
+	}
+
+	private async assertDomainsAllowed(
+		userId: string,
+		domains: string[],
+	): Promise<void> {
+		const publicDomain = domains.find(isPublicEmailDomain);
+
+		if (publicDomain) {
+			throw new BadRequestException(
+				`Le domaine ${publicDomain} est une messagerie publique : indiquez le domaine propre à votre agence.`,
+			);
+		}
+
+		const user = await this.db.user.findUnique({
+			where: { id: userId },
+			select: { email: true },
+		});
+		const ownDomain = user ? emailDomain(user.email) : null;
+		const foreign = domains.find((domain) => domain !== ownDomain);
+
+		if (foreign) {
+			throw new BadRequestException(
+				`Le domaine ${foreign} ne correspond pas à votre adresse e-mail. Seul le domaine de votre propre adresse peut être déclaré.`,
+			);
+		}
+
+		const taken = await this.db.ssoProvider.findMany({
+			where: {
+				NOT: { organizationId: requireTenant() },
+				OR: domains.map((domain) => ({
+					domain: { contains: domain, mode: "insensitive" as const },
+				})),
+			},
+			select: { domain: true },
+		});
+
+		const claimed = domains.find((domain) =>
+			taken.some((row) => splitSsoDomains(row.domain).includes(domain)),
+		);
+
+		if (claimed) {
+			throw new BadRequestException(
+				`Le domaine ${claimed} est déjà utilisé par une autre agence.`,
 			);
 		}
 	}

@@ -43,6 +43,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { LocalRelativeTime } from "@/components/local-date-time";
 import { t } from "@/lib/i18n";
+import { safeExternalHref } from "@/lib/safe-href";
 import { isSyncing, SYNC_POLL_MS } from "@/lib/sync-status";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
@@ -344,7 +345,11 @@ export function GoogleConnection({ connectError }: { connectError?: string }) {
 								{url ? (
 									<AlertAction>
 										<Button variant="contrast" size="xs" asChild>
-											<a href={url} target="_blank" rel="noreferrer">
+											<a
+												href={safeExternalHref(url) ?? undefined}
+												target="_blank"
+												rel="noreferrer"
+											>
 												{t.connections.resoudre}
 												<Icon icon={Launch} data-icon="inline-end" />
 											</a>
