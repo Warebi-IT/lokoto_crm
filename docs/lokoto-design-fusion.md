@@ -117,3 +117,29 @@ aucune adresse de stockage renvoyée.
   demandées.
 - Lancer `bun run --filter=api files:migrate-private` sur une base qui a déjà des
   fichiers publics.
+
+## Mise à jour du 26 décembre 2026
+
+### Lenteur du site (`c17624a`)
+
+| Cause | Correction | Mesure |
+| --- | --- | --- |
+| Le pool de connexions fermait une connexion inactive après 10 s ; la rouvrir vers Neon (Francfort) coûte environ 220 ms | Connexions gardées 5 minutes (`packages/db/src/client.ts`) | 23 ms au lieu de 232 ms après une pause |
+| Chaque appel lisait deux fois l'appartenance à l'agence | Une seule lecture (`resolveRequestMembership`) | Un aller-retour de moins par appel |
+| Le site tournait en mode développement, compilé à la première visite de chaque page | Site lancé en mode production (`bun run build` puis `bun run start`) | Page publique : 0,9 s avant, 0,1 s après |
+
+En mode production, une modification de l'interface demande un nouveau `bun run build`.
+
+### Interface v2
+
+La branche a avancé, sans conflit, jusqu'à `fix/lokoto-interface-v2-finitions`
+(`8fe3274`) : 30 commits de la session design, qui avait déjà intégré `c17624a`.
+Ni migration, ni dépendance, ni variable d'environnement ; un script `demo:access`.
+Les données de démonstration de Neon n'ont pas été rechargées : la nouvelle agence de
+démonstration du script de remplissage n'y figure donc pas.
+
+| Vérification | Résultat |
+| --- | --- |
+| `bun run check-types` | Passe, 13 tâches sur 13 (sans cache) |
+| `bun run test` | Passe : api 456, app 141, agent 209, telemetry 61, db 54, auth 32, env 17, soit 970 tests, 0 échec |
+| Construction de production | Passe |
