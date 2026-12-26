@@ -64,15 +64,20 @@ Several services do not yet do this; `docs/lokoto-v1-ecarts.md` lists them.
 
 ### Membership and the active agency
 
-- **The first account creates the organization** (`WORKSPACE_ID`, the literal
-  `workspace`) and owns it, in `resolveActiveOrganization` (`@crm/auth`), only while
-  the table is empty. It **degrades, never throws**: a throw fails the session create.
-- **Everyone after that joins with a company code.** `workspace.join` takes
-  `Organization.joinCode`, adds a `member` row, points the user's sessions at it, and
-  is throttled to 5 attempts per 10 minutes. There is no invite flow. Owners and admins
-  read and regenerate the code in Settings.
-- **No screen or procedure creates a second organization.**
-  `allowUserToCreateOrganization` is off, so another agency is a row inserted by hand.
+- **A company is created by `workspace.create`**, behind `UserMiddleware`
+  (`WorkspaceCreationService`). Who may: `mayCreateOrganization` (`@crm/auth`), that
+  is `SIGN_UP_OPEN=true` or an address in `ALLOWED_SIGN_IN`. An invitation lets a
+  person in but never lets them create a company.
+- **One transaction, one advisory lock per user** (`workspace-create:<userId>`): a
+  person who already has a membership gets a 409, so a double click makes one company.
+  The id is a random UUID; the slug comes from the name, with `-2`, `-3` on a
+  collision, retried on a unique violation. The creator is `owner`, agent off, no
+  `AgentTask`, and the row is audited `ORGANIZATION_CREATED`. 5 creations per IP per
+  hour, counted in `rateLimit` under a hashed key.
+- **Sign-in never creates an organization.** `resolveActiveOrganization` only returns
+  the person's membership; someone without one lands on `/join`.
+- **There is no company code any more.** The `joinCode` column stays, unused.
+- **One company per person in V1.** Existing double memberships are left as they are.
 - **A request runs in `session.activeOrganizationId`** when the user is a member of it,
   otherwise in their oldest membership (`resolveRequestOrganization`).
 - **A new session starts on the oldest membership**, and there is no agency switcher.
@@ -85,14 +90,36 @@ Several services do not yet do this; `docs/lokoto-v1-ecarts.md` lists them.
   rows before counting. Business procedures (vehicles, contracts, payments) do not
   check the role: any member may call them.
 - **Reads and writes go through tRPC**, not `authClient.organization.*`.
-- **Name and website are required at onboarding** for an owner or admin, in the form
-  *and* in `updateWorkspaceInput`, posting the same `workspace.update` as settings.
+- **The website is optional**, at onboarding and in settings. An empty value stores
+  `null` and queues nothing.
 - **Onboarded state is `onboardedAt` inside the plugin's `metadata` blob**, not a
   column; `isOnboarded`/`markOnboarded` (`@crm/db/workspace`) are the only accessors,
   and `markOnboarded` preserves every other key.
 - **The website queues the agent's `workspace-profile` task** and goes through
   `normalizeDomain`, rejecting null. Stored canonical, so re-saving uncanonically
   counts as a change and re-queues research.
+
+### Verification before going online
+
+`Organization.verificationStatus`: `NON_DEMANDEE`, `EN_ATTENTE`, `VALIDEE`,
+`SUSPENDUE`, with `verificationReason` shown to the company.
+
+- **The tool works from creation.** Only the public page and the marketplace wait.
+- **`workspace.requestVerification`** (`agency.manage`) needs the phone, the address,
+  and the NINEA or the RCCM; it moves `NON_DEMANDEE` to `EN_ATTENTE`. A suspended
+  company cannot ask.
+- **Lokoto decides with `bun run agency:verify <slug> <VALIDEE|REFUSEE|SUSPENDUE> [motif]`**
+  (`src/workspace/agency-verification.ts`). It prints the database host, the name,
+  the NINEA and the RCCM and waits for « oui ». A refusal needs a reason and returns
+  to `NON_DEMANDEE`. Every decision is audited `VERIFICATION_STATUS_CHANGED`.
+- **`updateProfile` refuses to turn the page or the marketplace on** unless `VALIDEE`.
+- **Every public read checks it**: `agencyBySlug`, and `bookableWhere` for both the
+  agency page and the marketplace. A suspended company is off the next request.
+- **Renaming a verified company, or changing its NINEA or RCCM**, answers 409 unless
+  the call carries `acceptReview: true`; then the status goes back to `EN_ATTENTE` and
+  the page and the marketplace are turned off. The settings ask before sending it.
+- **The migration set `VALIDEE` on every agency whose page or marketplace was on**,
+  so nothing online went offline.
 
 ### Gates in `proxy.ts`
 
@@ -102,12 +129,13 @@ to `/onboarding`. There is no Context-key gate and no key form: the key is a row
 in the database.
 
 - **`getSessionCookie()` decides signed-in**; pages still resolve the real session via
-  `requireMailboxAccess()`.
+  `requireSession()`. Gmail and Calendar are never required to use the app.
 - **Nothing is cached in a cookie** — the fact reverts on a database reset while a
   year-long marker insists the gate passed. Cache in the API if cost ever matters.
 - **An unreachable API fails open** (`unknown` lets the request through).
-- **`/sign-in`, `/grant-access`, `/eve` are ungated.** `/sign-in` is the only path a
-  stranger may read; `/` joins it only when `IS_MARKETING` is set.
+- **`/sign-in`, `/grant-access`, `/eve` are ungated.** A stranger may read `/sign-in`,
+  `/a/*`, `/conditions` and `/confidentialite`; `/` joins them only when
+  `IS_MARKETING` is set. `/grant-access` only redirects to `/`.
 
 ### The name is also the URL
 
@@ -150,8 +178,10 @@ self-hoster's admin cannot redeploy.
   so `/grant-access` offers the button they can actually use.
 - `ALLOWED_SIGN_IN` still decides who gets an account, in
   `databaseHooks.user.create.before`, for SSO sign-ups too.
-- `organizationProvisioning: { disabled: true }` — joining an agency is the company
-  code's job, for SSO accounts too.
+- `organizationProvisioning: { disabled: true }` — an SSO account joins an agency by
+  invitation, like everyone else.
+- **When `SIGN_UP_OPEN=true`, SSO is off**: no public provider, registration and SSO
+  sign-in refused by the auth guard, the settings entry hidden.
 
 ## tRPC is the data surface; REST is auth and health only
 

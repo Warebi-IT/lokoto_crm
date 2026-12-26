@@ -13,7 +13,9 @@ import {
 	AuthMiddleware,
 	UserMiddleware,
 } from "../trpc/middlewares/auth.middleware";
+import { requestIp } from "../trpc/request-ip";
 import {
+	createWorkspaceInput,
 	memberListInput,
 	setMemberAgentInput,
 	setMemberRoleInput,
@@ -21,11 +23,14 @@ import {
 	updateWorkspaceInput,
 } from "./workspace.contracts";
 import { WorkspaceService } from "./workspace.service";
+import { WorkspaceCreationService } from "./workspace-creation.service";
 
 @Router({ alias: "workspace" })
 export class WorkspaceRouter {
 	constructor(
 		@Inject(WorkspaceService) private readonly workspace: WorkspaceService,
+		@Inject(WorkspaceCreationService)
+		private readonly creation: WorkspaceCreationService,
 	) {}
 
 	@Query()
@@ -89,5 +94,20 @@ export class WorkspaceRouter {
 	@UseMiddlewares(UserMiddleware)
 	async membership(@Ctx() ctx: UserTrpcContext) {
 		return this.workspace.membership(ctx.user.id);
+	}
+
+	@Mutation({ input: createWorkspaceInput })
+	@UseMiddlewares(UserMiddleware)
+	async create(
+		@Ctx() ctx: UserTrpcContext,
+		@Input() input: z.infer<typeof createWorkspaceInput>,
+	) {
+		return this.creation.create(ctx.user, input, requestIp(ctx));
+	}
+
+	@Mutation()
+	@UseMiddlewares(AuthMiddleware)
+	async requestVerification(@Ctx() ctx: AuthedTrpcContext) {
+		return this.workspace.requestVerification(ctx.user.id);
 	}
 }

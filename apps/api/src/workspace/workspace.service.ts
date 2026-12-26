@@ -7,16 +7,20 @@ import {
 	roleChangeRefusal,
 	type WorkspaceRole,
 } from "@crm/auth";
-import { AuditAction, type Db, type Prisma } from "@crm/db";
+import {
+	AuditAction,
+	type Db,
+	OrganizationVerificationStatus,
+	type Prisma,
+} from "@crm/db";
 import { readAgentPricing } from "@crm/db/agent-usage";
 import { blobEnabled } from "@crm/db/blob";
 import { requireTenant } from "@crm/db/tenant";
 import { isOnboarded, markOnboarded, workspaceSlug } from "@crm/db/workspace";
 import {
 	BadRequestException,
+	ConflictException,
 	ForbiddenException,
-	HttpException,
-	HttpStatus,
 	Injectable,
 	Logger,
 	NotFoundException,
@@ -64,9 +68,37 @@ export interface Workspace {
 	fileStorage: boolean;
 	onboarded: boolean;
 	viewerRole: WorkspaceRole | null;
+	verificationStatus: OrganizationVerificationStatus;
+	verificationReason: string | null;
+	verificationMissing: VerificationField[];
 	canRename: boolean;
 	canChangeRoles: boolean;
 	agentEnabled: boolean;
+}
+
+export type VerificationField = "phone" | "address" | "registration";
+
+export const REVIEW_NEEDED_MESSAGE =
+	"Ce changement remet votre page publique hors ligne le temps d’une nouvelle vérification par Lokoto.";
+
+export const NOT_VERIFIED_MESSAGE =
+	"La page publique et la marketplace s’activent une fois l’entreprise vérifiée par Lokoto.";
+
+function verificationMissing(row: {
+	phone: string | null;
+	address: string | null;
+	ninea: string | null;
+	rccm: string | null;
+}): VerificationField[] {
+	const missing: VerificationField[] = [];
+	if (!row.phone?.trim()) missing.push("phone");
+	if (!row.address?.trim()) missing.push("address");
+	if (!row.ninea?.trim() && !row.rccm?.trim()) missing.push("registration");
+	return missing;
+}
+
+function sameText(a: string | null | undefined, b: string | null | undefined) {
+	return (a ?? "").trim() === (b ?? "").trim();
 }
 
 export type Membership =
@@ -164,6 +196,9 @@ export class WorkspaceService {
 			fileStorage: blobEnabled(),
 			onboarded: isOnboarded(row.metadata),
 			viewerRole: role,
+			verificationStatus: row.verificationStatus,
+			verificationReason: row.verificationReason,
+			verificationMissing: verificationMissing(row),
 			canRename: canRenameWorkspace(role),
 			canChangeRoles: canChangeRole(role),
 			agentEnabled: viewer?.agentEnabled ?? false,
@@ -206,41 +241,160 @@ export class WorkspaceService {
 			throw new ForbiddenException("Seul un gérant peut modifier l’agence.");
 		}
 
-		const before = await this.db.organization.findUnique({
+		const before = await this.db.organization.findUniqueOrThrow({
 			where: { id: requireTenant() },
-			select: { website: true, metadata: true },
+			select: {
+				name: true,
+				website: true,
+				metadata: true,
+				verificationStatus: true,
+			},
 		});
 
-		const website = normalizeDomain(input.website);
+		const typed = input.website?.trim() ?? "";
+		const website = typed ? normalizeDomain(typed) : null;
 
-		if (!website) {
+		if (typed && !website) {
 			throw new BadRequestException(
 				"Ce n’est pas un site web. Saisissez le domaine, par exemple agence.sn.",
 			);
 		}
 
-		await this.db.organization.update({
-			where: { id: requireTenant() },
-			data: {
-				name: input.name,
-				slug: workspaceSlug(input.slug ?? input.name),
-				website,
-				metadata: markOnboarded(before?.metadata ?? null, new Date()),
-			},
+		const review =
+			before.verificationStatus === OrganizationVerificationStatus.VALIDEE &&
+			!sameText(before.name, input.name);
+
+		if (review && !input.acceptReview) {
+			throw new ConflictException(REVIEW_NEEDED_MESSAGE);
+		}
+
+		await this.db.$transaction(async (tx) => {
+			await tx.organization.update({
+				where: { id: requireTenant() },
+				data: {
+					name: input.name,
+					slug: workspaceSlug(input.slug ?? input.name),
+					website,
+					metadata: markOnboarded(before.metadata, new Date()),
+					...(review ? this.reviewFields() : {}),
+				},
+			});
+
+			if (review)
+				await this.auditReview(tx, input.name, before.verificationStatus);
 		});
 
 		this.logger.log({ message: "Workspace updated", userId });
 
-		if (website !== before?.website) {
+		if (website && website !== before.website) {
 			await this.agent.workspaceChanged(
 				website,
-				before?.website
+				before.website
 					? "The company using this CRM changed its website"
 					: "The company using this CRM said what its website is",
 			);
 		}
 
 		return this.get(userId);
+	}
+
+	async requestVerification(userId: string): Promise<Workspace> {
+		assertAllowed(
+			"agency.manage",
+			"Seul un gérant peut demander la vérification de l’entreprise.",
+		);
+
+		await this.db.$transaction(async (tx) => {
+			const [row] = await tx.$queryRaw<
+				{
+					name: string;
+					phone: string | null;
+					address: string | null;
+					ninea: string | null;
+					rccm: string | null;
+					verificationStatus: OrganizationVerificationStatus;
+				}[]
+			>`
+				SELECT name, phone, address, ninea, rccm, "verificationStatus"
+				FROM "organization" WHERE id = ${requireTenant()} FOR UPDATE
+			`;
+
+			if (!row) throw new NotFoundException("Agence introuvable.");
+
+			if (row.verificationStatus === OrganizationVerificationStatus.SUSPENDUE) {
+				throw new ForbiddenException(
+					"Votre entreprise est suspendue : vous ne pouvez pas demander de vérification. Contactez Lokoto.",
+				);
+			}
+
+			if (
+				row.verificationStatus === OrganizationVerificationStatus.EN_ATTENTE
+			) {
+				throw new ConflictException(
+					"Votre demande est déjà en cours d’examen.",
+				);
+			}
+
+			if (row.verificationStatus === OrganizationVerificationStatus.VALIDEE) {
+				throw new ConflictException("Votre entreprise est déjà vérifiée.");
+			}
+
+			if (verificationMissing(row).length > 0) {
+				throw new BadRequestException(
+					"Renseignez le téléphone, l’adresse, et le NINEA ou le RCCM avant de demander la vérification.",
+				);
+			}
+
+			await tx.organization.update({
+				where: { id: requireTenant() },
+				data: {
+					verificationStatus: OrganizationVerificationStatus.EN_ATTENTE,
+					verificationReason: null,
+				},
+			});
+
+			await recordAudit(tx, {
+				action: AuditAction.VERIFICATION_STATUS_CHANGED,
+				entityType: "agency",
+				entityId: requireTenant(),
+				entityLabel: row.name,
+				before: { verificationStatus: row.verificationStatus },
+				after: {
+					verificationStatus: OrganizationVerificationStatus.EN_ATTENTE,
+				},
+			});
+		});
+
+		this.logger.log({ message: "Verification requested", userId });
+
+		return this.get(userId);
+	}
+
+	private reviewFields() {
+		return {
+			verificationStatus: OrganizationVerificationStatus.EN_ATTENTE,
+			verificationReason: null,
+			publicPageEnabled: false,
+			marketplaceVisible: false,
+		};
+	}
+
+	private async auditReview(
+		tx: Prisma.TransactionClient,
+		name: string,
+		before: OrganizationVerificationStatus,
+	) {
+		await recordAudit(tx, {
+			action: AuditAction.VERIFICATION_STATUS_CHANGED,
+			entityType: "agency",
+			entityId: requireTenant(),
+			entityLabel: name,
+			before: { verificationStatus: before },
+			after: {
+				verificationStatus: OrganizationVerificationStatus.EN_ATTENTE,
+				publicPageEnabled: false,
+			},
+		});
 	}
 
 	async updateProfile(
@@ -256,8 +410,32 @@ export class WorkspaceService {
 				airportDeliveryFee: true,
 				addressDeliveryFee: true,
 				vatRate: true,
+				ninea: true,
+				rccm: true,
+				publicPageEnabled: true,
+				marketplaceVisible: true,
+				verificationStatus: true,
 			},
 		});
+
+		const verified =
+			current.verificationStatus === OrganizationVerificationStatus.VALIDEE;
+		const turningOn =
+			(input.publicPageEnabled === true && !current.publicPageEnabled) ||
+			(input.marketplaceVisible === true && !current.marketplaceVisible);
+
+		if (turningOn && !verified) {
+			throw new ForbiddenException(NOT_VERIFIED_MESSAGE);
+		}
+
+		const review =
+			verified &&
+			((input.ninea !== undefined && !sameText(current.ninea, input.ninea)) ||
+				(input.rccm !== undefined && !sameText(current.rccm, input.rccm)));
+
+		if (review && !input.acceptReview) {
+			throw new ConflictException(REVIEW_NEEDED_MESSAGE);
+		}
 		const change = changedFields(current, {
 			airportDeliveryFee:
 				decimalFromCents(input.airportDeliveryFeeCents) ?? undefined,
@@ -295,8 +473,13 @@ export class WorkspaceService {
 					vatRate: input.vatRate,
 					ninea: optionalText(input.ninea),
 					rccm: optionalText(input.rccm),
+					...(review ? this.reviewFields() : {}),
 				},
 			});
+
+			if (review) {
+				await this.auditReview(tx, current.name, current.verificationStatus);
+			}
 		});
 
 		this.logger.log({ message: "Agency profile updated", userId });
@@ -607,6 +790,8 @@ export class WorkspaceService {
 				rccm: true,
 				logo: true,
 				metadata: true,
+				verificationStatus: true,
+				verificationReason: true,
 			},
 		});
 	}

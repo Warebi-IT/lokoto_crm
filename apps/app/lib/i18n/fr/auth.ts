@@ -25,7 +25,7 @@ export const auth = {
 	adresseDeLEspace: "Adresse de l’espace",
 	votreEquipeOuvriraLApplicationA:
 		"Votre équipe ouvrira l’application à cette adresse.",
-	siteWeb: "Site web",
+	siteWeb: "Site web (facultatif)",
 	luUneFoisPourQueChaque:
 		"Lu une fois, pour que chaque réponse tienne compte de votre activité.",
 	continuer: "Continuer",

@@ -17,12 +17,18 @@ const UNGATED = ["/grant-access", "/eve"];
 
 const PUBLIC_AGENCY_PAGES = "/a";
 
+const PUBLIC_PAGES = ["/conditions", "/confidentialite"];
+
 const SECTIONS = ["/contacts", "/vehicles", "/rental-contracts", "/settings"];
 
 export async function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl;
 
-	if (pathname === SIGN_IN_PATH || isUnder(pathname, PUBLIC_AGENCY_PAGES)) {
+	if (
+		pathname === SIGN_IN_PATH ||
+		isUnder(pathname, PUBLIC_AGENCY_PAGES) ||
+		PUBLIC_PAGES.some((page) => isUnder(pathname, page))
+	) {
 		return NextResponse.next();
 	}
 

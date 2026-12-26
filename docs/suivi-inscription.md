@@ -12,7 +12,7 @@ Branche `feat/lokoto-inscription`, partie de `fix/lokoto-interface-v2-finitions`
 
 - [x] A. Sécurité de la connexion
 - [x] B. Connexion par code e-mail (serveur ; écrans au lot E)
-- [ ] C. Inscription de l'entreprise
+- [x] C. Inscription de l'entreprise (serveur, mise en ligne, pages légales ; formulaire au lot E)
 - [ ] D. Équipe
 - [ ] E. Interface
 
@@ -28,3 +28,11 @@ Branche `feat/lokoto-inscription`, partie de `fix/lokoto-interface-v2-finitions`
 - Code e-mail : plugin `email-otp` (6 chiffres, 10 minutes, 5 essais, haché). Les limites (3 par adresse en 15 minutes, 10 par IP en une heure, clés hachées) sont appliquées avant la génération du code, dans le garde HTTP. L’envoi part en arrière-plan et seulement pour un compte existant ou autorisé : la réponse est identique dans tous les cas.
 - Service d’envoi commun : `packages/auth/src/mail.ts` (`sendMail`, `mailConfigured`, `setMailSender` pour les tests). `NotificationService` l’utilise. Sans Resend, `/email-otp/*` répond 404 et `signInOptions.emailCode` vaut `false`.
 - Test complété : `auth.e2e.spec.ts` vérifie la réponse exacte de `signInOptions`, qui a un champ `emailCode` de plus.
+- Migration additive `20270101000000_lokoto_self_sign_up` : statut de vérification et motif, acceptation des conditions (date, version, auteur), 7 actions d’audit. Les agences dont la page ou la marketplace était active passent `VALIDEE`. Pas d’index unique partiel pour « une invitation active par adresse » : Prisma le verrait comme un écart de schéma ; la règle est tenue par un verrou dans le service (lot D).
+- L’organisation n’a pas de colonne devise ni fuseau : FCFA et l’heure de Dakar sont déjà les valeurs de toute l’application. La création fixe la TVA à 18 % (valeur par défaut de la colonne).
+- `workspaceSlug` évitait déjà une adresse réservée en ajoutant `-crm` (« Inscription » donne `inscription-crm`). Je l’ai gardé ; la liste réservée est étendue.
+- `agency:verify` : statuts acceptés `VALIDEE`, `REFUSEE` (retour à `NON_DEMANDEE`, motif obligatoire) et `SUSPENDUE`. Pas de garde « base locale » dans le code : l’équipe Lokoto en aura besoin sur la vraie base, d’où l’affichage de l’hôte et la confirmation. Je ne l’ai lancé que sur `lokoto_vide`. `bun run --filter=api agency:verify` ne transmet pas la saisie au script : la commande documentée est `bun run agency:verify` à la racine.
+- I8 appliqué aussi dans `bookableWhere` pour la page d’agence (`publicPageEnabled` et `VALIDEE`), pas seulement dans `agencyBySlug` : un appel direct au service ne voit rien non plus.
+- Pages `/conditions` et `/confidentialite` : sommaire et « Texte à compléter », bandeau « en cours de rédaction » tant que `LEGAL_TEXTS_READY` vaut `false`.
+- Fixtures mises à jour (règle non affaiblie) : `public-booking.spec.ts`, `marketplace-prep.spec.ts` et `recette/fixture.ts` créent leurs agences `VALIDEE`, puisqu’elles activent la page publique ou la marketplace.
+- Tests du lot C : `apps/api/test/workspace-creation.spec.ts`, 19 tests (règles I2, I3, création simultanée, adresses, quota IP, isolation, mise en ligne, refus avec motif, I9 nom et NINEA, suspension, migration).

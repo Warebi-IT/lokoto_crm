@@ -8,7 +8,7 @@ export const settings = {
 	nom: "Nom",
 	afficheLorsqueLeCrmFaitReference:
 		"Affiché lorsque Lokoto fait référence à votre agence.",
-	siteWeb: "Site web",
+	siteWeb: "Site web (facultatif)",
 	leSiteWebDeVotreAgence: "Le site web de votre agence.",
 	seulUnGerantPeutModifierCes: "Seul un gérant peut modifier ces informations.",
 	connexions: "Connexions",

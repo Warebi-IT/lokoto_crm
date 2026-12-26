@@ -48,6 +48,7 @@ export {
 	PERMISSIONS,
 	type Permission,
 } from "./permissions";
+export { consumeQuota, hashedKey } from "./quota";
 export {
 	CALENDAR_SCOPE,
 	GMAIL_SCOPE,
