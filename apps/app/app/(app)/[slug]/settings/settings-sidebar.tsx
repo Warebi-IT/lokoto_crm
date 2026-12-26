@@ -15,6 +15,8 @@ type SettingsNavItem = {
 
 const ROOT = "/settings";
 
+const SSO_HREF = `${ROOT}/sso`;
+
 const ITEMS: SettingsNavItem[] = [
 	{ title: t.settings.general, href: ROOT },
 	{ title: t.settings.connexions, href: `${ROOT}/connections` },
@@ -22,8 +24,12 @@ const ITEMS: SettingsNavItem[] = [
 	{ title: t.settings.membres, href: `${ROOT}/members` },
 	{ title: t.audit.journal, href: `${ROOT}/audit` },
 	{ title: t.audit.corbeille, href: `${ROOT}/trash` },
-	{ title: "SSO", href: `${ROOT}/sso` },
+	{ title: "SSO", href: SSO_HREF },
 ];
+
+function visibleItems(showSso: boolean): SettingsNavItem[] {
+	return showSso ? ITEMS : ITEMS.filter((item) => item.href !== SSO_HREF);
+}
 
 function isActive(href: string, root: string, pathname: string): boolean {
 	return href === root ? pathname === href : pathname.startsWith(href);
@@ -61,7 +67,9 @@ function NavLink({
 	);
 }
 
-export function SettingsSidebarFallback() {
+export function SettingsSidebarFallback({ showSso }: { showSso: boolean }) {
+	const shown = visibleItems(showSso);
+
 	return (
 		<>
 			<aside className="hidden w-56 shrink-0 border-r md:block [view-transition-name:settings-sidebar]">
@@ -70,7 +78,7 @@ export function SettingsSidebarFallback() {
 					aria-busy="true"
 					className="flex flex-col gap-1 p-4"
 				>
-					{ITEMS.map((item) => (
+					{shown.map((item) => (
 						<Button
 							key={item.href}
 							variant="ghost"
@@ -88,7 +96,7 @@ export function SettingsSidebarFallback() {
 				aria-busy="true"
 				className="flex gap-1 overflow-x-auto border-b p-2 md:hidden [view-transition-name:settings-sidebar]"
 			>
-				{ITEMS.map((item) => (
+				{shown.map((item) => (
 					<Button
 						key={item.href}
 						variant="ghost"
@@ -103,14 +111,18 @@ export function SettingsSidebarFallback() {
 	);
 }
 
-export function SettingsSidebar() {
+export function SettingsSidebar({ showSso }: { showSso: boolean }) {
 	const pathname = usePathname();
 	const workspaceUrl = useWorkspaceUrl();
 
 	const root = workspaceUrl(ROOT);
 	const items = useMemo(
-		() => ITEMS.map((item) => ({ ...item, href: workspaceUrl(item.href) })),
-		[workspaceUrl],
+		() =>
+			visibleItems(showSso).map((item) => ({
+				...item,
+				href: workspaceUrl(item.href),
+			})),
+		[workspaceUrl, showSso],
 	);
 
 	return (

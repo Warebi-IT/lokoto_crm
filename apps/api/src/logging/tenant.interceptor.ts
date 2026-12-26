@@ -40,7 +40,7 @@ export class TenantInterceptor implements NestInterceptor {
 			mergeMap((organizationId) => {
 				if (!organizationId) {
 					throw new ForbiddenException(
-						"Saisissez le code de votre agence pour continuer.",
+						"Votre compte n’est rattaché à aucune entreprise.",
 					);
 				}
 

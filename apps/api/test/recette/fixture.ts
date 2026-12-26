@@ -290,6 +290,7 @@ export function recette(name: string) {
 					createdAt: new Date(),
 					airportDeliveryFee: 5000,
 					publicPageEnabled: true,
+					verificationStatus: "VALIDEE",
 				},
 			});
 		}

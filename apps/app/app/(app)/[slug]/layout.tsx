@@ -7,7 +7,7 @@ import { QuickSwitcher } from "@/components/crm/quick-switcher";
 import { RecordSheetHost } from "@/components/crm/record-sheet/record-sheet-host";
 import { MobileNavProvider } from "@/components/mobile-nav";
 import { t } from "@/lib/i18n";
-import { requireMailboxAccess } from "@/lib/session";
+import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
 
@@ -66,7 +66,7 @@ async function WorkspaceHeader({
 			return null;
 		});
 	const [{ user }, { slug }, workspace] = await Promise.all([
-		requireMailboxAccess(),
+		requireSession(),
 		params,
 		workspacePromise,
 	]);
@@ -88,7 +88,7 @@ async function WorkspaceHeader({
 
 async function Rail() {
 	await connection();
-	const { user } = await requireMailboxAccess();
+	const { user } = await requireSession();
 	await getServerQueryClient()
 		.fetchQuery(getServerTrpc().rentalContracts.pending.queryOptions())
 		.catch((error: unknown) => {

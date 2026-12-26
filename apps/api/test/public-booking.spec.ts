@@ -161,6 +161,7 @@ beforeAll(async () => {
 				slug: id,
 				createdAt: new Date(),
 				publicPageEnabled: true,
+				verificationStatus: "VALIDEE",
 				airportDeliveryFee: 5000,
 				marketplaceVisible: id === orgA,
 			},

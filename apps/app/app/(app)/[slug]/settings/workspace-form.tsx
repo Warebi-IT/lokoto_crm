@@ -27,6 +27,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { toast } from "sonner";
+import { ReviewConfirm } from "@/components/settings/review-confirm";
 import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
@@ -41,13 +42,13 @@ export function WorkspaceForm() {
 
 	const nameId = useId();
 	const websiteId = useId();
-	const codeId = useId();
 
 	const workspace = useQuery(trpc.workspace.get.queryOptions());
 
 	const [draft, setDraft] = useState<{ name: string; website: string } | null>(
 		null,
 	);
+	const [confirming, setConfirming] = useState(false);
 
 	const save = useMutation(
 		trpc.workspace.update.mutationOptions({
@@ -64,19 +65,9 @@ export function WorkspaceForm() {
 		}),
 	);
 
-	const regenerate = useMutation(
-		trpc.workspace.regenerateJoinCode.mutationOptions({
-			onSuccess: async () => {
-				await cache.workspace();
-				toast.success(t.settings.nouveauCodeGenereLAncienNe);
-			},
-			onError: (error) => toast.error(error.message),
-		}),
-	);
-
 	if (!workspace.data) return null;
 
-	const { name, website, canRename, joinCode } = workspace.data;
+	const { name, website, canRename } = workspace.data;
 
 	const values = draft ?? { name, website: website ?? "" };
 	const dirty = values.name !== name || values.website !== (website ?? "");
@@ -84,8 +75,25 @@ export function WorkspaceForm() {
 	const edit = (patch: Partial<typeof values>) =>
 		setDraft({ ...values, ...patch });
 
+	const needsReview =
+		workspace.data.verificationStatus === "VALIDEE" &&
+		values.name.trim() !== name;
+
+	const submit = (acceptReview: boolean) =>
+		save.mutate({
+			name: values.name,
+			website: values.website.trim(),
+			...(acceptReview ? { acceptReview } : {}),
+		});
+
 	return (
 		<Card>
+			<ReviewConfirm
+				open={confirming}
+				onOpenChange={setConfirming}
+				message={t.verification.revueNom}
+				onConfirm={() => submit(true)}
+			/>
 			<CardHeader>
 				<CardTitle>{t.settings.espaceDeTravail}</CardTitle>
 				<CardDescription>{t.settings.leNomEtLeSiteWeb}</CardDescription>
@@ -98,8 +106,7 @@ export function WorkspaceForm() {
 							!canRename ||
 							save.isPending ||
 							!dirty ||
-							values.name.trim() === "" ||
-							values.website.trim() === ""
+							values.name.trim() === ""
 						}
 					>
 						{save.isPending ? <Spinner data-icon="inline-start" /> : null}
@@ -113,10 +120,8 @@ export function WorkspaceForm() {
 					id="workspace"
 					onSubmit={(event) => {
 						event.preventDefault();
-						save.mutate({
-							name: values.name,
-							website: values.website.trim(),
-						});
+						if (needsReview) setConfirming(true);
+						else submit(false);
 					}}
 				>
 					<FieldGroup>
@@ -159,33 +164,6 @@ export function WorkspaceForm() {
 								{t.settings.leSiteWebDeVotreAgence}
 							</FieldDescription>
 						</Field>
-
-						{joinCode ? (
-							<Field>
-								<FieldLabel htmlFor={codeId}>
-									{t.settings.codeDeLEntreprise}
-								</FieldLabel>
-								<InputGroup>
-									<InputGroupInput id={codeId} value={joinCode} readOnly />
-									<InputGroupAddon align="inline-end">
-										<Button
-											type="button"
-											variant="ghost"
-											disabled={regenerate.isPending}
-											onClick={() => regenerate.mutate()}
-										>
-											{regenerate.isPending ? (
-												<Spinner data-icon="inline-start" />
-											) : null}
-											{t.settings.regenerer}
-										</Button>
-									</InputGroupAddon>
-								</InputGroup>
-								<FieldDescription>
-									{t.settings.aDonnerAVosCollaborateursIls}
-								</FieldDescription>
-							</Field>
-						) : null}
 					</FieldGroup>
 				</form>
 

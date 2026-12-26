@@ -4,7 +4,7 @@ import { signOut } from "@crm/auth/client";
 import { toast } from "sonner";
 import { t } from "@/lib/i18n";
 
-export async function signOutAndRedirect() {
+export async function signOutAndRedirect(to = "/sign-in") {
 	const { error } = await signOut();
 
 	if (error) {
@@ -12,5 +12,5 @@ export async function signOutAndRedirect() {
 		return;
 	}
 
-	window.location.assign("/sign-in");
+	window.location.assign(to);
 }

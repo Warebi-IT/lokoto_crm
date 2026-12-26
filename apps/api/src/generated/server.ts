@@ -34,11 +34,12 @@ import { publicCatalogueInput, publicVehicleInput, publicRequestInput } from "..
 import { rentalContractIdInput, signContractInput, decideLateFeeInput, rentalContractListInput, rentalContractPlanningInput, rentalContractCreateInput, closeDisputeInput, waiveDepositInput, rentalContractUpdateArgs, setRentalContractStatusInput, recordPickupInput, recordReturnInput, setDepositStatusInput, rentalContractDriversInput, attachDriverInput, detachDriverInput, setDriverRoleInput, rentalContractBulkOwnerInput, rentalContractBulkInput } from "../rental-contracts/rental-contracts.contracts";
 import { setResearchKeyInput } from "../settings/settings.contracts";
 import { ssoProviderListInput, registerSsoProviderInput, deleteSsoProviderInput } from "../sso/sso.contracts";
+import { inviteMemberInput, invitationIdInput, removeMemberInput } from "../team/team.contracts";
 import { trashListInput, trashRestoreInput } from "../trash/trash.contracts";
 import { vehicleCategoryCreateInput, vehicleCategoryUpdateArgs } from "../vehicle-categories/vehicle-categories.contracts";
 import { vehicleChargesByVehicleInput, vehicleChargeCreateInput, vehicleChargeIdInput } from "../vehicle-charges/vehicle-charges.contracts";
 import { vehicleListInput, vehicleIdInput, vehicleAvailabilityInput, vehicleCatalogInput, vehicleCreateInput, vehicleUpdateArgs, vehicleBulkStatusInput, vehicleBulkInput, vehicleSetFinancingInput, vehicleClearFinancingInput } from "../vehicles/vehicles.contracts";
-import { memberListInput, setMemberAgentInput, updateWorkspaceInput, updateAgencyProfileInput, setMemberRoleInput, joinWorkspaceInput } from "../workspace/workspace.contracts";
+import { memberListInput, setMemberAgentInput, updateWorkspaceInput, updateAgencyProfileInput, setMemberRoleInput, createWorkspaceInput } from "../workspace/workspace.contracts";
 import type { ActivitiesRouter } from "../activities/activities.router";
 import type { AgentsRouter } from "../agent/agents.router";
 import type { AuditRouter } from "../audit/audit.router";
@@ -60,6 +61,7 @@ import type { RentalContractsRouter } from "../rental-contracts/rental-contracts
 import type { SearchRouter } from "../search/search.router";
 import type { SettingsRouter } from "../settings/settings.router";
 import type { SsoRouter } from "../sso/sso.router";
+import type { TeamRouter } from "../team/team.router";
 import type { TrashRouter } from "../trash/trash.router";
 import type { UsersRouter } from "../users/users.router";
 import type { VehicleCategoriesRouter } from "../vehicle-categories/vehicle-categories.router";
@@ -541,6 +543,30 @@ const appRouter = t.router({
       .input(deleteSsoProviderInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<SsoRouter["remove"]>>)
     }),
+  team: t.router({
+    invite: publicProcedure
+      .input(inviteMemberInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TeamRouter["invite"]>>),
+    invitations: publicProcedure
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TeamRouter["invitations"]>>),
+    resend: publicProcedure
+      .input(invitationIdInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TeamRouter["resend"]>>),
+    cancel: publicProcedure
+      .input(invitationIdInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TeamRouter["cancel"]>>),
+    remove: publicProcedure
+      .input(removeMemberInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TeamRouter["remove"]>>),
+    invitation: publicProcedure
+      .input(invitationIdInput)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TeamRouter["invitation"]>>),
+    myInvitations: publicProcedure
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TeamRouter["myInvitations"]>>),
+    accept: publicProcedure
+      .input(invitationIdInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<TeamRouter["accept"]>>)
+    }),
   trash: t.router({
     list: publicProcedure
       .input(trashListInput)
@@ -637,13 +663,15 @@ const appRouter = t.router({
     setMemberRole: publicProcedure
       .input(setMemberRoleInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["setMemberRole"]>>),
+    firstSteps: publicProcedure
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["firstSteps"]>>),
     membership: publicProcedure
       .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["membership"]>>),
-    join: publicProcedure
-      .input(joinWorkspaceInput)
-      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["join"]>>),
-    regenerateJoinCode: publicProcedure
-      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["regenerateJoinCode"]>>)
+    create: publicProcedure
+      .input(createWorkspaceInput)
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["create"]>>),
+    requestVerification: publicProcedure
+      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["requestVerification"]>>)
     })
 });
 

@@ -1,4 +1,5 @@
 import { AUTH_COOKIE_PREFIX } from "@crm/auth/cookies";
+import { signUpOpen } from "@crm/auth/sign-up-open";
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 import { isMarketing } from "@/lib/env";
@@ -13,23 +14,39 @@ const LANDING_PATH = "/";
 
 const SIGN_IN_PATH = "/sign-in";
 
-const UNGATED = ["/grant-access", "/eve"];
+const SIGN_UP_PATH = "/inscription";
+
+const UNGATED = ["/grant-access", "/eve", "/invitation"];
 
 const PUBLIC_AGENCY_PAGES = "/a";
+
+const PUBLIC_PAGES = ["/conditions", "/confidentialite"];
+
+const INVITATION_PAGES = "/invitation";
 
 const SECTIONS = ["/contacts", "/vehicles", "/rental-contracts", "/settings"];
 
 export async function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl;
 
-	if (pathname === SIGN_IN_PATH || isUnder(pathname, PUBLIC_AGENCY_PAGES)) {
+	if (
+		pathname === SIGN_IN_PATH ||
+		isUnder(pathname, PUBLIC_AGENCY_PAGES) ||
+		PUBLIC_PAGES.some((page) => isUnder(pathname, page))
+	) {
 		return NextResponse.next();
 	}
 
 	if (
 		getSessionCookie(request, { cookiePrefix: AUTH_COOKIE_PREFIX }) === null
 	) {
-		return isPublic(pathname)
+		if (pathname === LANDING_PATH && signUpOpen()) {
+			return NextResponse.redirect(new URL(SIGN_UP_PATH, request.nextUrl));
+		}
+
+		return isPublic(pathname) ||
+			isUnder(pathname, INVITATION_PAGES) ||
+			isUnder(pathname, SIGN_UP_PATH)
 			? NextResponse.next()
 			: NextResponse.redirect(new URL(SIGN_IN_PATH, request.nextUrl));
 	}
@@ -37,6 +54,18 @@ export async function proxy(request: NextRequest) {
 	if (isUngated(pathname)) return NextResponse.next();
 
 	const workspace = await readWorkspaceGate(request);
+
+	if (isUnder(pathname, SIGN_UP_PATH)) {
+		if (workspace.gate === "settled" && workspace.slug) {
+			return NextResponse.redirect(
+				new URL(workspaceUrl(workspace.slug), request.nextUrl),
+			);
+		}
+
+		if (workspace.gate === "required") return sendTo(ONBOARDING_PATH, request);
+
+		return NextResponse.next();
+	}
 
 	if (workspace.gate === "join") return sendTo(JOIN_PATH, request);
 

@@ -4,6 +4,8 @@ import {
 	isGoogleConfigured,
 	isMicrosoftConfigured,
 	isWorkspaceRole,
+	mailConfigured,
+	signUpOpen,
 	ssoCallbackBase,
 	ssoCallbackURL,
 	ssoProviderName,
@@ -34,6 +36,7 @@ export interface PublicSsoProvider {
 }
 
 export interface SignInOptions {
+	emailCode: boolean;
 	google: boolean;
 	microsoft: boolean;
 	providers: PublicSsoProvider[];
@@ -50,6 +53,7 @@ export interface SsoProvider {
 }
 
 export interface SsoSettings {
+	available: boolean;
 	canConfigure: boolean;
 	callbackBase: string;
 }
@@ -137,12 +141,22 @@ export class SsoService {
 	constructor(@InjectDatabase() private readonly db: Db) {}
 
 	async signInOptions(): Promise<SignInOptions> {
+		if (signUpOpen()) {
+			return {
+				emailCode: mailConfigured(),
+				google: isGoogleConfigured(),
+				microsoft: false,
+				providers: [],
+			};
+		}
+
 		const rows = await this.db.ssoProvider.findMany({
 			select: { providerId: true },
 			orderBy: { providerId: "asc" },
 		});
 
 		return {
+			emailCode: mailConfigured(),
 			google: isGoogleConfigured(),
 			microsoft: isMicrosoftConfigured(),
 			providers: rows.map((row) => ({
@@ -154,6 +168,7 @@ export class SsoService {
 
 	async settings(userId: string): Promise<SsoSettings> {
 		return {
+			available: !signUpOpen(),
 			canConfigure: canConfigureSso(await this.roleOf(userId)),
 			callbackBase: ssoCallbackBase(),
 		};
@@ -290,6 +305,12 @@ export class SsoService {
 	}
 
 	private async requireConfigurer(userId: string): Promise<void> {
+		if (signUpOpen()) {
+			throw new ForbiddenException(
+				"La connexion par fournisseur d’identité n’est pas proposée.",
+			);
+		}
+
 		if (!canConfigureSso(await this.roleOf(userId))) {
 			throw new ForbiddenException(
 				"Seul un gérant peut modifier les moyens de connexion.",

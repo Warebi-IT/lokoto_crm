@@ -11,7 +11,8 @@ export type MemberListInput = z.infer<typeof memberListInput>;
 
 export const updateWorkspaceInput = z.object({
 	name: z.string().trim().min(1).max(120),
-	website: z.string().trim().min(1).max(255),
+	website: z.string().trim().max(255).optional(),
+	acceptReview: z.boolean().optional(),
 	slug: z
 		.string()
 		.trim()
@@ -54,6 +55,7 @@ export const updateAgencyProfileInput = z.object({
 		.optional(),
 	ninea: profileText(40),
 	rccm: profileText(60),
+	acceptReview: z.boolean().optional(),
 });
 
 export type UpdateAgencyProfileInput = z.infer<typeof updateAgencyProfileInput>;
@@ -73,8 +75,28 @@ export const setMemberAgentInput = z.object({
 
 export type SetMemberAgentInput = z.infer<typeof setMemberAgentInput>;
 
-export const joinWorkspaceInput = z.object({
-	code: z.string().trim().min(1).max(64),
+export const createWorkspaceInput = z.object({
+	name: z
+		.string()
+		.trim()
+		.min(2, "Le nom compte au moins 2 caractères.")
+		.max(120, "Le nom compte au plus 120 caractères."),
+	city: z
+		.string()
+		.trim()
+		.min(1, "Indiquez la ville de l’entreprise.")
+		.max(80, "La ville compte au plus 80 caractères."),
+	phone: z
+		.string()
+		.trim()
+		.min(1, "Indiquez le téléphone de l’entreprise.")
+		.max(20, "Le numéro de téléphone est limité à 20 caractères.")
+		.regex(/^\+?[0-9 ().-]*$/, "Ce numéro de téléphone n’est pas valide."),
+	termsAccepted: z.literal(true, {
+		error: "Acceptez les conditions d’utilisation pour continuer.",
+	}),
+	ninea: z.string().trim().max(40).optional(),
+	rccm: z.string().trim().max(60).optional(),
 });
 
-export type JoinWorkspaceInput = z.infer<typeof joinWorkspaceInput>;
+export type CreateWorkspaceInput = z.infer<typeof createWorkspaceInput>;

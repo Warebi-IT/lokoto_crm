@@ -8,8 +8,12 @@
 		"./client": "./src/client.ts",
 		"./client-ip": "./src/client-ip.ts",
 		"./cookies": "./src/cookies.ts",
+		"./legal": "./src/legal.ts",
+		"./mail": "./src/mail.ts",
 		"./permissions": "./src/permissions.ts",
+		"./return-path": "./src/return-path.ts",
 		"./scopes": "./src/scopes.ts",
+		"./sign-up-open": "./src/sign-up-open.ts",
 		"./workspace": "./src/workspace.ts"
 	},
 	"scripts": {

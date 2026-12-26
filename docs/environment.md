@@ -52,6 +52,20 @@ list, read by the sign-in guard *and* the sync's "which side is external" decisi
 if they drifted a colleague would be refused at the door or filed as a lead. **An empty
 list fails closed.** Parsed on demand. `packages/auth/src/workspace.ts`.
 
+**`SIGN_UP_OPEN`** — self-service sign-up for rental companies, **closed unless the
+value is exactly `true`** (`signUpOpen()`, `packages/auth/src/sign-up.ts`). Closed, a
+new account needs an address in `ALLOWED_SIGN_IN` or a pending, unexpired invitation,
+and an invited person may join their company but not create one. Open, anyone may
+create an account and a company, and **Microsoft and SSO are refused server-side**
+(`packages/auth/src/guards.ts`). In production it stays closed while
+`LEGAL_TEXTS_READY` (`packages/auth/src/legal.ts`) is `false`, whatever the variable
+says.
+
+**`RESEND_API_KEY` + `NOTIFICATION_FROM_EMAIL`** — optional, one sender for every
+e-mail (`packages/auth/src/mail.ts`): the sign-in code, invitations, booking
+notices. Without them the e-mail code is not offered (`/email-otp/*` answers 404),
+an invitation is shared by its link, and Google stays available.
+
 ## Where things are
 
 - **`API_URL`** (`:3001`) mints session cookies and serves `/api/auth/*`;

@@ -16,6 +16,7 @@ import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
 import { AgencyProfileForm } from "./agency-profile-form";
 import { AgentCost } from "./agent-cost";
+import { VerificationCard } from "./verification-card";
 import { WorkspaceForm } from "./workspace-form";
 
 export const metadata: Metadata = {
@@ -61,6 +62,7 @@ async function Settings() {
 		<HydrateClient>
 			<div className="flex w-full max-w-160 flex-col gap-8">
 				<WorkspaceForm />
+				<VerificationCard />
 				<AgencyProfileForm />
 				{manager ? <AgentCost /> : null}
 			</div>

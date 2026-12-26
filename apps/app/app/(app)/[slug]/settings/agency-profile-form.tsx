@@ -25,6 +25,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
+import { ReviewConfirm } from "@/components/settings/review-confirm";
 import { t } from "@/lib/i18n";
 import { useCrmCache } from "@/lib/trpc/cache";
 import { useTRPC } from "@/lib/trpc/client";
@@ -134,6 +135,7 @@ export function AgencyProfileForm() {
 	const mayManage = usePermission("agency.manage");
 	const workspace = useQuery(trpc.workspace.get.queryOptions());
 	const [draft, setDraft] = useState<Draft | null>(null);
+	const [confirming, setConfirming] = useState(false);
 
 	const save = useMutation(
 		trpc.workspace.updateProfile.mutationOptions({
@@ -163,9 +165,31 @@ export function AgencyProfileForm() {
 		rccm: workspace.data.rccm ?? "",
 	};
 	const disabled = !mayManage || save.isPending;
+	const verified = workspace.data.verificationStatus === "VALIDEE";
+	const needsReview =
+		verified &&
+		(values.ninea.trim() !== (workspace.data.ninea ?? "") ||
+			values.rccm.trim() !== (workspace.data.rccm ?? ""));
+
+	const submit = (acceptReview: boolean) => {
+		const { airportDeliveryFee, addressDeliveryFee, vatRate, ...rest } = values;
+		save.mutate({
+			...rest,
+			vatRate: Number(vatRate || 0),
+			airportDeliveryFeeCents: Number(airportDeliveryFee || 0) * 100,
+			addressDeliveryFeeCents: Number(addressDeliveryFee || 0) * 100,
+			...(acceptReview ? { acceptReview } : {}),
+		});
+	};
 
 	return (
 		<Card>
+			<ReviewConfirm
+				open={confirming}
+				onOpenChange={setConfirming}
+				message={t.verification.revueIdentite}
+				onConfirm={() => submit(true)}
+			/>
 			<CardHeader>
 				<CardTitle>{t.marketplace.titre}</CardTitle>
 				<CardDescription>{t.marketplace.description}</CardDescription>
@@ -182,14 +206,8 @@ export function AgencyProfileForm() {
 					id={id}
 					onSubmit={(event) => {
 						event.preventDefault();
-						const { airportDeliveryFee, addressDeliveryFee, vatRate, ...rest } =
-							values;
-						save.mutate({
-							...rest,
-							vatRate: Number(vatRate || 0),
-							airportDeliveryFeeCents: Number(airportDeliveryFee || 0) * 100,
-							addressDeliveryFeeCents: Number(addressDeliveryFee || 0) * 100,
-						});
+						if (needsReview) setConfirming(true);
+						else submit(false);
 					}}
 				>
 					<FieldGroup>
@@ -268,7 +286,7 @@ export function AgencyProfileForm() {
 							<Switch
 								id={`${id}-public`}
 								checked={values.publicPageEnabled}
-								disabled={disabled}
+								disabled={disabled || (!verified && !values.publicPageEnabled)}
 								onCheckedChange={(checked) =>
 									setDraft({ ...values, publicPageEnabled: checked })
 								}
@@ -277,6 +295,11 @@ export function AgencyProfileForm() {
 								{t.marketplace.pagePublique}
 							</FieldLabel>
 						</Field>
+						{verified ? null : (
+							<FieldDescription>
+								{t.verification.pageVerrouillee}
+							</FieldDescription>
+						)}
 						<FieldDescription>
 							{t.marketplace.pagePubliqueAide(`/a/${workspace.data.slug}`)}
 						</FieldDescription>
@@ -285,7 +308,7 @@ export function AgencyProfileForm() {
 							<Switch
 								id={`${id}-visible`}
 								checked={values.marketplaceVisible}
-								disabled={disabled}
+								disabled={disabled || (!verified && !values.marketplaceVisible)}
 								onCheckedChange={(checked) =>
 									setDraft({ ...values, marketplaceVisible: checked })
 								}

@@ -21,6 +21,8 @@ import { fleet } from "./fr/fleet";
 import { handover } from "./fr/handover";
 import { home } from "./fr/home";
 import { indicators } from "./fr/indicators";
+import { inscription } from "./fr/inscription";
+import { legal } from "./fr/legal";
 import { marketplace } from "./fr/marketplace";
 import { navigation } from "./fr/navigation";
 import { planning } from "./fr/planning";
@@ -28,10 +30,12 @@ import { publicPage } from "./fr/public-page";
 import { rentalContracts } from "./fr/rental-contracts";
 import { settings } from "./fr/settings";
 import { sso } from "./fr/sso";
+import { team } from "./fr/team";
 import { timeline } from "./fr/timeline";
 import { vehiclePage } from "./fr/vehicle-page";
 import { vehicleSheet } from "./fr/vehicle-sheet";
 import { vehicles } from "./fr/vehicles";
+import { verification } from "./fr/verification";
 
 export const fr = {
 	agentCost,
@@ -68,6 +72,10 @@ export const fr = {
 	vehiclePage,
 	vehicleSheet,
 	vehicles,
+	verification,
+	legal,
+	team,
+	inscription,
 } as const;
 
 export const t = fr;

@@ -2073,6 +2073,11 @@ model Organization {
   vatRate            Decimal             @default(18) @db.Decimal(5, 2)
   ninea              String?
   rccm               String?
+  verificationStatus OrganizationVerificationStatus @default(NON_DEMANDEE)
+  verificationReason String?
+  termsAcceptedAt    DateTime?
+  termsVersion       String?
+  termsAcceptedById  String?
   invoices           Invoice[]
   invoiceLines       InvoiceLine[]
   invoiceSequences   InvoiceSequence[]
@@ -2170,6 +2175,13 @@ model SsoProvider {
   @@map("ssoProvider")
 }
 
+enum OrganizationVerificationStatus {
+  NON_DEMANDEE
+  EN_ATTENTE
+  VALIDEE
+  SUSPENDUE
+}
+
 enum AuditAction {
   RATE_CHANGED
   BOOKING_CANCELLED
@@ -2184,6 +2196,13 @@ enum AuditAction {
   ROLE_CHANGED
   CLIENT_ANONYMIZED
   IDENTITY_REVEALED
+  ORGANIZATION_CREATED
+  INVITATION_SENT
+  INVITATION_RESENT
+  INVITATION_CANCELLED
+  INVITATION_ACCEPTED
+  MEMBER_REMOVED
+  VERIFICATION_STATUS_CHANGED
 }
 
 model AuditLog {

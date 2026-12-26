@@ -6,6 +6,7 @@ import {
 	type Db,
 	DriverRole,
 	HandoverPlace,
+	OrganizationVerificationStatus,
 	type Prisma,
 	Prisma as PrismaNamespace,
 	RentalChannel,
@@ -237,7 +238,11 @@ export class PublicCatalogueService {
 
 	async agencyBySlug(slug: string) {
 		const agency = await this.db.organization.findFirst({
-			where: { slug, publicPageEnabled: true },
+			where: {
+				slug,
+				publicPageEnabled: true,
+				verificationStatus: OrganizationVerificationStatus.VALIDEE,
+			},
 			select: {
 				id: true,
 				slug: true,
@@ -585,9 +590,17 @@ export class PublicCatalogueService {
 			...(scope.marketplace
 				? {
 						marketplacePublished: true,
-						organization: { marketplaceVisible: true },
+						organization: {
+							marketplaceVisible: true,
+							verificationStatus: OrganizationVerificationStatus.VALIDEE,
+						},
 					}
-				: {}),
+				: {
+						organization: {
+							publicPageEnabled: true,
+							verificationStatus: OrganizationVerificationStatus.VALIDEE,
+						},
+					}),
 			AND: [
 				{
 					OR: [

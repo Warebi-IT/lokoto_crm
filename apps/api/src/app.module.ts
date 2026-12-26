@@ -35,6 +35,7 @@ import { SettingsModule } from "./settings/settings.module";
 import { SsoModule } from "./sso/sso.module";
 import { StorageModule } from "./storage/storage.module";
 import { SyncModule } from "./sync/sync.module";
+import { TeamModule } from "./team/team.module";
 import { TelemetryModule } from "./telemetry/telemetry.module";
 import { TrashModule } from "./trash/trash.module";
 import { TrpcModule } from "./trpc/trpc.module";
@@ -88,6 +89,7 @@ import { WorkspaceModule } from "./workspace/workspace.module";
 		SyncModule,
 		SettingsModule,
 		WorkspaceModule,
+		TeamModule,
 		SsoModule,
 		BackfillModule,
 		TelemetryModule,

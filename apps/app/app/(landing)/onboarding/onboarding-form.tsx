@@ -123,7 +123,6 @@ export function OnboardingForm({ placeholder }: { placeholder: string }) {
 							autoCorrect="off"
 							spellCheck={false}
 							inputMode="url"
-							required
 						/>
 					</InputGroup>
 					<FieldDescription>{t.auth.luUneFoisPourQueChaque}</FieldDescription>

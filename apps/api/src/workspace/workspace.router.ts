@@ -13,8 +13,9 @@ import {
 	AuthMiddleware,
 	UserMiddleware,
 } from "../trpc/middlewares/auth.middleware";
+import { requestIp } from "../trpc/request-ip";
 import {
-	joinWorkspaceInput,
+	createWorkspaceInput,
 	memberListInput,
 	setMemberAgentInput,
 	setMemberRoleInput,
@@ -22,11 +23,14 @@ import {
 	updateWorkspaceInput,
 } from "./workspace.contracts";
 import { WorkspaceService } from "./workspace.service";
+import { WorkspaceCreationService } from "./workspace-creation.service";
 
 @Router({ alias: "workspace" })
 export class WorkspaceRouter {
 	constructor(
 		@Inject(WorkspaceService) private readonly workspace: WorkspaceService,
+		@Inject(WorkspaceCreationService)
+		private readonly creation: WorkspaceCreationService,
 	) {}
 
 	@Query()
@@ -87,23 +91,29 @@ export class WorkspaceRouter {
 	}
 
 	@Query()
+	@UseMiddlewares(AuthMiddleware)
+	async firstSteps() {
+		return this.workspace.firstSteps();
+	}
+
+	@Query()
 	@UseMiddlewares(UserMiddleware)
 	async membership(@Ctx() ctx: UserTrpcContext) {
 		return this.workspace.membership(ctx.user.id);
 	}
 
-	@Mutation({ input: joinWorkspaceInput })
+	@Mutation({ input: createWorkspaceInput })
 	@UseMiddlewares(UserMiddleware)
-	async join(
+	async create(
 		@Ctx() ctx: UserTrpcContext,
-		@Input() input: z.infer<typeof joinWorkspaceInput>,
+		@Input() input: z.infer<typeof createWorkspaceInput>,
 	) {
-		return this.workspace.join(ctx.user.id, input.code);
+		return this.creation.create(ctx.user, input, requestIp(ctx));
 	}
 
 	@Mutation()
 	@UseMiddlewares(AuthMiddleware)
-	async regenerateJoinCode(@Ctx() ctx: AuthedTrpcContext) {
-		return this.workspace.regenerateJoinCode(ctx.user.id);
+	async requestVerification(@Ctx() ctx: AuthedTrpcContext) {
+		return this.workspace.requestVerification(ctx.user.id);
 	}
 }

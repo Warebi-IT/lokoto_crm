@@ -2,20 +2,14 @@ export const settings = {
 	general: "Général",
 	votreAgenceEtLeCoutDe: "Votre agence et le coût de l’agent de recherche.",
 	agenceEnregistree: "Agence enregistrée.",
-	nouveauCodeGenereLAncienNe:
-		"Nouveau code généré. L'ancien ne fonctionne plus.",
 	espaceDeTravail: "Espace de travail",
 	leNomEtLeSiteWeb: "Le nom et le site web de votre agence.",
 	enregistrer: "Enregistrer",
 	nom: "Nom",
 	afficheLorsqueLeCrmFaitReference:
 		"Affiché lorsque Lokoto fait référence à votre agence.",
-	siteWeb: "Site web",
+	siteWeb: "Site web (facultatif)",
 	leSiteWebDeVotreAgence: "Le site web de votre agence.",
-	codeDeLEntreprise: "Code de l'entreprise",
-	regenerer: "Régénérer",
-	aDonnerAVosCollaborateursIls:
-		"À donner à vos collaborateurs : ils le saisissent après leur première connexion pour rejoindre l'agence.",
 	seulUnGerantPeutModifierCes: "Seul un gérant peut modifier ces informations.",
 	connexions: "Connexions",
 	devises: "Devises",

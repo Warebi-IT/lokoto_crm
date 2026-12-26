@@ -1,3 +1,4 @@
+import { can } from "@crm/auth/permissions";
 import { dayInAppZone } from "@crm/ui/lib/format";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
@@ -54,7 +55,17 @@ async function Home() {
 			return null;
 		});
 
+	const workspace = await queryClient
+		.fetchQuery(trpc.workspace.get.queryOptions())
+		.catch((error: unknown) => {
+			unstable_rethrow(error);
+			return null;
+		});
+
 	await Promise.all([
+		can(workspace?.viewerRole ?? null, "team.manage")
+			? settle(queryClient.fetchQuery(trpc.workspace.firstSteps.queryOptions()))
+			: null,
 		settle(
 			queryClient.fetchQuery(
 				trpc.rentalContracts.list.queryOptions(inputs.pending),

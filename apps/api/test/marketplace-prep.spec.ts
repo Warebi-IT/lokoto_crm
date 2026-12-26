@@ -56,7 +56,13 @@ beforeAll(async () => {
 
 	for (const id of [orgA, orgB]) {
 		await db.organization.create({
-			data: { id, name: id, slug: id, createdAt: new Date() },
+			data: {
+				id,
+				name: id,
+				slug: id,
+				createdAt: new Date(),
+				verificationStatus: "VALIDEE",
+			},
 		});
 	}
 

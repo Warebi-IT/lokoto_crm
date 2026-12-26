@@ -1,32 +1,44 @@
 import { sso } from "@better-auth/sso";
 import { db } from "@crm/db";
-import { type BetterAuthOptions, betterAuth } from "better-auth";
+import {
+	type BetterAuthOptions,
+	type BetterAuthPlugin,
+	betterAuth,
+} from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { organization } from "better-auth/plugins/organization";
 import { AUTH_COOKIE_PREFIX } from "./cookies";
+import {
+	clientIpOf,
+	consumeCodeQuota,
+	deliverSignInCode,
+	EMAIL_CODE_ATTEMPTS,
+	EMAIL_CODE_LENGTH,
+	EMAIL_CODE_TTL_SECONDS,
+	SEND_CODE_PATH,
+	SIGN_IN_CODE_PATH,
+} from "./email-code";
 import { env } from "./env";
+import { DISABLED_AUTH_PATHS, refuseAuthRequest } from "./guards";
+import { mailConfigured } from "./mail";
 import { resolveActiveOrganization } from "./organization";
+import { GOOGLE_PROVIDER_ID } from "./scopes";
 import {
-	GOOGLE_PROVIDER_ID,
-	MICROSOFT_PROVIDER_ID,
-	MICROSOFT_SYNC_SCOPES,
-	SYNC_SCOPES,
-} from "./scopes";
+	isSafeCallbackURL,
+	mayCreateAccount,
+	nameFromEmail,
+	signUpOpen,
+} from "./sign-up";
 import { notifySignedIn } from "./signed-in";
-import {
-	hasSignInAllowList,
-	isWorkspaceEmail,
-	primaryWorkspaceDomain,
-} from "./workspace";
+import { primaryWorkspaceDomain } from "./workspace";
 
 const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
 
 if (env.google) {
 	socialProviders.google = {
 		...env.google,
-
-		scope: [...SYNC_SCOPES],
 
 		accessType: "offline",
 
@@ -40,8 +52,6 @@ if (env.microsoft) {
 		clientSecret: env.microsoft.clientSecret,
 		tenantId: env.microsoft.tenantId,
 
-		scope: [...MICROSOFT_SYNC_SCOPES],
-
 		prompt: "select_account",
 
 		disableProfilePhoto: true,
@@ -52,8 +62,75 @@ if (env.microsoft) {
 	};
 }
 
+const AUTH_BASE_PATH = "/api/auth";
+
+function authPath(request: Request): string {
+	const pathname = new URL(request.url).pathname;
+	const index = pathname.indexOf(AUTH_BASE_PATH);
+	const path =
+		index === -1 ? pathname : pathname.slice(index + AUTH_BASE_PATH.length);
+	return path.replace(/\/+$/, "") || "/";
+}
+
+async function requestBody(request: Request): Promise<unknown> {
+	if (request.method !== "POST") return undefined;
+	try {
+		return await request.clone().json();
+	} catch {
+		return undefined;
+	}
+}
+
+function refuse(status: number, message: string) {
+	return {
+		response: new Response(JSON.stringify({ message }), {
+			status,
+			headers: { "content-type": "application/json" },
+		}),
+	};
+}
+
+async function refuseEmailCode(request: Request, path: string, body: unknown) {
+	if (path !== SEND_CODE_PATH && path !== SIGN_IN_CODE_PATH) return null;
+
+	if (!mailConfigured()) return refuse(404, "Not Found");
+
+	if (path !== SEND_CODE_PATH) return null;
+
+	const fields = (body ?? {}) as { email?: unknown; type?: unknown };
+
+	if (fields.type !== "sign-in" || typeof fields.email !== "string") {
+		return refuse(400, "Saisissez une adresse e-mail valide.");
+	}
+
+	if (!(await consumeCodeQuota(fields.email, clientIpOf(request)))) {
+		return refuse(
+			429,
+			"Trop de codes demandés. Réessayez dans quelques minutes.",
+		);
+	}
+
+	return null;
+}
+
+const requestGuard = {
+	id: "lokoto-request-guard",
+	async onRequest(request: Request) {
+		const path = authPath(request);
+		const body = await requestBody(request);
+		const refusal = refuseAuthRequest(
+			{ path, body, signUpOpen: signUpOpen() },
+			(value) => isSafeCallbackURL(value, env.appUrls),
+		);
+
+		if (refusal) return refuse(refusal.status, refusal.message);
+
+		return (await refuseEmailCode(request, path, body)) ?? undefined;
+	},
+} satisfies BetterAuthPlugin;
+
 export const auth = betterAuth({
-	appName: "CRM",
+	appName: "Lokoto",
 	baseURL: env.authUrl,
 
 	database: prismaAdapter(db, {
@@ -64,12 +141,15 @@ export const auth = betterAuth({
 		enabled: false,
 	},
 
+	disabledPaths: [...DISABLED_AUTH_PATHS],
+
 	socialProviders,
 
 	account: {
+		updateAccountOnSignIn: false,
 		accountLinking: {
 			enabled: true,
-			trustedProviders: [GOOGLE_PROVIDER_ID, MICROSOFT_PROVIDER_ID],
+			trustedProviders: [GOOGLE_PROVIDER_ID],
 		},
 	},
 
@@ -103,6 +183,8 @@ export const auth = betterAuth({
 	hooks: {},
 
 	plugins: [
+		requestGuard,
+
 		organization({
 			allowUserToCreateOrganization: false,
 			disableOrganizationDeletion: true,
@@ -123,29 +205,33 @@ export const auth = betterAuth({
 		sso({
 			organizationProvisioning: { disabled: true },
 		}),
+
+		emailOTP({
+			otpLength: EMAIL_CODE_LENGTH,
+			expiresIn: EMAIL_CODE_TTL_SECONDS,
+			allowedAttempts: EMAIL_CODE_ATTEMPTS,
+			storeOTP: "hashed",
+			sendVerificationOTP: deliverSignInCode,
+		}),
 	],
 
 	databaseHooks: {
 		user: {
 			create: {
 				before: async (user) => {
-					if (!hasSignInAllowList()) {
+					if (!(await mayCreateAccount(user.email))) {
 						throw new APIError("FORBIDDEN", {
 							message:
-								'No one can sign in yet: set ALLOWED_SIGN_IN in .env to your email domain (for example ALLOWED_SIGN_IN="acme.com") and restart.',
+								"Les inscriptions ne sont pas encore ouvertes. Connectez-vous avec l’adresse à laquelle votre entreprise vous a invité.",
 						});
 					}
 
-					if (!isWorkspaceEmail(user.email)) {
-						const domain = primaryWorkspaceDomain();
-						throw new APIError("FORBIDDEN", {
-							message: domain
-								? `This CRM is private. Sign in with your @${domain} account.`
-								: "This CRM is private. That address is not on the allow-list.",
-						});
-					}
-
-					return { data: user };
+					return {
+						data: {
+							...user,
+							name: user.name?.trim() || nameFromEmail(user.email),
+						},
+					};
 				},
 			},
 		},

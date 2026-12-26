@@ -1,7 +1,9 @@
+import { can } from "@crm/auth/permissions";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
 	PageShell,
+	PageShellActions,
 	PageShellContent,
 	PageShellDescription,
 	PageShellHeader,
@@ -13,8 +15,10 @@ import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 import { HydrateClient } from "@/lib/trpc/hydrate";
 import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
+import { InviteDialog } from "./invite-dialog";
 import { membersSearchParams } from "./members-search-params";
 import { MembersTable } from "./members-table";
+import { PendingInvitations } from "./pending-invitations";
 
 export const metadata: Metadata = {
 	title: t.settings.membres,
@@ -32,6 +36,9 @@ export default function MembersSettingsPage({
 						{t.settings.toutesLesPersonnesQuiOntAcces}
 					</PageShellDescription>
 				</PageShellHeading>
+				<Suspense fallback={null}>
+					<InviteAction />
+				</Suspense>
 			</PageShellHeader>
 
 			<PageShellContent className="min-h-0">
@@ -40,6 +47,21 @@ export default function MembersSettingsPage({
 				</Suspense>
 			</PageShellContent>
 		</PageShell>
+	);
+}
+
+async function InviteAction() {
+	await requireSession();
+	const workspace = await getServerQueryClient().fetchQuery(
+		getServerTrpc().workspace.get.queryOptions(),
+	);
+
+	if (!can(workspace.viewerRole, "team.manage")) return null;
+
+	return (
+		<PageShellActions>
+			<InviteDialog organization={workspace.name} />
+		</PageShellActions>
 	);
 }
 
@@ -53,16 +75,23 @@ async function Members({
 	const trpc = getServerTrpc();
 	const queryClient = getServerQueryClient();
 
-	await Promise.all([
-		queryClient.prefetchQuery(trpc.workspace.get.queryOptions()),
+	const [workspace] = await Promise.all([
+		queryClient.fetchQuery(trpc.workspace.get.queryOptions()),
 		queryClient.prefetchQuery(
 			trpc.workspace.members.queryOptions(membersSearchParams.toInput(values)),
 		),
 	]);
+	const manager = can(workspace.viewerRole, "team.manage");
+	if (manager) {
+		await queryClient.prefetchQuery(trpc.team.invitations.queryOptions());
+	}
 
 	return (
 		<HydrateClient>
-			<MembersTable />
+			<div className="flex min-h-0 flex-col gap-8">
+				<MembersTable />
+				{manager ? <PendingInvitations /> : null}
+			</div>
 		</HydrateClient>
 	);
 }
