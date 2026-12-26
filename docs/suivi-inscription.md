@@ -11,7 +11,7 @@ Branche `feat/lokoto-inscription`, partie de `fix/lokoto-interface-v2-finitions`
 ## Lots
 
 - [x] A. Sécurité de la connexion
-- [ ] B. Connexion par code e-mail
+- [x] B. Connexion par code e-mail (serveur ; écrans au lot E)
 - [ ] C. Inscription de l'entreprise
 - [ ] D. Équipe
 - [ ] E. Interface
@@ -25,3 +25,6 @@ Branche `feat/lokoto-inscription`, partie de `fix/lokoto-interface-v2-finitions`
 - `ssoCallbackBase` lit l'URL de l'API à l'appel (`currentApiUrl`), pour que les tests du paquet auth ne dépendent plus de leur ordre de chargement.
 - Test instable : `auth.e2e.spec.ts` dépasse parfois son délai de démarrage quand toute la suite de l'API tourne ; il passe seul. C'était déjà le cas au départ.
 - Test remplacé : `packages/auth/test/organization.integration.spec.ts` testait le code d'entreprise, supprimé. Il teste maintenant qu'aucune entreprise n'est créée pour un compte sans appartenance.
+- Code e-mail : plugin `email-otp` (6 chiffres, 10 minutes, 5 essais, haché). Les limites (3 par adresse en 15 minutes, 10 par IP en une heure, clés hachées) sont appliquées avant la génération du code, dans le garde HTTP. L’envoi part en arrière-plan et seulement pour un compte existant ou autorisé : la réponse est identique dans tous les cas.
+- Service d’envoi commun : `packages/auth/src/mail.ts` (`sendMail`, `mailConfigured`, `setMailSender` pour les tests). `NotificationService` l’utilise. Sans Resend, `/email-otp/*` répond 404 et `signInOptions.emailCode` vaut `false`.
+- Test complété : `auth.e2e.spec.ts` vérifie la réponse exacte de `signInOptions`, qui a un champ `emailCode` de plus.

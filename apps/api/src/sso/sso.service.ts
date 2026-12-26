@@ -4,6 +4,7 @@ import {
 	isGoogleConfigured,
 	isMicrosoftConfigured,
 	isWorkspaceRole,
+	mailConfigured,
 	signUpOpen,
 	ssoCallbackBase,
 	ssoCallbackURL,
@@ -35,6 +36,7 @@ export interface PublicSsoProvider {
 }
 
 export interface SignInOptions {
+	emailCode: boolean;
 	google: boolean;
 	microsoft: boolean;
 	providers: PublicSsoProvider[];
@@ -140,7 +142,12 @@ export class SsoService {
 
 	async signInOptions(): Promise<SignInOptions> {
 		if (signUpOpen()) {
-			return { google: isGoogleConfigured(), microsoft: false, providers: [] };
+			return {
+				emailCode: mailConfigured(),
+				google: isGoogleConfigured(),
+				microsoft: false,
+				providers: [],
+			};
 		}
 
 		const rows = await this.db.ssoProvider.findMany({
@@ -149,6 +156,7 @@ export class SsoService {
 		});
 
 		return {
+			emailCode: mailConfigured(),
 			google: isGoogleConfigured(),
 			microsoft: isMicrosoftConfigured(),
 			providers: rows.map((row) => ({

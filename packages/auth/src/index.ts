@@ -1,11 +1,24 @@
 export { type Auth, auth, type Session, type SessionUser } from "./auth";
 export { AUTH_COOKIE_PREFIX } from "./cookies";
+export {
+	EMAIL_CODE_ATTEMPTS,
+	EMAIL_CODE_LENGTH,
+	EMAIL_CODE_TTL_SECONDS,
+	settleDeliveries,
+} from "./email-code";
 export { isGoogleConfigured, isMicrosoftConfigured } from "./env";
 export {
 	DISABLED_AUTH_PATHS,
 	type Refusal,
 	refuseAuthRequest,
 } from "./guards";
+export {
+	type MailMessage,
+	type MailSender,
+	mailConfigured,
+	sendMail,
+	setMailSender,
+} from "./mail";
 export {
 	activeOrganizationOf,
 	assignableRoles,

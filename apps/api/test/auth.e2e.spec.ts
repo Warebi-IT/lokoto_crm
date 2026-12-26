@@ -64,7 +64,12 @@ describe("Auth (e2e)", () => {
 			process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET,
 		);
 
+		const emailCode = Boolean(
+			process.env.RESEND_API_KEY && process.env.NOTIFICATION_FROM_EMAIL,
+		);
+
 		expect(response.body.result.data).toEqual({
+			emailCode,
 			google: true,
 			microsoft: microsoftConfigured,
 			providers: [],

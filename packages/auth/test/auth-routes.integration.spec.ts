@@ -95,3 +95,22 @@ describe("return address after sign-in", () => {
 		expect(response.status).toBe(400);
 	});
 });
+
+describe("e-mail code without Resend", () => {
+	it("does not offer the code", async () => {
+		const key = process.env.RESEND_API_KEY;
+		const from = process.env.NOTIFICATION_FROM_EMAIL;
+		delete process.env.RESEND_API_KEY;
+		delete process.env.NOTIFICATION_FROM_EMAIL;
+		try {
+			const response = await call("/email-otp/send-verification-otp", {
+				email: "someone@example.test",
+				type: "sign-in",
+			});
+			expect(response.status).toBe(404);
+		} finally {
+			if (key !== undefined) process.env.RESEND_API_KEY = key;
+			if (from !== undefined) process.env.NOTIFICATION_FROM_EMAIL = from;
+		}
+	});
+});

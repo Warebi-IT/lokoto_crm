@@ -61,6 +61,11 @@ create an account and a company, and **Microsoft and SSO are refused server-side
 `LEGAL_TEXTS_READY` (`packages/auth/src/legal.ts`) is `false`, whatever the variable
 says.
 
+**`RESEND_API_KEY` + `NOTIFICATION_FROM_EMAIL`** — optional, one sender for every
+e-mail (`packages/auth/src/mail.ts`): the sign-in code, invitations, booking
+notices. Without them the e-mail code is not offered (`/email-otp/*` answers 404),
+an invitation is shared by its link, and Google stays available.
+
 ## Where things are
 
 - **`API_URL`** (`:3001`) mints session cookies and serves `/api/auth/*`;

@@ -7,10 +7,22 @@ import {
 } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { organization } from "better-auth/plugins/organization";
 import { AUTH_COOKIE_PREFIX } from "./cookies";
+import {
+	clientIpOf,
+	consumeCodeQuota,
+	deliverSignInCode,
+	EMAIL_CODE_ATTEMPTS,
+	EMAIL_CODE_LENGTH,
+	EMAIL_CODE_TTL_SECONDS,
+	SEND_CODE_PATH,
+	SIGN_IN_CODE_PATH,
+} from "./email-code";
 import { env } from "./env";
 import { DISABLED_AUTH_PATHS, refuseAuthRequest } from "./guards";
+import { mailConfigured } from "./mail";
 import { resolveActiveOrganization } from "./organization";
 import { GOOGLE_PROVIDER_ID } from "./scopes";
 import { isSafeCallbackURL, mayCreateAccount, signUpOpen } from "./sign-up";
@@ -64,26 +76,51 @@ async function requestBody(request: Request): Promise<unknown> {
 	}
 }
 
+function refuse(status: number, message: string) {
+	return {
+		response: new Response(JSON.stringify({ message }), {
+			status,
+			headers: { "content-type": "application/json" },
+		}),
+	};
+}
+
+async function refuseEmailCode(request: Request, path: string, body: unknown) {
+	if (path !== SEND_CODE_PATH && path !== SIGN_IN_CODE_PATH) return null;
+
+	if (!mailConfigured()) return refuse(404, "Not Found");
+
+	if (path !== SEND_CODE_PATH) return null;
+
+	const fields = (body ?? {}) as { email?: unknown; type?: unknown };
+
+	if (fields.type !== "sign-in" || typeof fields.email !== "string") {
+		return refuse(400, "Saisissez une adresse e-mail valide.");
+	}
+
+	if (!(await consumeCodeQuota(fields.email, clientIpOf(request)))) {
+		return refuse(
+			429,
+			"Trop de codes demandés. Réessayez dans quelques minutes.",
+		);
+	}
+
+	return null;
+}
+
 const requestGuard = {
 	id: "lokoto-request-guard",
 	async onRequest(request: Request) {
+		const path = authPath(request);
+		const body = await requestBody(request);
 		const refusal = refuseAuthRequest(
-			{
-				path: authPath(request),
-				body: await requestBody(request),
-				signUpOpen: signUpOpen(),
-			},
+			{ path, body, signUpOpen: signUpOpen() },
 			(value) => isSafeCallbackURL(value, env.appUrls),
 		);
 
-		if (!refusal) return;
+		if (refusal) return refuse(refusal.status, refusal.message);
 
-		return {
-			response: new Response(JSON.stringify({ message: refusal.message }), {
-				status: refusal.status,
-				headers: { "content-type": "application/json" },
-			}),
-		};
+		return (await refuseEmailCode(request, path, body)) ?? undefined;
 	},
 } satisfies BetterAuthPlugin;
 
@@ -162,6 +199,14 @@ export const auth = betterAuth({
 
 		sso({
 			organizationProvisioning: { disabled: true },
+		}),
+
+		emailOTP({
+			otpLength: EMAIL_CODE_LENGTH,
+			expiresIn: EMAIL_CODE_TTL_SECONDS,
+			allowedAttempts: EMAIL_CODE_ATTEMPTS,
+			storeOTP: "hashed",
+			sendVerificationOTP: deliverSignInCode,
 		}),
 	],
 
