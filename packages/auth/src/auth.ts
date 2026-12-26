@@ -1,32 +1,27 @@
 import { sso } from "@better-auth/sso";
 import { db } from "@crm/db";
-import { type BetterAuthOptions, betterAuth } from "better-auth";
+import {
+	type BetterAuthOptions,
+	type BetterAuthPlugin,
+	betterAuth,
+} from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { organization } from "better-auth/plugins/organization";
 import { AUTH_COOKIE_PREFIX } from "./cookies";
 import { env } from "./env";
+import { DISABLED_AUTH_PATHS, refuseAuthRequest } from "./guards";
 import { resolveActiveOrganization } from "./organization";
-import {
-	GOOGLE_PROVIDER_ID,
-	MICROSOFT_PROVIDER_ID,
-	MICROSOFT_SYNC_SCOPES,
-	SYNC_SCOPES,
-} from "./scopes";
+import { GOOGLE_PROVIDER_ID } from "./scopes";
+import { isSafeCallbackURL, mayCreateAccount, signUpOpen } from "./sign-up";
 import { notifySignedIn } from "./signed-in";
-import {
-	hasSignInAllowList,
-	isWorkspaceEmail,
-	primaryWorkspaceDomain,
-} from "./workspace";
+import { primaryWorkspaceDomain } from "./workspace";
 
 const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
 
 if (env.google) {
 	socialProviders.google = {
 		...env.google,
-
-		scope: [...SYNC_SCOPES],
 
 		accessType: "offline",
 
@@ -40,8 +35,6 @@ if (env.microsoft) {
 		clientSecret: env.microsoft.clientSecret,
 		tenantId: env.microsoft.tenantId,
 
-		scope: [...MICROSOFT_SYNC_SCOPES],
-
 		prompt: "select_account",
 
 		disableProfilePhoto: true,
@@ -52,8 +45,50 @@ if (env.microsoft) {
 	};
 }
 
+const AUTH_BASE_PATH = "/api/auth";
+
+function authPath(request: Request): string {
+	const pathname = new URL(request.url).pathname;
+	const index = pathname.indexOf(AUTH_BASE_PATH);
+	const path =
+		index === -1 ? pathname : pathname.slice(index + AUTH_BASE_PATH.length);
+	return path.replace(/\/+$/, "") || "/";
+}
+
+async function requestBody(request: Request): Promise<unknown> {
+	if (request.method !== "POST") return undefined;
+	try {
+		return await request.clone().json();
+	} catch {
+		return undefined;
+	}
+}
+
+const requestGuard = {
+	id: "lokoto-request-guard",
+	async onRequest(request: Request) {
+		const refusal = refuseAuthRequest(
+			{
+				path: authPath(request),
+				body: await requestBody(request),
+				signUpOpen: signUpOpen(),
+			},
+			(value) => isSafeCallbackURL(value, env.appUrls),
+		);
+
+		if (!refusal) return;
+
+		return {
+			response: new Response(JSON.stringify({ message: refusal.message }), {
+				status: refusal.status,
+				headers: { "content-type": "application/json" },
+			}),
+		};
+	},
+} satisfies BetterAuthPlugin;
+
 export const auth = betterAuth({
-	appName: "CRM",
+	appName: "Lokoto",
 	baseURL: env.authUrl,
 
 	database: prismaAdapter(db, {
@@ -64,12 +99,15 @@ export const auth = betterAuth({
 		enabled: false,
 	},
 
+	disabledPaths: [...DISABLED_AUTH_PATHS],
+
 	socialProviders,
 
 	account: {
+		updateAccountOnSignIn: false,
 		accountLinking: {
 			enabled: true,
-			trustedProviders: [GOOGLE_PROVIDER_ID, MICROSOFT_PROVIDER_ID],
+			trustedProviders: [GOOGLE_PROVIDER_ID],
 		},
 	},
 
@@ -103,6 +141,8 @@ export const auth = betterAuth({
 	hooks: {},
 
 	plugins: [
+		requestGuard,
+
 		organization({
 			allowUserToCreateOrganization: false,
 			disableOrganizationDeletion: true,
@@ -129,19 +169,10 @@ export const auth = betterAuth({
 		user: {
 			create: {
 				before: async (user) => {
-					if (!hasSignInAllowList()) {
+					if (!(await mayCreateAccount(user.email))) {
 						throw new APIError("FORBIDDEN", {
 							message:
-								'No one can sign in yet: set ALLOWED_SIGN_IN in .env to your email domain (for example ALLOWED_SIGN_IN="acme.com") and restart.',
-						});
-					}
-
-					if (!isWorkspaceEmail(user.email)) {
-						const domain = primaryWorkspaceDomain();
-						throw new APIError("FORBIDDEN", {
-							message: domain
-								? `This CRM is private. Sign in with your @${domain} account.`
-								: "This CRM is private. That address is not on the allow-list.",
+								"Les inscriptions ne sont pas encore ouvertes. Connectez-vous avec l’adresse à laquelle votre entreprise vous a invité.",
 						});
 					}
 

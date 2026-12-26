@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { AuthHeading, AuthShell } from "@/components/auth-shell";
 import { t } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
-import { JoinForm } from "./join-form";
 
 export const metadata: Metadata = {
-	title: t.auth.rejoindreUneEntreprise,
+	title: t.auth.aucuneEntreprise,
 };
 
 export const instant = false;
@@ -16,11 +15,9 @@ export default async function JoinPage() {
 	return (
 		<AuthShell>
 			<AuthHeading
-				title={t.auth.rejoignezVotreEntreprise}
-				description={t.auth.saisissezLeCodeDeVotreEntreprise}
+				title={t.auth.aucuneEntreprise}
+				description={t.auth.compteSansEntreprise}
 			/>
-
-			<JoinForm />
 		</AuthShell>
 	);
 }

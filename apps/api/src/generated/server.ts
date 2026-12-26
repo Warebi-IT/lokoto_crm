@@ -38,7 +38,7 @@ import { trashListInput, trashRestoreInput } from "../trash/trash.contracts";
 import { vehicleCategoryCreateInput, vehicleCategoryUpdateArgs } from "../vehicle-categories/vehicle-categories.contracts";
 import { vehicleChargesByVehicleInput, vehicleChargeCreateInput, vehicleChargeIdInput } from "../vehicle-charges/vehicle-charges.contracts";
 import { vehicleListInput, vehicleIdInput, vehicleAvailabilityInput, vehicleCatalogInput, vehicleCreateInput, vehicleUpdateArgs, vehicleBulkStatusInput, vehicleBulkInput, vehicleSetFinancingInput, vehicleClearFinancingInput } from "../vehicles/vehicles.contracts";
-import { memberListInput, setMemberAgentInput, updateWorkspaceInput, updateAgencyProfileInput, setMemberRoleInput, joinWorkspaceInput } from "../workspace/workspace.contracts";
+import { memberListInput, setMemberAgentInput, updateWorkspaceInput, updateAgencyProfileInput, setMemberRoleInput } from "../workspace/workspace.contracts";
 import type { ActivitiesRouter } from "../activities/activities.router";
 import type { AgentsRouter } from "../agent/agents.router";
 import type { AuditRouter } from "../audit/audit.router";
@@ -638,12 +638,7 @@ const appRouter = t.router({
       .input(setMemberRoleInput)
       .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["setMemberRole"]>>),
     membership: publicProcedure
-      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["membership"]>>),
-    join: publicProcedure
-      .input(joinWorkspaceInput)
-      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["join"]>>),
-    regenerateJoinCode: publicProcedure
-      .mutation(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["regenerateJoinCode"]>>)
+      .query(async () => "PLACEHOLDER_DO_NOT_REMOVE" as unknown as Awaited<ReturnType<WorkspaceRouter["membership"]>>)
     })
 });
 

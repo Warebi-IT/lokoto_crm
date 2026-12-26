@@ -41,7 +41,6 @@ export function WorkspaceForm() {
 
 	const nameId = useId();
 	const websiteId = useId();
-	const codeId = useId();
 
 	const workspace = useQuery(trpc.workspace.get.queryOptions());
 
@@ -64,19 +63,9 @@ export function WorkspaceForm() {
 		}),
 	);
 
-	const regenerate = useMutation(
-		trpc.workspace.regenerateJoinCode.mutationOptions({
-			onSuccess: async () => {
-				await cache.workspace();
-				toast.success(t.settings.nouveauCodeGenereLAncienNe);
-			},
-			onError: (error) => toast.error(error.message),
-		}),
-	);
-
 	if (!workspace.data) return null;
 
-	const { name, website, canRename, joinCode } = workspace.data;
+	const { name, website, canRename } = workspace.data;
 
 	const values = draft ?? { name, website: website ?? "" };
 	const dirty = values.name !== name || values.website !== (website ?? "");
@@ -159,33 +148,6 @@ export function WorkspaceForm() {
 								{t.settings.leSiteWebDeVotreAgence}
 							</FieldDescription>
 						</Field>
-
-						{joinCode ? (
-							<Field>
-								<FieldLabel htmlFor={codeId}>
-									{t.settings.codeDeLEntreprise}
-								</FieldLabel>
-								<InputGroup>
-									<InputGroupInput id={codeId} value={joinCode} readOnly />
-									<InputGroupAddon align="inline-end">
-										<Button
-											type="button"
-											variant="ghost"
-											disabled={regenerate.isPending}
-											onClick={() => regenerate.mutate()}
-										>
-											{regenerate.isPending ? (
-												<Spinner data-icon="inline-start" />
-											) : null}
-											{t.settings.regenerer}
-										</Button>
-									</InputGroupAddon>
-								</InputGroup>
-								<FieldDescription>
-									{t.settings.aDonnerAVosCollaborateursIls}
-								</FieldDescription>
-							</Field>
-						) : null}
 					</FieldGroup>
 				</form>
 

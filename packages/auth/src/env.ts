@@ -42,8 +42,11 @@ const microsoftCredentials = ():
 	};
 };
 
-const apiUrl =
-	optional("API_URL") ?? optional("BETTER_AUTH_URL") ?? DEFAULT_API_URL;
+export function currentApiUrl(): string {
+	return optional("API_URL") ?? optional("BETTER_AUTH_URL") ?? DEFAULT_API_URL;
+}
+
+const apiUrl = currentApiUrl();
 
 const authUrl = optional("BETTER_AUTH_URL") ?? apiUrl;
 
@@ -58,6 +61,7 @@ export const env = {
 	apiUrl,
 	authUrl,
 	appUrl,
+	appUrls,
 	google: googleCredentials(),
 	microsoft: microsoftCredentials(),
 	cookieDomain: optional("AUTH_COOKIE_DOMAIN"),

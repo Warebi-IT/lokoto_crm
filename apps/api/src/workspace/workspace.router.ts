@@ -14,7 +14,6 @@ import {
 	UserMiddleware,
 } from "../trpc/middlewares/auth.middleware";
 import {
-	joinWorkspaceInput,
 	memberListInput,
 	setMemberAgentInput,
 	setMemberRoleInput,
@@ -90,20 +89,5 @@ export class WorkspaceRouter {
 	@UseMiddlewares(UserMiddleware)
 	async membership(@Ctx() ctx: UserTrpcContext) {
 		return this.workspace.membership(ctx.user.id);
-	}
-
-	@Mutation({ input: joinWorkspaceInput })
-	@UseMiddlewares(UserMiddleware)
-	async join(
-		@Ctx() ctx: UserTrpcContext,
-		@Input() input: z.infer<typeof joinWorkspaceInput>,
-	) {
-		return this.workspace.join(ctx.user.id, input.code);
-	}
-
-	@Mutation()
-	@UseMiddlewares(AuthMiddleware)
-	async regenerateJoinCode(@Ctx() ctx: AuthedTrpcContext) {
-		return this.workspace.regenerateJoinCode(ctx.user.id);
 	}
 }

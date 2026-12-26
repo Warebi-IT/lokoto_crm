@@ -1,10 +1,5 @@
 import { db } from "@crm/db";
-import {
-	newJoinCode,
-	normalizeJoinCode,
-	WORKSPACE_ID,
-	workspaceSlug,
-} from "@crm/db/workspace";
+import { WORKSPACE_ID } from "@crm/db/workspace";
 import { can } from "./permissions";
 
 export { WORKSPACE_ID };
@@ -102,36 +97,7 @@ export async function resolveActiveOrganization(
 	userId: string,
 ): Promise<string | undefined> {
 	try {
-		const existing = await activeOrganizationOf(userId);
-
-		if (existing) return existing;
-
-		return await db.$transaction(async (tx) => {
-			if ((await tx.organization.count()) > 0) return undefined;
-
-			const workspace = await tx.organization.create({
-				data: {
-					id: WORKSPACE_ID,
-					name: DEFAULT_WORKSPACE_NAME,
-					slug: workspaceSlug(DEFAULT_WORKSPACE_NAME),
-					joinCode: newJoinCode(),
-					createdAt: new Date(),
-				},
-				select: { id: true },
-			});
-
-			await tx.member.create({
-				data: {
-					id: crypto.randomUUID(),
-					organizationId: workspace.id,
-					userId,
-					role: "owner",
-					createdAt: new Date(),
-				},
-			});
-
-			return workspace.id;
-		});
+		return await activeOrganizationOf(userId);
 	} catch (error) {
 		console.error(
 			`[auth] could not resolve the organization of user ${userId}; the next sign-in will retry`,
@@ -141,81 +107,49 @@ export async function resolveActiveOrganization(
 	}
 }
 
-export const JOIN_ATTEMPTS = 5;
+export const OWNER_ONLY_MESSAGE =
+	"Seul un propriétaire peut nommer, rétrograder ou retirer un propriétaire.";
 
-export const JOIN_WINDOW_MS = 10 * 60 * 1000;
+export const TEAM_MANAGER_MESSAGE =
+	"Seul un propriétaire ou un gérant peut gérer l’équipe.";
 
-async function consumeJoinAttempt(userId: string): Promise<boolean> {
-	const key = `join:${userId}`;
-	const now = Date.now();
-
-	return db.$transaction(async (tx) => {
-		const row = await tx.rateLimit.findUnique({ where: { key } });
-
-		if (!row || now - Number(row.lastRequest) > JOIN_WINDOW_MS) {
-			await tx.rateLimit.upsert({
-				where: { key },
-				create: { id: crypto.randomUUID(), key, count: 1, lastRequest: now },
-				update: { count: 1, lastRequest: now },
-			});
-			return true;
-		}
-
-		if (row.count >= JOIN_ATTEMPTS) return false;
-
-		await tx.rateLimit.update({
-			where: { key },
-			data: { count: { increment: 1 }, lastRequest: now },
-		});
-		return true;
-	});
-}
-
-export type JoinResult =
-	| { ok: true; organizationId: string }
-	| { ok: false; reason: "invalid" | "throttled" };
-
-export async function joinOrganizationByCode(
-	userId: string,
-	code: string,
-): Promise<JoinResult> {
-	const joinCode = normalizeJoinCode(code);
-
-	if (!joinCode) return { ok: false, reason: "invalid" };
-
-	if (!(await consumeJoinAttempt(userId))) {
-		return { ok: false, reason: "throttled" };
+export function roleChangeRefusal(
+	actor: string | null | undefined,
+	target: string,
+	next: string,
+): string | null {
+	if (
+		!isWorkspaceAdmin(
+			isWorkspaceRole(actor ?? "") ? (actor as WorkspaceRole) : null,
+		)
+	) {
+		return TEAM_MANAGER_MESSAGE;
 	}
 
-	const organization = await db.organization.findUnique({
-		where: { joinCode },
-		select: { id: true },
-	});
+	if (actor !== "owner" && (target === "owner" || next === "owner")) {
+		return OWNER_ONLY_MESSAGE;
+	}
 
-	if (!organization) return { ok: false, reason: "invalid" };
+	return null;
+}
 
-	await db.$transaction(async (tx) => {
-		await tx.member.upsert({
-			where: {
-				organizationId_userId: { organizationId: organization.id, userId },
-			},
-			create: {
-				id: crypto.randomUUID(),
-				organizationId: organization.id,
-				userId,
-				role: "member",
-				createdAt: new Date(),
-			},
-			update: {},
-		});
+export function removalRefusal(
+	actor: string | null | undefined,
+	target: string,
+): string | null {
+	return roleChangeRefusal(
+		actor,
+		target,
+		target === "owner" ? "member" : target,
+	);
+}
 
-		await tx.session.updateMany({
-			where: { userId },
-			data: { activeOrganizationId: organization.id },
-		});
-	});
-
-	await db.rateLimit.deleteMany({ where: { key: `join:${userId}` } });
-
-	return { ok: true, organizationId: organization.id };
+export function assignableRoles(
+	actor: string | null | undefined,
+	target: string,
+): WorkspaceRole[] {
+	return WORKSPACE_ROLES.filter(
+		(role) =>
+			role === target || roleChangeRefusal(actor, target, role) === null,
+	);
 }

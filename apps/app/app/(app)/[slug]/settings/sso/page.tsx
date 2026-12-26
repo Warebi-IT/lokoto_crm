@@ -1,4 +1,6 @@
+import { signUpOpen } from "@crm/auth";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import {
 	PageShell,
@@ -25,6 +27,8 @@ export const metadata: Metadata = {
 export default function SsoSettingsPage({
 	searchParams,
 }: PageProps<"/[slug]/settings/sso">) {
+	if (signUpOpen()) notFound();
+
 	return (
 		<PageShell className="min-h-0">
 			<PageShellHeader>

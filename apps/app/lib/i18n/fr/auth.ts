@@ -13,14 +13,9 @@ export const auth = {
 	impossibleDeJoindreLeServiceDe:
 		"Impossible de joindre le service de connexion.",
 	continuerAvec: "Continuer avec",
-	rejoindreUneEntreprise: "Rejoindre une entreprise",
-	rejoignezVotreEntreprise: "Rejoignez votre entreprise",
-	saisissezLeCodeDeVotreEntreprise:
-		"Saisissez le code de votre entreprise. Il vous est donné par le propriétaire ou un administrateur de votre agence.",
-	codeDeLEntreprise: "Code de l'entreprise",
-	vousNAvezPasDeCode:
-		"Vous n'avez pas de code ? Demandez-le à l'administrateur de votre agence.",
-	rejoindre: "Rejoindre",
+	aucuneEntreprise: "Aucune entreprise",
+	compteSansEntreprise:
+		"Votre compte n’est rattaché à aucune entreprise. Demandez une invitation à votre gérant, puis ouvrez le lien qu’il vous envoie.",
 	changerDeCompte: "Changer de compte",
 	configuration: "Configuration",
 	presentezNousVotreAgence: "Présentez-nous votre agence",
@@ -34,18 +29,6 @@ export const auth = {
 	luUneFoisPourQueChaque:
 		"Lu une fois, pour que chaque réponse tienne compte de votre activité.",
 	continuer: "Continuer",
-	autoriserLAcces: "Autoriser l’accès",
-	lApplicationLitVotreGmailEt:
-		"L’application lit votre Gmail et votre agenda pour rattacher rendez-vous et e-mails aux bons clients. En lecture seule : rien n’est jamais envoyé en votre nom.",
-	lApplicationLitVosEMails:
-		"L’application lit vos e-mails Outlook pour les rattacher aux bons clients. En lecture seule : rien n’est jamais envoyé en votre nom.",
-	lApplicationLitVosEMails2:
-		"L’application lit vos e-mails et votre agenda pour les rattacher aux bons clients. En lecture seule : rien n’est jamais envoyé en votre nom.",
-	encoreUneEtape: "Encore une étape",
-	seulesLesConversationsAvecDesClients:
-		"Seules les conversations avec des clients enregistrés sont conservées. Les e-mails personnels sont écartés sans être enregistrés.",
-	autoriserLAccesGoogle: "Autoriser l’accès Google",
-	autoriserLAccesMicrosoft: "Autoriser l’accès Microsoft",
 	impossibleDeJoindreLeFournisseur: "Impossible de joindre le fournisseur.",
 	laDeconnexionAEchoue: "La déconnexion a échoué.",
 	seDeconnecter: "Se déconnecter",

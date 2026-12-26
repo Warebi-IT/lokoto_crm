@@ -2,20 +2,27 @@ export { type Auth, auth, type Session, type SessionUser } from "./auth";
 export { AUTH_COOKIE_PREFIX } from "./cookies";
 export { isGoogleConfigured, isMicrosoftConfigured } from "./env";
 export {
+	DISABLED_AUTH_PATHS,
+	type Refusal,
+	refuseAuthRequest,
+} from "./guards";
+export {
 	activeOrganizationOf,
+	assignableRoles,
 	canChangeRole,
 	canManageCurrency,
 	canRenameWorkspace,
 	DEFAULT_WORKSPACE_NAME,
 	isWorkspaceAdmin,
 	isWorkspaceRole,
-	JOIN_ATTEMPTS,
-	type JoinResult,
-	joinOrganizationByCode,
 	memberRoleOf,
+	OWNER_ONLY_MESSAGE,
+	removalRefusal,
 	resolveActiveOrganization,
 	resolveRequestMembership,
 	resolveRequestOrganization,
+	roleChangeRefusal,
+	TEAM_MANAGER_MESSAGE,
 	WORKSPACE_ID,
 	WORKSPACE_ROLES,
 	type WorkspaceRole,
@@ -51,6 +58,18 @@ export {
 	signsInWithGoogle,
 	signsInWithMicrosoft,
 } from "./scopes";
+export {
+	hasPendingInvitation,
+	INVITATION_TTL_MS,
+	isSafeCallbackURL,
+	LEGAL_TEXTS_READY,
+	mayCreateAccount,
+	mayCreateOrganization,
+	normalizeEmailAddress,
+	safeReturnPath,
+	signUpOpen,
+	TERMS_VERSION,
+} from "./sign-up";
 export { onSignedIn, type SignedInHandler } from "./signed-in";
 export {
 	canConfigureSso,

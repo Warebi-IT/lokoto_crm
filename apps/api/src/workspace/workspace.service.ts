@@ -3,19 +3,15 @@ import {
 	canChangeRole,
 	canRenameWorkspace,
 	isWorkspaceRole,
-	joinOrganizationByCode,
+	OWNER_ONLY_MESSAGE,
+	roleChangeRefusal,
 	type WorkspaceRole,
 } from "@crm/auth";
 import { AuditAction, type Db, type Prisma } from "@crm/db";
 import { readAgentPricing } from "@crm/db/agent-usage";
 import { blobEnabled } from "@crm/db/blob";
 import { requireTenant } from "@crm/db/tenant";
-import {
-	isOnboarded,
-	markOnboarded,
-	newJoinCode,
-	workspaceSlug,
-} from "@crm/db/workspace";
+import { isOnboarded, markOnboarded, workspaceSlug } from "@crm/db/workspace";
 import {
 	BadRequestException,
 	ForbiddenException,
@@ -68,7 +64,6 @@ export interface Workspace {
 	fileStorage: boolean;
 	onboarded: boolean;
 	viewerRole: WorkspaceRole | null;
-	joinCode: string | null;
 	canRename: boolean;
 	canChangeRoles: boolean;
 	agentEnabled: boolean;
@@ -169,7 +164,6 @@ export class WorkspaceService {
 			fileStorage: blobEnabled(),
 			onboarded: isOnboarded(row.metadata),
 			viewerRole: role,
-			joinCode: canRenameWorkspace(role) ? row.joinCode : null,
 			canRename: canRenameWorkspace(role),
 			canChangeRoles: canChangeRole(role),
 			agentEnabled: viewer?.agentEnabled ?? false,
@@ -200,51 +194,6 @@ export class WorkspaceService {
 			onboarded: isOnboarded(row.metadata),
 			canRename: canRenameWorkspace(member ? toRole(member.role) : null),
 		};
-	}
-
-	async join(userId: string, code: string): Promise<{ slug: string }> {
-		const result = await joinOrganizationByCode(userId, code);
-
-		if (!result.ok) {
-			if (result.reason === "throttled") {
-				throw new HttpException(
-					"Too many attempts. Wait a few minutes and try again.",
-					HttpStatus.TOO_MANY_REQUESTS,
-				);
-			}
-
-			throw new BadRequestException("Ce code d’agence n’est pas valide.");
-		}
-
-		this.logger.log({ message: "User joined a workspace", userId });
-
-		const organization = await this.db.organization.findUniqueOrThrow({
-			where: { id: result.organizationId },
-			select: { slug: true },
-		});
-
-		return { slug: organization.slug };
-	}
-
-	async regenerateJoinCode(userId: string): Promise<{ joinCode: string }> {
-		const role = await this.roleOf(userId);
-
-		if (!canRenameWorkspace(role)) {
-			throw new ForbiddenException(
-				"Seul un gérant peut changer le code de l’agence.",
-			);
-		}
-
-		const joinCode = newJoinCode();
-
-		await this.db.organization.update({
-			where: { id: requireTenant() },
-			data: { joinCode },
-		});
-
-		this.logger.log({ message: "Company code regenerated", userId });
-
-		return { joinCode };
 	}
 
 	async update(
@@ -413,19 +362,33 @@ export class WorkspaceService {
 		userId: string,
 		input: SetMemberRoleInput,
 	): Promise<WorkspaceMember> {
-		const role = await this.roleOf(userId);
-
-		if (!canChangeRole(role)) {
-			throw new ForbiddenException(
-				"Seul un gérant peut changer le rôle d’un membre.",
-			);
-		}
+		const organizationId = requireTenant();
 
 		const updated = await this.db.$transaction(async (tx) => {
-			const target = await tx.member.findFirst({
-				where: { id: input.memberId, organizationId: requireTenant() },
-				select: { id: true, role: true },
-			});
+			const locked = await tx.$queryRaw<
+				{ id: string; userId: string; role: string }[]
+			>`
+				SELECT id, "userId", role FROM "member"
+				WHERE "organizationId" = ${organizationId}
+					AND (id = ${input.memberId} OR "userId" = ${userId})
+				ORDER BY id
+				FOR UPDATE
+			`;
+
+			const actor = locked.find((row) => row.userId === userId);
+			const target = locked.find((row) => row.id === input.memberId);
+
+			const refusal = roleChangeRefusal(
+				actor?.role,
+				target?.role ?? "member",
+				input.role,
+			);
+
+			if (!actor || (refusal && refusal !== OWNER_ONLY_MESSAGE)) {
+				throw new ForbiddenException(
+					"Seul un propriétaire ou un gérant peut changer le rôle d’un membre.",
+				);
+			}
 
 			if (!target) {
 				throw new NotFoundException(
@@ -433,18 +396,10 @@ export class WorkspaceService {
 				);
 			}
 
-			if (target.role === "owner" && input.role !== "owner") {
-				const owners = await tx.$queryRaw<{ id: string }[]>`
-					SELECT id FROM "member"
-					WHERE "organizationId" = ${requireTenant()} AND role = 'owner'
-					FOR UPDATE
-				`;
+			if (refusal) throw new ForbiddenException(refusal);
 
-				if (owners.length <= 1) {
-					throw new ForbiddenException(
-						"L’agence doit avoir un propriétaire. Désignez-en un autre d’abord.",
-					);
-				}
+			if (target.role === "owner" && input.role !== "owner") {
+				await this.assertAnotherOwner(tx, organizationId);
 			}
 
 			const changed = await tx.member.update({
@@ -475,6 +430,23 @@ export class WorkspaceService {
 		});
 
 		return this.toMember(updated, userId);
+	}
+
+	private async assertAnotherOwner(
+		tx: Prisma.TransactionClient,
+		organizationId: string,
+	): Promise<void> {
+		const owners = await tx.$queryRaw<{ id: string }[]>`
+			SELECT id FROM "member"
+			WHERE "organizationId" = ${organizationId} AND role = 'owner'
+			FOR UPDATE
+		`;
+
+		if (owners.length <= 1) {
+			throw new ForbiddenException(
+				"L’agence doit avoir un propriétaire. Désignez-en un autre d’abord.",
+			);
+		}
 	}
 
 	async setMemberAgent(
@@ -635,7 +607,6 @@ export class WorkspaceService {
 				rccm: true,
 				logo: true,
 				metadata: true,
-				joinCode: true,
 			},
 		});
 	}

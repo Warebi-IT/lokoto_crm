@@ -1,6 +1,7 @@
 import { plainToInstance, Type } from "class-transformer";
 import {
 	IsEnum,
+	IsIn,
 	IsInt,
 	IsOptional,
 	IsString,
@@ -47,6 +48,10 @@ export class EnvironmentVariables {
 			'ALLOWED_SIGN_IN is required — it is the only thing deciding who can sign in. Set it to your email domain, e.g. ALLOWED_SIGN_IN="acme.com", or to a single address for a one-person install.',
 	})
 	ALLOWED_SIGN_IN!: string;
+
+	@IsOptional()
+	@IsIn(["true", "false", ""])
+	SIGN_UP_OPEN?: string;
 
 	@IsOptional()
 	@IsString()
