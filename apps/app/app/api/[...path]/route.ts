@@ -1,4 +1,4 @@
-import { setClientIp } from "@crm/auth/client-ip";
+import { forwardedClientAddress, setClientIp } from "@crm/auth/client-ip";
 import { connection } from "next/server";
 import { bufferedProxyResponse } from "@/lib/api-proxy-response";
 import { API_URL } from "@/lib/env";
@@ -10,10 +10,7 @@ async function handler(request: Request): Promise<Response> {
 	const target = `${API_URL}${url.pathname}${url.search}`;
 
 	const headers = new Headers(request.headers);
-	const clientAddress =
-		request.headers.get("x-real-ip") ??
-		request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ??
-		null;
+	const clientAddress = forwardedClientAddress(request.headers);
 	for (const header of [
 		"host",
 		"x-forwarded-host",
@@ -55,6 +52,13 @@ async function handler(request: Request): Promise<Response> {
 			error instanceof Error && error.cause instanceof Error
 				? error.cause
 				: error;
+
+		if (process.env.NODE_ENV === "production") {
+			return Response.json(
+				{ error: "Le service est momentanément indisponible." },
+				{ status: 502 },
+			);
+		}
 
 		return Response.json(
 			{

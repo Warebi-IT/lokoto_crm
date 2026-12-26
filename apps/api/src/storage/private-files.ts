@@ -30,3 +30,23 @@ export interface OpenedFile {
 	bytes: Buffer;
 	fileName: string | null;
 }
+
+const PHOTO_NAME = /^[0-9a-f-]{36}\.(jpg|png)$/;
+
+export function inspectionPhotoPath(
+	organizationId: string,
+	name: string,
+): string {
+	return `inspections/${organizationId}/${name}`;
+}
+
+export function inspectionPhotoFileUrl(
+	organizationId: string,
+	name: string,
+): string {
+	return `/api/files/inspection-photos/${encodeURIComponent(organizationId)}/${encodeURIComponent(name)}`;
+}
+
+export function isInspectionPhotoName(name: string): boolean {
+	return PHOTO_NAME.test(name);
+}

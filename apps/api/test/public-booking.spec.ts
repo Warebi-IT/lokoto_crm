@@ -453,6 +453,36 @@ describe("limits", () => {
 		expect(await statusOf(send("Limit", { ...past, phone }))).toBe(429);
 	});
 
+	it("stops a new request once the agency has 20 waiting online", async () => {
+		const crowded = new Proxy(db, {
+			get(target, property, receiver) {
+				if (property === "rentalContract") {
+					return new Proxy(target.rentalContract, {
+						get(model, key) {
+							if (key === "count") return async () => 20;
+							const value = Reflect.get(model, key);
+							return typeof value === "function" ? value.bind(model) : value;
+						},
+					});
+				}
+				const value = Reflect.get(target, property, receiver);
+				return typeof value === "function" ? value.bind(target) : value;
+			},
+		});
+		const busy = new PublicCatalogueService(crowded, conversion, notifications);
+
+		expect(
+			await statusOf(
+				busy.request(
+					onlyA,
+					orgA,
+					input("Limit", { from: day(30), to: day(31), phone: nextPhone() }),
+					nextAddress(),
+				),
+			),
+		).toBe(429);
+	});
+
 	it("believes a client address only when the web server signed it", () => {
 		const headers = new Headers({ [CLIENT_IP_HEADER]: "1.1.1.1" });
 		setClientIp(headers, "203.0.113.7", "secret");

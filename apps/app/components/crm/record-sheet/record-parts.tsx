@@ -15,6 +15,7 @@ import {
 	DetailSheetTabs,
 } from "@/components/detail-sheet";
 import { t } from "@/lib/i18n";
+import { safeExternalHref } from "@/lib/safe-href";
 import { useRecordStack } from "./record-stack";
 
 export function RecordSheetFrame({
@@ -162,7 +163,9 @@ export function DomainLink({
 	domain: string | null;
 	website: string | null;
 }) {
-	const href = website ?? (domain ? `https://${domain}` : null);
+	const href = safeExternalHref(
+		website ?? (domain ? `https://${domain}` : null),
+	);
 	const label = domain ?? website;
 	if (!href || !label) return null;
 

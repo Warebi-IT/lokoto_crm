@@ -1,6 +1,21 @@
 import { FuelLevel, InspectionType } from "@crm/db";
 import { z } from "zod";
 
+export const PRIVATE_PHOTO_URL =
+	/^\/api\/files\/inspection-photos\/([^/]+)\/[0-9a-f-]{36}\.(jpg|png)$/;
+
+function isPublicBlobUrl(value: string): boolean {
+	try {
+		const url = new URL(value);
+		return (
+			url.protocol === "https:" &&
+			url.hostname.endsWith(".blob.vercel-storage.com")
+		);
+	} catch {
+		return false;
+	}
+}
+
 const typeEnum = z.enum(
 	Object.values(InspectionType) as [InspectionType, ...InspectionType[]],
 );
@@ -26,10 +41,9 @@ export const inspectionCreateInput = z.object({
 	photoUrls: z
 		.array(
 			z
-				.url()
+				.string()
 				.refine(
-					(value) =>
-						new URL(value).hostname.endsWith(".blob.vercel-storage.com"),
+					(value) => PRIVATE_PHOTO_URL.test(value) || isPublicBlobUrl(value),
 					"Photo non reconnue.",
 				),
 		)

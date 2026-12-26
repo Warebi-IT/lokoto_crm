@@ -1,5 +1,13 @@
 import { auth } from "@crm/auth";
-import { Controller, Get, Param, Res, StreamableFile } from "@nestjs/common";
+import { requireTenant } from "@crm/db/tenant";
+import {
+	Controller,
+	Get,
+	NotFoundException,
+	Param,
+	Res,
+	StreamableFile,
+} from "@nestjs/common";
 import { Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import type { Response } from "express";
 import { ContactsService } from "../contacts/contacts.service";
@@ -7,7 +15,12 @@ import { IncidentsService } from "../incidents/incidents.service";
 import { InvoicesService } from "../invoices/invoices.service";
 import { ContractDocumentService } from "../rental-contracts/contract-document.service";
 import { detectFileType, inlineFileName } from "./file-type";
-import type { OpenedFile } from "./private-files";
+import {
+	inspectionPhotoPath,
+	isInspectionPhotoName,
+	type OpenedFile,
+} from "./private-files";
+import { readPrivate } from "./private-storage";
 
 type CrmSession = UserSession<typeof auth>;
 
@@ -72,5 +85,25 @@ export class PrivateFilesController {
 		@Res({ passthrough: true }) response: Response,
 	): Promise<StreamableFile> {
 		return privateFileResponse(await this.invoices.file(id), response);
+	}
+
+	@Get("inspection-photos/:organizationId/:name")
+	async inspectionPhoto(
+		@Param("organizationId") organizationId: string,
+		@Param("name") name: string,
+		@Session() _session: CrmSession,
+		@Res({ passthrough: true }) response: Response,
+	): Promise<StreamableFile> {
+		if (organizationId !== requireTenant() || !isInspectionPhotoName(name)) {
+			throw new NotFoundException("Photo introuvable.");
+		}
+
+		const stored = await readPrivate(inspectionPhotoPath(organizationId, name));
+		if (!stored) throw new NotFoundException("Photo introuvable.");
+
+		return privateFileResponse(
+			{ bytes: stored.bytes, fileName: name },
+			response,
+		);
 	}
 }

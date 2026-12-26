@@ -50,6 +50,14 @@ export class EnvironmentVariables {
 
 	@IsOptional()
 	@IsString()
+	@MinLength(32, {
+		message:
+			"IDENTITY_ENCRYPTION_KEY must be at least 32 characters. Generate one with: openssl rand -base64 32",
+	})
+	IDENTITY_ENCRYPTION_KEY?: string;
+
+	@IsOptional()
+	@IsString()
 	GOOGLE_CLIENT_ID?: string;
 
 	@IsOptional()

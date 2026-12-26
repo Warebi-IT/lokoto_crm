@@ -75,6 +75,7 @@ import {
 	type TranscriptItem,
 	toTranscript,
 } from "@/lib/agent-transcript";
+import { safeExternalHref } from "@/lib/safe-href";
 import { useTRPC } from "@/lib/trpc/client";
 import { useRecordSheetView } from "./record-sheet/record-stack";
 
@@ -441,22 +442,27 @@ function Item({ item }: { item: TranscriptItem }) {
 function Sources({ sources }: { sources: Source[] }) {
 	return (
 		<AttachmentGroup>
-			{sources.map((source) => (
-				<Attachment key={source.url} size="xs" state="done">
-					<AttachmentMedia variant="icon">
-						<Icon icon={SOURCE_ICONS[source.network]} />
-					</AttachmentMedia>
-					<AttachmentContent>
-						<AttachmentTitle>{source.title}</AttachmentTitle>
-					</AttachmentContent>
+			{sources
+				.flatMap((source) => {
+					const href = safeExternalHref(source.url);
+					return href ? [{ ...source, url: href }] : [];
+				})
+				.map((source) => (
+					<Attachment key={source.url} size="xs" state="done">
+						<AttachmentMedia variant="icon">
+							<Icon icon={SOURCE_ICONS[source.network]} />
+						</AttachmentMedia>
+						<AttachmentContent>
+							<AttachmentTitle>{source.title}</AttachmentTitle>
+						</AttachmentContent>
 
-					<AttachmentTrigger asChild>
-						<a href={source.url} target="_blank" rel="noreferrer noopener">
-							<span className="sr-only">Open {source.title}</span>
-						</a>
-					</AttachmentTrigger>
-				</Attachment>
-			))}
+						<AttachmentTrigger asChild>
+							<a href={source.url} target="_blank" rel="noreferrer noopener">
+								<span className="sr-only">Open {source.title}</span>
+							</a>
+						</AttachmentTrigger>
+					</Attachment>
+				))}
 		</AttachmentGroup>
 	);
 }

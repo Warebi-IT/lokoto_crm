@@ -140,3 +140,49 @@ describe("the sign-in page's read", () => {
 		expect((await sso.signInOptions()).google).toBe(isGoogleConfigured());
 	});
 });
+
+describe("which domains an agency may claim", () => {
+	function claimer(email: string, taken: { domain: string }[] = []) {
+		const db = {
+			member: { findUnique: async () => ({ role: "owner" }) },
+			user: { findUnique: async () => ({ email }) },
+			ssoProvider: { findMany: async () => taken },
+		} as unknown as Db;
+		return new SsoService(db);
+	}
+
+	const INPUT = {
+		providerId: "agence",
+		issuer: "https://idp.example.com",
+		clientId: "id",
+		clientSecret: "secret",
+	};
+
+	it("refuses a public mailbox domain", async () => {
+		expect(
+			claimer("gerant@gmail.com").register("u1", new Headers(), {
+				...INPUT,
+				domain: "gmail.com",
+			}),
+		).rejects.toThrow("messagerie publique");
+	});
+
+	it("refuses a domain that is not the manager's own", async () => {
+		expect(
+			claimer("gerant@agence-a.sn").register("u1", new Headers(), {
+				...INPUT,
+				domain: "agence-b.sn",
+			}),
+		).rejects.toThrow("ne correspond pas");
+	});
+
+	it("refuses a domain another agency already uses", async () => {
+		expect(
+			claimer("gerant@agence-a.sn", [{ domain: "agence-a.sn" }]).register(
+				"u1",
+				new Headers(),
+				{ ...INPUT, domain: "agence-a.sn" },
+			),
+		).rejects.toThrow("déjà utilisé");
+	});
+});

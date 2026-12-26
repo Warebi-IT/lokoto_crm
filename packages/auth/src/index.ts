@@ -59,6 +59,12 @@ export {
 	ssoProviderName,
 } from "./sso";
 export {
+	emailDomain,
+	emailMatchesSsoDomains,
+	isPublicEmailDomain,
+	splitSsoDomains,
+} from "./sso-domains";
+export {
 	hasSignInAllowList,
 	isWorkspaceEmail,
 	primaryWorkspaceDomain,

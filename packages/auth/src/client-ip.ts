@@ -38,3 +38,21 @@ export function verifiedClientIp(
 		? ip
 		: null;
 }
+
+export function forwardedClientAddress(
+	headers: Headers,
+	env: Record<string, string | undefined> = process.env,
+): string | null {
+	const configured = env.CLIENT_IP_HEADER?.trim().toLowerCase();
+
+	if (configured) {
+		return headers.get(configured)?.split(",").at(-1)?.trim() || null;
+	}
+
+	if (env.VERCEL) {
+		const real = headers.get("x-real-ip")?.trim();
+		if (real) return real;
+	}
+
+	return headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || null;
+}

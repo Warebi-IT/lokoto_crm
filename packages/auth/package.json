@@ -13,17 +13,17 @@
 		"./workspace": "./src/workspace.ts"
 	},
 	"scripts": {
-		"auth:generate": "better-auth generate --config src/auth.ts --output ../db/prisma/schema.prisma --y",
+		"auth:generate": "auth generate --config src/auth.ts --output ../db/prisma/schema.prisma --y",
 		"check-types": "tsc --noEmit",
 		"lint": "biome check .",
 		"test": "bun test",
 		"clean": "rm -rf .turbo node_modules"
 	},
 	"dependencies": {
-		"@better-auth/sso": "1.6.25",
+		"@better-auth/sso": "1.7.32",
 		"@crm/db": "workspace:*",
 		"@crm/env": "workspace:*",
-		"better-auth": "^1.6.25"
+		"better-auth": "^1.7.32"
 	},
 	"peerDependencies": {
 		"react": "^19.2.0"
@@ -34,7 +34,7 @@
 		}
 	},
 	"devDependencies": {
-		"@better-auth/cli": "^1.4.22",
+		"auth": "1.7.32",
 		"@crm/typescript-config": "workspace:*",
 		"@types/node": "^24.10.1",
 		"@types/react": "^19.2.18",

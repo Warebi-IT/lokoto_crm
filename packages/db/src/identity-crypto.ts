@@ -12,9 +12,35 @@ function key(secret: string): Buffer {
 	return Buffer.from(hkdfSync("sha256", secret, "", INFO, 32));
 }
 
+function clean(value: string | undefined): string | null {
+	const trimmed = (value ?? "").trim();
+	return trimmed === "" ? null : trimmed;
+}
+
+export function currentIdentitySecret(): string | null {
+	return (
+		clean(process.env.IDENTITY_ENCRYPTION_KEY) ??
+		clean(process.env.BETTER_AUTH_SECRET)
+	);
+}
+
 function secretFrom(secret?: string): string | null {
-	const value = (secret ?? process.env.BETTER_AUTH_SECRET ?? "").trim();
-	return value === "" ? null : value;
+	return secret === undefined ? currentIdentitySecret() : clean(secret);
+}
+
+function readableSecrets(secret?: string): string[] {
+	if (secret !== undefined) {
+		const given = clean(secret);
+		return given ? [given] : [];
+	}
+
+	return [
+		clean(process.env.IDENTITY_ENCRYPTION_KEY),
+		clean(process.env.BETTER_AUTH_SECRET),
+	].filter(
+		(value, index, all): value is string =>
+			value !== null && all.indexOf(value) === index,
+	);
 }
 
 export function isEncryptedIdentity(value: string | null | undefined): boolean {
@@ -42,12 +68,24 @@ export function decryptIdentity(
 	secret?: string,
 ): string | null {
 	if (!isEncryptedIdentity(value)) return value;
-	const material = secretFrom(secret);
-	if (!material) return null;
 
 	const [iv, tag, sealed] = (value as string).slice(PREFIX.length).split(".");
 	if (!iv || !tag || !sealed) return null;
 
+	for (const material of readableSecrets(secret)) {
+		const plain = openWith(material, iv, tag, sealed);
+		if (plain !== null) return plain;
+	}
+
+	return null;
+}
+
+function openWith(
+	material: string,
+	iv: string,
+	tag: string,
+	sealed: string,
+): string | null {
 	try {
 		const decipher = createDecipheriv(
 			"aes-256-gcm",

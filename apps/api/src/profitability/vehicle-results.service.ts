@@ -6,6 +6,7 @@ import {
 	PaymentType,
 } from "@crm/db";
 import { Injectable } from "@nestjs/common";
+import { limitHeavyWork } from "../crm/rate-limit";
 import { toCents } from "../crm/values";
 import { ConversionService } from "../currency/conversion.service";
 import {
@@ -281,6 +282,7 @@ export class VehicleResultsService {
 	}
 
 	async exportCsv(input: PeriodInput) {
+		await limitHeavyWork(this.db);
 		const report = await this.byPeriod(input);
 		const lines = report.rows.map((row) =>
 			[
