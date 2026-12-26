@@ -143,3 +143,45 @@ démonstration du script de remplissage n'y figure donc pas.
 | `bun run check-types` | Passe, 13 tâches sur 13 (sans cache) |
 | `bun run test` | Passe : api 456, app 141, agent 209, telemetry 61, db 54, auth 32, env 17, soit 970 tests, 0 échec |
 | Construction de production | Passe |
+
+### Corrections de sécurité (`0e1ba1e`)
+
+Branche locale `fix/lokoto-securite`. Elle corrige les failles F1 à F13 de
+[l'audit de sécurité](audit-securite.md), où chaque faille est détaillée dans la
+partie « Corrections du 26 décembre 2026 ». Ce travail sera regroupé avec celui de la
+session design avant d'être poussé, et le commit final sera ajouté ici.
+
+| Faille | État |
+| --- | --- |
+| F1 SSO, F4 photos, F5 adresse IP, F6 en-têtes, F7 secret, F9 type de fichier, F10 relais, F11 liens | Corrigées |
+| F2 dépendances | 0 alerte critique au lieu de 10 ; 89 alertes au lieu de 195, dont 20 hautes |
+| F3 demandes en ligne | Plafond de 20 demandes en attente par agence ; les autres mesures sont des règles métier, à décider |
+| F12 limite de débit | 30 PDF ou exports par utilisateur toutes les 10 minutes |
+| F8 membre retiré, F13 cloisonnement | Rien à corriger aujourd'hui ; tests `Member` et `Invitation` à écrire |
+
+En corrigeant F1, une autre faille est apparue : les routes Better Auth du SSO et de
+l'organisation (retirer un membre, changer un rôle, supprimer l'agence) pouvaient être
+appelées depuis le navigateur sans les règles de rôle de Lokoto. Le navigateur reçoit
+maintenant un refus 403 sur ces routes.
+
+Ni migration, ni écriture dans Neon. Mises à jour : `next` 16.4.6, `better-auth` et
+`@better-auth/sso` 1.7.32, et des versions imposées à la racine pour plusieurs
+dépendances indirectes. Deux nouvelles variables optionnelles :
+`IDENTITY_ENCRYPTION_KEY` (avec `PREVIOUS_IDENTITY_ENCRYPTION_KEY`) et
+`CLIENT_IP_HEADER`.
+
+Vérifications faites sur une base Postgres locale de test :
+
+| Vérification | Résultat |
+| --- | --- |
+| `bun run check-types` | Passe, 13 tâches sur 13 |
+| `bun run test` | Passe : api 472, app 143, agent 209, telemetry 61, db 56, auth 38, env 17, soit 996 tests, 0 échec |
+| Construction de production | Passe |
+| Biome | Passe sur les fichiers modifiés |
+
+Non vérifié : une vraie connexion SSO avec un fournisseur OIDC, et le script
+`auth:generate`, qui ne charge pas le client Prisma généré sous Windows.
+
+Sous Windows dans OneDrive, `bun install` peut laisser des paquets vides dans
+`node_modules`. Si « Cannot find module '@prisma/client/runtime/client' » apparaît,
+relancer `bun install` ou recopier les paquets depuis `~/.bun/install/cache`.

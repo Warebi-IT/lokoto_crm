@@ -4,23 +4,25 @@ Date : 26 décembre 2026. Branche auditée : `feat/lokoto-v1-design` (commit `e0
 
 Ce document décrit les failles trouvées en lisant le code, puis la façon de corriger chacune. Aucun code n'a été modifié pour cet audit. Aucun test d'attaque n'a été lancé contre la base Neon.
 
+Les corrections faites ensuite sont décrites à la fin du document, dans « Corrections du 26 décembre 2026 » (branche `fix/lokoto-securite`, commit `0e1ba1e`).
+
 ## Résumé
 
-| N° | Faille | Gravité | Effort de correction |
-| --- | --- | --- | --- |
-| F1 | Un gérant peut déclarer un fournisseur SSO pour n'importe quel domaine et prendre le compte d'un autre utilisateur | Critique | Faible |
-| F2 | Dépendances avec des failles publiques (Next.js, Better Auth, etc.) | Critique | Faible à moyen |
-| F3 | Les demandes en ligne peuvent bloquer toute la flotte d'une agence | Haute | Moyen |
-| F4 | Photos d'état des lieux et logos stockés en accès public | Moyenne | Moyen |
-| F5 | L'adresse IP du client peut être falsifiée hors de Vercel | Moyenne | Faible |
-| F6 | Aucun en-tête de sécurité sur le site | Moyenne | Faible |
-| F7 | Un même secret sert à tout (sessions, chiffrement, signature d'IP) | Moyenne | Moyen |
-| F8 | Un employé retiré garde l'accès quelques minutes | Faible | Faible |
-| F9 | Le type d'un fichier envoyé n'est pas vérifié sur son contenu | Faible | Faible |
-| F10 | Le message d'erreur du relais expose l'adresse interne de l'API | Faible | Très faible |
-| F11 | Les liens « site web » ne vérifient pas le protocole | Faible | Très faible |
-| F12 | Les procédures privées n'ont pas de limite de débit | Faible | Moyen |
-| F13 | Membres, invitations et fournisseurs SSO hors du cloisonnement automatique | Information | Faible |
+| N° | Faille | Gravité | Effort de correction | État au 26/12/2026 |
+| --- | --- | --- | --- | --- |
+| F1 | Un gérant peut déclarer un fournisseur SSO pour n'importe quel domaine et prendre le compte d'un autre utilisateur | Critique | Faible | Corrigée |
+| F2 | Dépendances avec des failles publiques (Next.js, Better Auth, etc.) | Critique | Faible à moyen | Corrigée pour les critiques, 20 hautes restent |
+| F3 | Les demandes en ligne peuvent bloquer toute la flotte d'une agence | Haute | Moyen | Corrigée en partie |
+| F4 | Photos d'état des lieux et logos stockés en accès public | Moyenne | Moyen | Corrigée |
+| F5 | L'adresse IP du client peut être falsifiée hors de Vercel | Moyenne | Faible | Corrigée |
+| F6 | Aucun en-tête de sécurité sur le site | Moyenne | Faible | Corrigée, sans politique stricte des scripts |
+| F7 | Un même secret sert à tout (sessions, chiffrement, signature d'IP) | Moyenne | Moyen | Corrigée |
+| F8 | Un employé retiré garde l'accès quelques minutes | Faible | Faible | Rien à corriger aujourd'hui |
+| F9 | Le type d'un fichier envoyé n'est pas vérifié sur son contenu | Faible | Faible | Corrigée |
+| F10 | Le message d'erreur du relais expose l'adresse interne de l'API | Faible | Très faible | Corrigée |
+| F11 | Les liens « site web » ne vérifient pas le protocole | Faible | Très faible | Corrigée |
+| F12 | Les procédures privées n'ont pas de limite de débit | Faible | Moyen | Corrigée en partie |
+| F13 | Membres, invitations et fournisseurs SSO hors du cloisonnement automatique | Information | Faible | Inchangée, tests à écrire |
 
 Ordre conseillé : F1 et F2 tout de suite, avant toute ouverture au public. Puis F3, F4 et F6 avant le lancement commercial. Le reste peut être corrigé ensuite.
 
@@ -259,6 +261,158 @@ Deux conséquences :
 **Ce qui se passe.** Ces tables sont gérées par Better Auth, qui filtre lui-même. Le code de Lokoto qui les lit filtre à la main. Pas de fuite trouvée, mais une future requête qui oublierait ce filtre ne serait pas rattrapée automatiquement.
 
 **Comment corriger :** pour chaque lecture de ces tables dans `apps/api`, ajouter un test d'isolation entre deux agences, comme dans `apps/api/test/tenancy.spec.ts`.
+
+---
+
+## Corrections du 26 décembre 2026
+
+Branche locale `fix/lokoto-securite`, commit `0e1ba1e`, partie de `feat/lokoto-v1-design` (`e0da645`). Ce travail sera regroupé avec celui de la session design, puis poussé. Le commit final sera ajouté ici.
+
+Les corrections ont été vérifiées sur une base Postgres locale de test, jamais sur Neon. Il n'y a aucune migration de base de données, et rien n'a été écrit dans Neon.
+
+| Vérification | Résultat |
+| --- | --- |
+| `bun run check-types` | Passe, 13 tâches sur 13 |
+| `bun run test` | Passe : api 472, app 143, agent 209, telemetry 61, db 56, auth 38, env 17, soit 996 tests, 0 échec |
+| Construction de production du site | Passe |
+| Biome | Passe sur les fichiers modifiés |
+
+### F1 — SSO : corrigée
+
+En relisant Better Auth de près, on voit que la prise de compte directe décrite plus haut était déjà bloquée : par défaut, Better Auth ne croit pas qu'un e-mail annoncé par un fournisseur SSO est vérifié. Il restait une pré-prise de compte. L'attaquant crée un compte avec l'adresse de la victime avant qu'elle s'inscrive, puis profite de la liaison automatique avec Google.
+
+Corrections :
+- `apps/api/src/sso/sso.service.ts` : un gérant ne peut déclarer que le domaine de sa propre adresse e-mail. Les messageries publiques (`gmail.com`, `yahoo.fr`, `outlook.com`, `orange.sn`, etc.) sont refusées, comme un domaine déjà pris par une autre agence. La liste est dans le nouveau fichier `packages/auth/src/sso-domains.ts`.
+- `packages/auth/src/auth.ts` : à la connexion SSO, un e-mail hors du domaine déclaré est refusé (hook `account.create`).
+
+**Faille trouvée pendant la correction.** Depuis le navigateur, on pouvait appeler directement plusieurs routes Better Auth sans passer par les règles de rôle de Lokoto :
+- `/api/auth/sso/register`, `update-provider` et `delete-provider` ;
+- toutes les routes `/api/auth/organization/*` : retirer un membre, changer un rôle, inviter, supprimer l'agence.
+
+Elles répondent maintenant 403 quand l'appel vient du navigateur. L'API peut toujours les appeler elle-même, et le site ne s'en servait pas.
+
+Tests : `apps/api/test/sso.spec.ts`, `apps/api/test/sso-direct.spec.ts`, `packages/auth/test/sso-domains.spec.ts`.
+
+Non testé de bout en bout : une vraie connexion SSO avec un fournisseur OIDC.
+
+### F2 — Dépendances : corrigée pour les failles critiques
+
+`bun audit` signalait 195 alertes, dont 10 critiques. Il en reste 89, dont 0 critique et 20 hautes.
+
+Mises à jour :
+- `next` 16.3.0 → 16.4.6 (`apps/app`, `packages/ui`) ;
+- `better-auth` et `@better-auth/sso` 1.6.25 → 1.7.32 ;
+- `zod` ^4.6.7 dans `apps/api` et `apps/agent` ;
+- `@better-auth/cli`, qui n'est plus maintenu, est remplacé par le paquet `auth` 1.7.32, et le script `auth:generate` suit ce changement. Ce script n'a pas été essayé : sous Windows, il ne charge pas le client Prisma généré.
+
+Le `package.json` de la racine impose aussi des versions corrigées (`overrides`) pour : `proxy-addr`, `multer`, `fast-uri`, `shell-quote`, `cross-spawn`, `dompurify`, `@xmldom/xmldom`, `brace-expansion`, `es-toolkit`, `source-map-js`, `body-parser`, `nanoid`, `lodash`, `effect`, `js-yaml`, `papaparse`, `systeminformation`, `@modelcontextprotocol/sdk`, `mysql2`.
+
+Better Auth 1.7 a demandé un changement de code : `apps/api/src/mailbox/mailbox-token.service.ts` passe maintenant l'identifiant du compte (`accountId`) à `getAccessToken`.
+
+Reste ouvert :
+- des copies anciennes amenées par d'autres dépendances : `zod` 3.x, 4.1 et 4.4, `parse5` 7, `undici` 6 et 7 ;
+- `deepmerge-ts` et `drizzle-orm`, qui ne servent pas à l'exécution.
+
+Imposer une version pour ces paquets casserait les dépendances qui attendent une autre version majeure. Il faudra relancer `bun update` quand ces dépendances seront mises à jour. En attendant, la CI doit lancer `bun audit --audit-level=critical`. Le niveau `high` conseillé plus bas ne sera possible qu'une fois les 20 alertes hautes traitées.
+
+### F3 — Demandes en ligne : corrigée en partie
+
+Une agence ne peut pas avoir plus de 20 demandes en ligne en attente (contrat `DRAFT`, canal `ONLINE`). Au-delà, le site répond 429 avec le message : « L'agence a déjà beaucoup de demandes en attente. Appelez-la directement pour réserver. »
+
+Fichiers : `apps/api/src/public-booking/booking-limits.ts` et `public-catalogue.service.ts`. Test : `apps/api/test/public-booking.spec.ts`.
+
+La décision D1 est respectée : alerte après 2 h, pas d'annulation automatique.
+
+À décider par vous, car ce sont des règles métier :
+- ne plus bloquer le véhicule tant que l'agence n'a pas confirmé ;
+- faire expirer les demandes non confirmées ;
+- ajouter un captcha ;
+- vérifier le numéro par un code SMS, en V2.
+
+### F4 — Photos d'état des lieux : corrigée
+
+Quand `BLOB_PRIVATE_READ_WRITE_TOKEN` est configuré, les photos vont dans le stockage privé, sous `inspections/<agence>/<uuid>.jpg` ou `.png`. Elles sont servies par `/api/files/inspection-photos/<agence>/<nom>`, et seulement à un membre connecté de la même agence. Tous les autres reçoivent une 404. Un état des lieux qui cite la photo d'une autre agence est refusé.
+
+Sans stockage privé, les photos vont encore dans le stockage public. Les photos publiques déjà envoyées n'ont pas été déplacées.
+
+Fichiers : `apps/api/src/inspections/*`, `apps/api/src/storage/private-files*.ts`. Test : `apps/api/test/inspection-photos.spec.ts`.
+
+### F5 — Adresse IP : corrigée
+
+Le relais (`apps/app/app/api/[...path]/route.ts`) passe par `forwardedClientAddress` (`packages/auth/src/client-ip.ts`) :
+- il ne croit `x-real-ip` que sur Vercel ;
+- ailleurs, il prend la dernière entrée de `x-forwarded-for`, celle qu'ajoute le proxy le plus proche ;
+- la nouvelle variable optionnelle `CLIENT_IP_HEADER` permet de choisir un autre en-tête.
+
+La variable `TRUSTED_PROXY` proposée plus haut n'a pas été créée : `CLIENT_IP_HEADER` la remplace. Test : `packages/auth/test/client-ip.spec.ts`.
+
+### F6 — En-têtes de sécurité : corrigée
+
+Dans `apps/app/next.config.ts` :
+- `Content-Security-Policy` minimale : `frame-ancestors 'none'`, `base-uri 'self'`, `object-src 'none'` ;
+- `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` ;
+- `Permissions-Policy` : la caméra n'est autorisée que pour le site lui-même ;
+- `Strict-Transport-Security` ;
+- `poweredByHeader` désactivé.
+
+Reste à faire : une politique stricte pour les scripts, avec des nonces.
+
+### F7 — Un seul secret : corrigée
+
+Nouvelle variable optionnelle `IDENTITY_ENCRYPTION_KEY`, de 32 caractères au moins, déclarée dans `env.validation.ts` et `.env.example`. Sans elle, rien ne change. Avec elle, les nouveaux numéros de pièce sont chiffrés avec cette clé, et les numéros déjà chiffrés restent lisibles.
+
+`identity:secure` rechiffre avec la première clé disponible : `PREVIOUS_IDENTITY_ENCRYPTION_KEY`, sinon `PREVIOUS_BETTER_AUTH_SECRET`, sinon `BETTER_AUTH_SECRET`.
+
+Fichiers : `packages/db/src/identity-crypto.ts`, `apps/api/scripts/secure-identity.ts`. Test : `packages/db/test/identity-crypto.spec.ts`.
+
+### F8 — Membre retiré : rien à corriger dans le code actuel
+
+Lokoto n'a aucune fonction pour retirer un membre, et les routes Better Auth qui le permettaient sont maintenant fermées (voir F1). L'API relit le rôle en base à chaque requête.
+
+Le jour où l'on ajoutera le retrait d'un membre, il faudra aussi supprimer ses sessions.
+
+### F9 — Type de fichier : corrigée
+
+À l'envoi d'une photo d'état des lieux ou d'un logo, l'API lit les premiers octets du fichier pour connaître son vrai type. Les pièces d'identité étaient déjà vérifiées ainsi.
+
+### F10 — Configuration du relais : corrigée
+
+En production, la réponse 502 dit seulement « Le service est momentanément indisponible. »
+
+### F11 — Liens : corrigée
+
+Nouveau fichier `apps/app/lib/safe-href.ts` : seuls les liens `http` et `https` sont acceptés. Il est appliqué :
+- au lien du site web d'une fiche (`record-parts.tsx`) ;
+- aux réseaux sociaux (`lib/social-links.ts`) ;
+- aux sources renvoyées par l'agent (`agent-panel.tsx`), qu'une page web lue par l'agent pourrait piéger ;
+- au lien Google (`google-connection.tsx`).
+
+Test : `apps/app/lib/safe-href.test.ts`.
+
+### F12 — Limite de débit : corrigée en partie
+
+Un utilisateur peut produire au plus 30 documents toutes les 10 minutes : PDF de facture et de contrat, exports CSV des factures et de la rentabilité. Au-delà, l'API répond 429.
+
+Le nouveau fichier `apps/api/src/crm/rate-limit.ts` sert aussi aux quotas de la page publique. Test : `apps/api/test/heavy-work-limit.spec.ts`.
+
+Les envois de fichiers n'ont pas de limite de débit : `multer` limite déjà leur taille et leur nombre.
+
+### F13 — Tables hors cloisonnement : pas de changement
+
+La liste des fournisseurs SSO filtre déjà par agence, et c'est testé. Les routes organisation de Better Auth sont fermées (voir F1). Il reste à écrire les tests d'isolation pour `Member` et `Invitation`.
+
+### Ce qui change pour les utilisateurs et les hébergeurs
+
+- Un gérant ne peut plus déclarer un SSO pour un autre domaine que celui de son adresse e-mail.
+- Les nouvelles photos d'état des lieux ont une adresse interne en `/api/files/...`.
+- Au-delà de 20 demandes en ligne en attente, la page publique invite à appeler l'agence.
+- Deux nouvelles variables optionnelles dans `.env.example` : `IDENTITY_ENCRYPTION_KEY` (avec `PREVIOUS_IDENTITY_ENCRYPTION_KEY`) et `CLIENT_IP_HEADER`.
+
+### Incident pendant les corrections
+
+Sous Windows, dans un dossier OneDrive, `bun install` a laissé une quarantaine de paquets vides dans `node_modules` : Prisma, `nestjs-trpc`, `nuqs`, `eve`, `zod`, `nitro`, etc. Ils ont été recopiés depuis le cache de Bun.
+
+Si l'erreur « Cannot find module '@prisma/client/runtime/client' » ou « prisma/build/index.js » apparaît, relancer `bun install`, ou recopier les paquets depuis `~/.bun/install/cache`.
 
 ---
 
