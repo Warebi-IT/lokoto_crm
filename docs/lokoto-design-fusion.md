@@ -191,8 +191,8 @@ Après la fusion dans `feat/lokoto-v1-design` :
 | `bun run test` | Passe : api 513, app 145, agent 209, telemetry 61, db 56, auth 69, env 17, 0 échec |
 | Construction de production | Passe |
 
-La migration de l'inscription libre (`20270101000000_lokoto_self_sign_up`) n'est pas
-appliquée à Neon : elle attend votre feu vert.
+La migration de l'inscription libre (`20270101000000_lokoto_self_sign_up`) a été appliquée
+à Neon le 26/12/2026, avec votre accord. Prisma confirme que la base est à jour.
 
 Non vérifié : une vraie connexion SSO avec un fournisseur OIDC, et le script
 `auth:generate`, qui ne charge pas le client Prisma généré sous Windows.
