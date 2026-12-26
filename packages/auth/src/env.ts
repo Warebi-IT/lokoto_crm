@@ -63,6 +63,7 @@ export const env = {
 	cookieDomain: optional("AUTH_COOKIE_DOMAIN"),
 	trustedOrigins: [...new Set([...appUrls, apiUrl, authUrl])],
 	isProduction: process.env.NODE_ENV === "production",
+	secureCookies: authUrl.startsWith("https://"),
 } as const;
 
 export function isGoogleConfigured(): boolean {
