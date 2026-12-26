@@ -48,7 +48,7 @@ export default async function InvitationPage({
 		);
 	}
 
-	const copy = screenFor(invitation);
+	const copy = screenFor(invitation, session !== null);
 
 	return (
 		<AuthShell>
@@ -62,12 +62,15 @@ export default async function InvitationPage({
 	);
 }
 
-function screenFor(invitation: {
-	state: string;
-	organizationName: string | null;
-	role: string | null;
-	signedInEmail: string | null;
-}): { title: string; description: string } {
+function screenFor(
+	invitation: {
+		state: string;
+		organizationName: string | null;
+		role: string | null;
+		signedInEmail: string | null;
+	},
+	signedIn: boolean,
+): { title: string; description: string } {
 	const copy = t.team.invitation;
 	const organization = invitation.organizationName ?? "";
 
@@ -75,7 +78,9 @@ function screenFor(invitation: {
 		case "valid":
 			return {
 				title: copy.titre(organization),
-				description: `${copy.roleOffert(t.team.roleName(invitation.role ?? "member"))} ${copy.connectezVous}`,
+				description: signedIn
+					? copy.roleOffert(t.team.roleName(invitation.role ?? "member"))
+					: `${copy.roleOffert(t.team.roleName(invitation.role ?? "member"))} ${copy.connectezVous}`,
 			};
 		case "expired":
 			return { title: copy.expiree, description: copy.expireeAide };

@@ -25,7 +25,12 @@ import { DISABLED_AUTH_PATHS, refuseAuthRequest } from "./guards";
 import { mailConfigured } from "./mail";
 import { resolveActiveOrganization } from "./organization";
 import { GOOGLE_PROVIDER_ID } from "./scopes";
-import { isSafeCallbackURL, mayCreateAccount, signUpOpen } from "./sign-up";
+import {
+	isSafeCallbackURL,
+	mayCreateAccount,
+	nameFromEmail,
+	signUpOpen,
+} from "./sign-up";
 import { notifySignedIn } from "./signed-in";
 import { primaryWorkspaceDomain } from "./workspace";
 
@@ -221,7 +226,12 @@ export const auth = betterAuth({
 						});
 					}
 
-					return { data: user };
+					return {
+						data: {
+							...user,
+							name: user.name?.trim() || nameFromEmail(user.email),
+						},
+					};
 				},
 			},
 		},

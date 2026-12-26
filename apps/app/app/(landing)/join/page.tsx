@@ -50,7 +50,7 @@ export default async function JoinPage() {
 			<AuthShell>
 				<AuthHeading
 					title={t.auth.aucuneEntreprise}
-					description={t.team.sansEntreprise.creerAide}
+					description={t.team.sansEntreprise.creerSeul}
 				/>
 				<Button asChild>
 					<Link href={CREATE_COMPANY_PATH}>{t.team.sansEntreprise.creer}</Link>

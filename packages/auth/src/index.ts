@@ -83,6 +83,7 @@ export {
 	LEGAL_TEXTS_READY,
 	mayCreateAccount,
 	mayCreateOrganization,
+	nameFromEmail,
 	normalizeEmailAddress,
 	safeReturnPath,
 	signUpOpen,

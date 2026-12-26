@@ -1,48 +1,26 @@
+import { signUpOpen } from "@crm/auth";
 import { safeReturnPath } from "@crm/auth/return-path";
-import type { MailboxProviderId } from "@crm/auth/scopes";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { AuthHeading, AuthShell } from "@/components/auth-shell";
+import { SignInMethods } from "@/components/sign-in/sign-in-methods";
 import { t } from "@/lib/i18n";
 import { getSession } from "@/lib/session";
-import { getServerQueryClient, getServerTrpc } from "@/lib/trpc/server";
-import { SocialSignIn } from "./social-sign-in";
-import { type SsoProvider, SsoSignIn } from "./sso-sign-in";
 
 export const metadata: Metadata = {
 	title: t.auth.connexion,
 };
 
-type SignInOptions = {
-	google: boolean;
-	microsoft: boolean;
-	providers: SsoProvider[];
-};
-
-async function signInOptions(): Promise<SignInOptions | null> {
-	try {
-		return await getServerQueryClient().fetchQuery(
-			getServerTrpc().sso.signInOptions.queryOptions(),
-		);
-	} catch (error) {
-		unstable_rethrow(error);
-		console.error("Sign-in: could not read the sign-in options.", error);
-		return null;
-	}
-}
-
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 	return (
 		<AuthShell>
-			<Suspense
-				fallback={
-					<AuthHeading
-						title={t.auth.bonRetour}
-						description={t.auth.connectezVousAvecVotreComptePour}
-					/>
-				}
-			>
+			<AuthHeading
+				title={t.auth.bonRetour}
+				description={t.auth.connectezVousAvecVotreComptePour}
+			/>
+			<Suspense fallback={null}>
 				<SignIn searchParams={searchParams} />
 			</Suspense>
 		</AuthShell>
@@ -52,13 +30,12 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 async function SignIn({
 	searchParams,
 }: Pick<PageProps<"/sign-in">, "searchParams">) {
-	const [session, options, { method, next }] = await Promise.all([
+	const [session, { method, next, error }] = await Promise.all([
 		getSession().catch((error: unknown) => {
 			unstable_rethrow(error);
 			console.error("Sign-in: could not read the session.", error);
 			return null;
 		}),
-		signInOptions(),
 		searchParams,
 	]);
 
@@ -68,47 +45,28 @@ async function SignIn({
 		redirect(returnTo);
 	}
 
-	const configured: MailboxProviderId[] = [];
-	if (options?.google ?? true) configured.push("google");
-	if (options?.microsoft ?? false) configured.push("microsoft");
-
-	const providers = options?.providers ?? [];
-
-	const insisted = configured.find((provider) => provider === method);
-	const showSso = providers.length > 0 && insisted === undefined;
-	const social =
-		insisted !== undefined
-			? [insisted]
-			: providers.length === 0
-				? configured
-				: [];
-
-	if (!showSso && social.length === 0) {
-		return (
-			<>
-				<AuthHeading
-					title={t.auth.aucunMoyenDeConnexion}
-					description={t.auth.aucuneMethodeDeConnexionNEst}
-				/>
-
-				<p className="text-center text-muted-foreground text-sm/5">
-					{t.auth.definissezGoogleClientIdEtGoogle}
-				</p>
-			</>
-		);
-	}
-
 	return (
 		<>
-			<AuthHeading
-				title={t.auth.bonRetour}
-				description={t.auth.connectezVousAvecVotreComptePour}
+			{error ? (
+				<p role="alert" className="rounded-2xl bg-panel p-4">
+					{t.inscription.connexionRefusee}
+				</p>
+			) : null}
+			<SignInMethods
+				returnTo={returnTo}
+				method={typeof method === "string" ? method : undefined}
 			/>
-
-			{showSso ? <SsoSignIn providers={providers} returnTo={returnTo} /> : null}
-			{social.map((provider) => (
-				<SocialSignIn key={provider} provider={provider} returnTo={returnTo} />
-			))}
+			{signUpOpen() ? (
+				<p className="text-muted-foreground">
+					{t.inscription.pasEncoreDeCompte}{" "}
+					<Link
+						href="/inscription"
+						className="font-medium text-primary-text underline-offset-4 hover:underline"
+					>
+						{t.inscription.creerUnCompte}
+					</Link>
+				</p>
+			) : null}
 		</>
 	);
 }

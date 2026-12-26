@@ -58,7 +58,8 @@ export const team = {
 	actionsPour: (nom: string) => `Actions pour ${nom}`,
 	invitation: {
 		titre: (organisation: string) => `Rejoindre ${organisation}`,
-		roleOffert: (role: string) => `Vous êtes invité en tant que ${role}.`,
+		roleOffert: (role: string) =>
+			`Vous êtes invité comme ${role.toLowerCase()}.`,
 		connectezVous:
 			"Connectez-vous avec l’adresse e-mail à laquelle vous avez reçu l’invitation.",
 		seConnecter: "Se connecter pour accepter",
@@ -92,6 +93,8 @@ export const team = {
 		invitationsAide: "Choisissez l’entreprise que vous rejoignez.",
 		rejoindre: (organisation: string) => `Rejoindre ${organisation}`,
 		creer: "Créer mon entreprise",
+		creerSeul:
+			"Votre adresse peut créer l’espace de votre entreprise. Votre équipe vous rejoindra ensuite sur invitation.",
 		creerAide: "Vous pouvez aussi créer l’espace de votre propre entreprise.",
 	},
 };

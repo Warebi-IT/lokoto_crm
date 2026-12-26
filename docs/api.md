@@ -154,8 +154,22 @@ in the database.
   year-long marker insists the gate passed. Cache in the API if cost ever matters.
 - **An unreachable API fails open** (`unknown` lets the request through).
 - **`/sign-in`, `/grant-access`, `/eve` are ungated.** A stranger may read `/sign-in`,
-  `/a/*`, `/conditions` and `/confidentialite`; `/` joins them only when
-  `IS_MARKETING` is set. `/grant-access` only redirects to `/`.
+  `/a/*`, `/inscription`, `/invitation/*`, `/conditions` and `/confidentialite`;
+  `/` joins them only when `IS_MARKETING` is set. `/grant-access` only redirects to `/`.
+- **Sign-up open (`signUpOpen()` from `@crm/auth/sign-up-open`, no database import so
+  the proxy can load it):** a stranger at `/` goes to `/inscription`. A member who opens
+  `/inscription` goes to their agency. Closed, `/inscription` shows the presentation and
+  "Les inscriptions ouvrent bientôt", and `/` goes to `/sign-in` as before.
+- **Return paths:** `/sign-in?next=` takes an internal path checked by `safeReturnPath`;
+  the auth guard refuses any external callback as well.
+- **A person without an agency** lands on `/join`: their pending invitations, else the
+  creation form when I2 allows it (`/inscription/entreprise`), else "Votre compte n’est
+  rattaché à aucune entreprise".
+- **`workspace.firstSteps`** (`team.manage`) feeds the "Premiers pas" card from real rows:
+  a vehicle, the agency profile, a second member or a pending invitation, a verification
+  request. The card hides itself once done and can be hidden per browser.
+- **A code sign-in has no name**: `user.create.before` fills it from the address
+  (`nameFromEmail`) so the greeting and the audit log never show an empty name.
 
 ### The name is also the URL
 

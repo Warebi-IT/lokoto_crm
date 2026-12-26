@@ -95,8 +95,14 @@ export function AccountPanel({ user }: { user: AppUser }) {
 	const workspace = useQuery(trpc.workspace.get.queryOptions());
 	const role = agencyRole(workspace.data?.viewerRole);
 	const firstName = user.name.split(" ")[0] || user.name;
-	const detail = role
-		? `${firstName}, ${AGENCY_ROLE_LABEL[role].toLowerCase()}`
+	const roleName =
+		workspace.data?.viewerRole === "owner"
+			? t.team.roles.owner
+			: role
+				? AGENCY_ROLE_LABEL[role]
+				: null;
+	const detail = roleName
+		? `${firstName}, ${roleName.toLowerCase()}`
 		: firstName;
 
 	return (

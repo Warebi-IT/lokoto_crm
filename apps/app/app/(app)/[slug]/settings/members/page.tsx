@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
 	PageShell,
+	PageShellActions,
 	PageShellContent,
 	PageShellDescription,
 	PageShellHeader,
@@ -35,6 +36,9 @@ export default function MembersSettingsPage({
 						{t.settings.toutesLesPersonnesQuiOntAcces}
 					</PageShellDescription>
 				</PageShellHeading>
+				<Suspense fallback={null}>
+					<InviteAction />
+				</Suspense>
 			</PageShellHeader>
 
 			<PageShellContent className="min-h-0">
@@ -43,6 +47,21 @@ export default function MembersSettingsPage({
 				</Suspense>
 			</PageShellContent>
 		</PageShell>
+	);
+}
+
+async function InviteAction() {
+	await requireSession();
+	const workspace = await getServerQueryClient().fetchQuery(
+		getServerTrpc().workspace.get.queryOptions(),
+	);
+
+	if (!can(workspace.viewerRole, "team.manage")) return null;
+
+	return (
+		<PageShellActions>
+			<InviteDialog organization={workspace.name} />
+		</PageShellActions>
 	);
 }
 
@@ -70,11 +89,6 @@ async function Members({
 	return (
 		<HydrateClient>
 			<div className="flex min-h-0 flex-col gap-8">
-				{manager ? (
-					<div className="flex justify-end">
-						<InviteDialog organization={workspace.name} />
-					</div>
-				) : null}
 				<MembersTable />
 				{manager ? <PendingInvitations /> : null}
 			</div>

@@ -4,8 +4,8 @@ export const ROLE_LABEL: Record<string, string> = {
 	member: "Employé",
 };
 
-export const roleLabel = (role: string | null | undefined) =>
-	ROLE_LABEL[role ?? "member"] ?? ROLE_LABEL.member;
+export const roleLabel = (role: string | null | undefined): string =>
+	ROLE_LABEL[role ?? "member"] ?? "Employé";
 
 export const INVITATION_PENDING_MESSAGE =
 	"Une invitation est déjà en attente pour cette adresse. Renvoyez-la plutôt.";
@@ -30,7 +30,7 @@ export function invitationMail(input: {
 	return {
 		subject: `${input.inviter} vous invite sur Lokoto`,
 		text: [
-			`${input.inviter} vous invite à rejoindre ${input.organization} sur Lokoto, en tant que ${roleLabel(input.role)}.`,
+			`${input.inviter} vous invite à rejoindre ${input.organization} sur Lokoto, comme ${roleLabel(input.role).toLowerCase()}.`,
 			"",
 			`Ouvrez ce lien et connectez-vous avec cette adresse e-mail : ${input.link}`,
 			"",

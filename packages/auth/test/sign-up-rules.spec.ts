@@ -7,7 +7,7 @@ import {
 	roleChangeRefusal,
 } from "../src/organization";
 import { isSafeCallbackURL, safeReturnPath } from "../src/return-path";
-import { signUpOpen } from "../src/sign-up";
+import { nameFromEmail, signUpOpen } from "../src/sign-up";
 
 describe("signUpOpen", () => {
 	it("is closed unless the value is exactly true", () => {
@@ -119,5 +119,15 @@ describe("role rules", () => {
 			"admin",
 			"member",
 		]);
+	});
+});
+
+describe("nameFromEmail", () => {
+	it("turns the address into a readable name when sign-in gave none", () => {
+		expect(nameFromEmail("gerante.nouvelle@agence.sn")).toBe(
+			"Gerante Nouvelle",
+		);
+		expect(nameFromEmail("Awa_Diop+lokoto@exemple.sn")).toBe("Awa Diop");
+		expect(nameFromEmail("221770000000@exemple.sn")).toBe("221770000000");
 	});
 });

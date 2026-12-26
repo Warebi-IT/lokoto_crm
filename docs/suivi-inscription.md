@@ -14,7 +14,7 @@ Branche `feat/lokoto-inscription`, partie de `fix/lokoto-interface-v2-finitions`
 - [x] B. Connexion par code e-mail (serveur ; écrans au lot E)
 - [x] C. Inscription de l'entreprise (serveur, mise en ligne, pages légales ; formulaire au lot E)
 - [x] D. Équipe
-- [ ] E. Interface
+- [x] E. Interface
 
 ## Décisions
 
@@ -44,3 +44,10 @@ Branche `feat/lokoto-inscription`, partie de `fix/lokoto-interface-v2-finitions`
 - Message « Saisissez le code de votre agence » (ancien code d’entreprise) remplacé par « Votre compte n’est rattaché à aucune entreprise. » dans `AuthMiddleware` et `TenantInterceptor`.
 - `auth.e2e.spec.ts` : le `beforeAll` qui démarre toute l’application a maintenant 30 s au lieu des 5 s par défaut. Il dépassait le délai à chaque passage de la suite complète. Aucune assertion n’a changé.
 - Tests du lot D : `apps/api/test/team.spec.ts`, 16 tests (envoi, doublon, quota, renvoi, annulation, autre entreprise, acceptation avec inscription fermée, mauvaise adresse, adresse non vérifiée, expirée, annulée, utilisée, double acceptation, déjà membre, retrait refusé, retrait effectif pour tRPC et fichiers, contrats conservés).
+- Lot E : `/inscription` (présentation, choix du compte, connexion avec `?etape=connexion`), `/inscription/entreprise`, écran du code, `/sign-in` refait sur les mêmes moyens (`SignInMethods`), carte « Premiers pas ». Images des bénéfices : captures WebP de l’agence de démo locale (environ 40 Ko chacune), sans personne réelle.
+- `signUpOpen` est dans `packages/auth/src/sign-up-open.ts`, sans import de la base, pour que `proxy.ts` puisse s’en servir.
+- Un compte créé par code n’a pas de nom : `user.create.before` prend la partie avant « @ » (`nameFromEmail`), pour que l’accueil et le journal d’audit n’affichent jamais un nom vide.
+- Premiers pas : « Inviter un membre » compte comme fait dès qu’une invitation est en attente. Masquage par navigateur (`localStorage`), pas en base : aucune nouvelle colonne.
+- Page d’invitation : une personne déjà connectée ne voit plus « Connectez-vous avec l’adresse… », seulement le rôle proposé.
+- `/join` avec une adresse autorisée : « Votre adresse peut créer l’espace de votre entreprise », sans mention d’une invitation.
+- Google : pas testable en local (aucune application OAuth). Tous les parcours ont été faits avec le code e-mail et une boîte de réception factice (le lanceur local remplace l’envoi Resend par l’écriture dans un fichier).

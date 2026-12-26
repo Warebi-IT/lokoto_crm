@@ -13,6 +13,7 @@
 		"./permissions": "./src/permissions.ts",
 		"./return-path": "./src/return-path.ts",
 		"./scopes": "./src/scopes.ts",
+		"./sign-up-open": "./src/sign-up-open.ts",
 		"./workspace": "./src/workspace.ts"
 	},
 	"scripts": {

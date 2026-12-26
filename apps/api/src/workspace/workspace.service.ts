@@ -82,6 +82,13 @@ export interface Workspace {
 
 export type VerificationField = "phone" | "address" | "registration";
 
+export type FirstSteps = {
+	vehicle: boolean;
+	informations: boolean;
+	member: boolean;
+	miseEnLigne: boolean;
+};
+
 export const REVIEW_NEEDED_MESSAGE =
 	"Ce changement remet votre page publique hors ligne le temps d’une nouvelle vérification par Lokoto.";
 
@@ -209,6 +216,36 @@ export class WorkspaceService {
 			canChangeRoles: canChangeRole(role),
 			agentEnabled: viewer?.agentEnabled ?? false,
 			researchAgent: bridge() !== null,
+		};
+	}
+
+	async firstSteps(): Promise<FirstSteps> {
+		assertAllowed("team.manage", "Les premiers pas sont réservés aux gérants.");
+		const organizationId = requireTenant();
+
+		const [row, vehicles, members, invitations] = await Promise.all([
+			this.db.organization.findUniqueOrThrow({
+				where: { id: organizationId },
+				select: {
+					phone: true,
+					address: true,
+					ninea: true,
+					rccm: true,
+					verificationStatus: true,
+				},
+			}),
+			this.db.vehicle.count(),
+			this.db.member.count({ where: { organizationId } }),
+			this.db.invitation.count({
+				where: { organizationId, status: { in: ["pending", "accepted"] } },
+			}),
+		]);
+
+		return {
+			vehicle: vehicles > 0,
+			informations: verificationMissing(row).length === 0,
+			member: members > 1 || invitations > 0,
+			miseEnLigne: row.verificationStatus !== "NON_DEMANDEE",
 		};
 	}
 

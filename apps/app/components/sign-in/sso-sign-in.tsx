@@ -29,7 +29,7 @@ export function SsoSignIn({
 		const { error } = await signIn.sso({
 			providerId,
 			callbackURL: `${origin}${returnTo}`,
-			errorCallbackURL: `${origin}/sign-in`,
+			errorCallbackURL: `${origin}/sign-in?next=${encodeURIComponent(returnTo)}`,
 		});
 
 		if (error) {

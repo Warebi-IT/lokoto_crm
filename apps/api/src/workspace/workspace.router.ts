@@ -91,6 +91,12 @@ export class WorkspaceRouter {
 	}
 
 	@Query()
+	@UseMiddlewares(AuthMiddleware)
+	async firstSteps() {
+		return this.workspace.firstSteps();
+	}
+
+	@Query()
 	@UseMiddlewares(UserMiddleware)
 	async membership(@Ctx() ctx: UserTrpcContext) {
 		return this.workspace.membership(ctx.user.id);

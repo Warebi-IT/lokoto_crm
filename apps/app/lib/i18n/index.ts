@@ -21,6 +21,7 @@ import { fleet } from "./fr/fleet";
 import { handover } from "./fr/handover";
 import { home } from "./fr/home";
 import { indicators } from "./fr/indicators";
+import { inscription } from "./fr/inscription";
 import { legal } from "./fr/legal";
 import { marketplace } from "./fr/marketplace";
 import { navigation } from "./fr/navigation";
@@ -74,6 +75,7 @@ export const fr = {
 	verification,
 	legal,
 	team,
+	inscription,
 } as const;
 
 export const t = fr;

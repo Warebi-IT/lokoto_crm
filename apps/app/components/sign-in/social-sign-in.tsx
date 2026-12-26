@@ -39,7 +39,7 @@ export function SocialSignIn({
 		const { error } = await signIn.social({
 			provider,
 			callbackURL: `${origin}${returnTo}`,
-			errorCallbackURL: `${origin}/sign-in`,
+			errorCallbackURL: `${origin}/sign-in?next=${encodeURIComponent(returnTo)}`,
 		});
 
 		if (error) fail(error.message);

@@ -4,20 +4,11 @@ import { isWorkspaceEmail } from "./workspace";
 
 export { LEGAL_TEXTS_READY, TERMS_VERSION } from "./legal";
 
-import { LEGAL_TEXTS_READY } from "./legal";
+import { signUpOpen } from "./sign-up-open";
+
+export { signUpOpen };
 
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
-type SignUpEnv = { SIGN_UP_OPEN?: string; NODE_ENV?: string };
-
-export function signUpOpen(
-	env: SignUpEnv = process.env,
-	legalReady: boolean = LEGAL_TEXTS_READY,
-): boolean {
-	if (env.SIGN_UP_OPEN !== "true") return false;
-
-	return env.NODE_ENV !== "production" || legalReady;
-}
 
 export function normalizeEmailAddress(email: string | null | undefined) {
 	return (email ?? "").trim().toLowerCase();
@@ -55,3 +46,17 @@ export async function mayCreateAccount(
 }
 
 export { isSafeCallbackURL, safeReturnPath } from "./return-path";
+
+export function nameFromEmail(email: string | null | undefined): string {
+	const local = normalizeEmailAddress(email).split("@")[0] ?? "";
+	const words = local
+		.replace(/\+.*$/, "")
+		.split(/[._-]+/)
+		.filter((word) => /\p{L}/u.test(word));
+
+	if (words.length === 0) return local || "Lokoto";
+
+	return words
+		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+		.join(" ");
+}
