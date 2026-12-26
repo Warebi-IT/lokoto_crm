@@ -144,12 +144,13 @@ démonstration du script de remplissage n'y figure donc pas.
 | `bun run test` | Passe : api 456, app 141, agent 209, telemetry 61, db 54, auth 32, env 17, soit 970 tests, 0 échec |
 | Construction de production | Passe |
 
-### Corrections de sécurité (`0e1ba1e`)
+### Corrections de sécurité (`e0a5b3b`)
 
-Branche locale `fix/lokoto-securite`. Elle corrige les failles F1 à F13 de
+Branche `fix/lokoto-securite` (`0e1ba1e`), fusionnée par `e0a5b3b` après l'inscription
+libre de la session design (`b4a1902`). La branche est poussée sur `origin` ; son
+dernier commit est `4a1781a`. Elle corrige les failles F1 à F13 de
 [l'audit de sécurité](audit-securite.md), où chaque faille est détaillée dans la
-partie « Corrections du 26 décembre 2026 ». Ce travail sera regroupé avec celui de la
-session design avant d'être poussé, et le commit final sera ajouté ici.
+partie « Corrections du 26 décembre 2026 ».
 
 | Faille | État |
 | --- | --- |
@@ -161,8 +162,11 @@ session design avant d'être poussé, et le commit final sera ajouté ici.
 
 En corrigeant F1, une autre faille est apparue : les routes Better Auth du SSO et de
 l'organisation (retirer un membre, changer un rôle, supprimer l'agence) pouvaient être
-appelées depuis le navigateur sans les règles de rôle de Lokoto. Le navigateur reçoit
-maintenant un refus 403 sur ces routes.
+appelées depuis le navigateur sans les règles de rôle de Lokoto. Après la fusion, deux
+protections les ferment : le garde de la session design (`packages/auth/src/guards.ts`,
+réponse 404, ou 403 pour le SSO quand l'inscription est ouverte) et le refus des appels
+venus du navigateur (403). Quand l'inscription est ouverte, toute configuration SSO
+est refusée ; sinon, seul le domaine de l'adresse du gérant est accepté.
 
 Ni migration, ni écriture dans Neon. Mises à jour : `next` 16.4.6, `better-auth` et
 `@better-auth/sso` 1.7.32, et des versions imposées à la racine pour plusieurs
@@ -178,6 +182,17 @@ Vérifications faites sur une base Postgres locale de test :
 | `bun run test` | Passe : api 472, app 143, agent 209, telemetry 61, db 56, auth 38, env 17, soit 996 tests, 0 échec |
 | Construction de production | Passe |
 | Biome | Passe sur les fichiers modifiés |
+
+Après la fusion dans `feat/lokoto-v1-design` :
+
+| Vérification | Résultat |
+| --- | --- |
+| `bun run check-types` | Passe, 13 tâches sur 13 |
+| `bun run test` | Passe : api 513, app 145, agent 209, telemetry 61, db 56, auth 69, env 17, 0 échec |
+| Construction de production | Passe |
+
+La migration de l'inscription libre (`20270101000000_lokoto_self_sign_up`) n'est pas
+appliquée à Neon : elle attend votre feu vert.
 
 Non vérifié : une vraie connexion SSO avec un fournisseur OIDC, et le script
 `auth:generate`, qui ne charge pas le client Prisma généré sous Windows.

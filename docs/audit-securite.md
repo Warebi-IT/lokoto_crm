@@ -4,7 +4,7 @@ Date : 26 décembre 2026. Branche auditée : `feat/lokoto-v1-design` (commit `e0
 
 Ce document décrit les failles trouvées en lisant le code, puis la façon de corriger chacune. Aucun code n'a été modifié pour cet audit. Aucun test d'attaque n'a été lancé contre la base Neon.
 
-Les corrections faites ensuite sont décrites à la fin du document, dans « Corrections du 26 décembre 2026 » (branche `fix/lokoto-securite`, commit `0e1ba1e`).
+Les corrections faites ensuite sont décrites à la fin du document, dans « Corrections du 26 décembre 2026 » (fusionnées dans `feat/lokoto-v1-design` par le commit `e0a5b3b`).
 
 ## Résumé
 
@@ -266,7 +266,7 @@ Deux conséquences :
 
 ## Corrections du 26 décembre 2026
 
-Branche locale `fix/lokoto-securite`, commit `0e1ba1e`, partie de `feat/lokoto-v1-design` (`e0da645`). Ce travail sera regroupé avec celui de la session design, puis poussé. Le commit final sera ajouté ici.
+Les corrections ont été faites sur la branche `fix/lokoto-securite` (commit `0e1ba1e`). Elles sont fusionnées dans `feat/lokoto-v1-design` par le commit `e0a5b3b`, avec l'inscription libre de la session design (`b4a1902`). La branche est poussée sur `origin` ; son dernier commit est `4a1781a`.
 
 Les corrections ont été vérifiées sur une base Postgres locale de test, jamais sur Neon. Il n'y a aucune migration de base de données, et rien n'a été écrit dans Neon.
 
@@ -276,6 +276,16 @@ Les corrections ont été vérifiées sur une base Postgres locale de test, jama
 | `bun run test` | Passe : api 472, app 143, agent 209, telemetry 61, db 56, auth 38, env 17, soit 996 tests, 0 échec |
 | Construction de production du site | Passe |
 | Biome | Passe sur les fichiers modifiés |
+
+Mêmes vérifications après la fusion dans `feat/lokoto-v1-design`, sur la base locale de test :
+
+| Vérification | Résultat |
+| --- | --- |
+| `bun run check-types` | Passe, 13 tâches sur 13 |
+| `bun run test` | Passe : api 513, app 145, agent 209, telemetry 61, db 56, auth 69, env 17, 0 échec |
+| Construction de production | Passe |
+
+Avec Better Auth 1.7.32, `disabledPaths`, le garde et `updateAccountOnSignIn: false` fonctionnent. Les 69 tests de `packages/auth` passent, dont `sign-in-scopes.integration.spec.ts`.
 
 ### F1 — SSO : corrigée
 
@@ -289,9 +299,15 @@ Corrections :
 - `/api/auth/sso/register`, `update-provider` et `delete-provider` ;
 - toutes les routes `/api/auth/organization/*` : retirer un membre, changer un rôle, inviter, supprimer l'agence.
 
-Elles répondent maintenant 403 quand l'appel vient du navigateur. L'API peut toujours les appeler elle-même, et le site ne s'en servait pas.
+Ces routes sont maintenant fermées par deux protections :
+- La session design les désactive (`disabledPaths` et un garde `onRequest`, dans `packages/auth/src/guards.ts`). Elles répondent 404, ou 403 pour la gestion SSO quand l'inscription est ouverte.
+- Les corrections de sécurité refusent en plus tout appel direct venu du navigateur, avec une réponse 403 (`hooks.before`).
 
-Tests : `apps/api/test/sso.spec.ts`, `apps/api/test/sso-direct.spec.ts`, `packages/auth/test/sso-domains.spec.ts`.
+L'API peut toujours les appeler elle-même, et le site ne s'en servait pas.
+
+Depuis la fusion, `apps/api/src/sso/sso.service.ts` refuse toute configuration SSO quand l'inscription est ouverte. C'est une règle de la session design. Quand l'inscription est fermée, les règles de domaine décrites plus haut s'appliquent.
+
+Tests : `apps/api/test/sso.spec.ts`, `apps/api/test/sso-direct.spec.ts` (qui accepte 403 ou 404), `packages/auth/test/sso-domains.spec.ts`.
 
 Non testé de bout en bout : une vraie connexion SSO avec un fournisseur OIDC.
 
