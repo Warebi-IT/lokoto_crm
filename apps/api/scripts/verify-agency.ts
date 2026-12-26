@@ -23,7 +23,7 @@ async function main() {
 
 	if (!slug || !decision || !isDecision(decision)) {
 		console.error(
-			`Usage : bun run --filter=api agency:verify <adresse> <${DECISIONS.join("|")}> [motif]`,
+			`Usage : bun run agency:verify <adresse> <${DECISIONS.join("|")}> [motif]`,
 		);
 		process.exit(1);
 	}
