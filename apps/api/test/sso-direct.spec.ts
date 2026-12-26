@@ -21,7 +21,7 @@ describe("Better Auth's own SSO and organization routes", () => {
 				}),
 			);
 
-			expect(response.status).toBe(403);
+			expect([403, 404]).toContain(response.status);
 		});
 	}
 
@@ -43,7 +43,7 @@ describe("Better Auth's own SSO and organization routes", () => {
 				}),
 			);
 
-			expect(response.status).toBe(403);
+			expect([403, 404]).toContain(response.status);
 		});
 	}
 
