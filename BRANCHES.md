@@ -1,13 +1,13 @@
 # Branches supprimées
 
-Rangement du 27/12/2026. Il reste quatre branches sur GitHub : `main`, `dev`, `dev-v1` et
-`documentation`.
+Rangement du 27/12/2026. Il reste six branches sur GitHub : `main`, `dev`, `dev-v1`, `documentation`, et deux
+branches gardées à la demande de Moussa, `lokoto_migration` et `test_youssoupha`.
 
 Rien n'est perdu :
 
-- les 17 premières branches sont entièrement contenues dans `dev-v1` : leurs commits y sont
+- les 16 premières branches sont entièrement contenues dans `dev-v1` : leurs commits y sont
   toujours ;
-- les 4 dernières ont des commits absents de `dev-v1`. Une étiquette `archive/<nom>` garde
+- les 3 dernières ont des commits absents de `dev-v1`. Une étiquette `archive/<nom>` garde
   chacune d'elles sur GitHub.
 
 Pour recréer une branche, lancez la commande de sa ligne depuis un clone à jour
@@ -31,8 +31,6 @@ Pour recréer une branche, lancez la commande de sa ligne depuis un clone à jou
 | `fix/lokoto-interface-v2-finitions` | `8fe3274` docs: interface v2 report covers the finitions, captures redone on the fresh demo | 25/12/2026 | Moussa | Entièrement contenue dans `dev-v1` | `git push origin 8fe32748d8a4b45209e27af8fe91fc7808fbe423:refs/heads/fix/lokoto-interface-v2-finitions` |
 | `fix/tenant-isolation` | `03d2771` fix: stop one agency acting on another agency's records | 23/12/2026 | Moussa | Entièrement contenue dans `dev-v1` | `git push origin 03d2771890bca0555cbe0ea66f931450abb90495:refs/heads/fix/tenant-isolation` |
 | `design` | `6327981` feat(vehicle-catalog-importer): implement vehicle catalog importer with S3 integration and API for vehicle models | 20/09/2026 | yann-furrer | Travail de Yann, entièrement contenu dans `dev-v1` | `git push origin 63279813b456575139c0a344e41d3dca292712d4:refs/heads/design` |
-| `lokoto_migration` | `5adb7d7` feat: add vehicle damage annotation editor component | 13/09/2026 | yann-furrer | Travail de Yann, entièrement contenu dans `dev-v1` | `git push origin 5adb7d7658dfa7e5ae062cb9df3a84d6b1146677:refs/heads/lokoto_migration` |
 | `docs/lokoto-v1-gap-audit` | `a6c30f3` docs: describe multi-agency behaviour and audit the gap with the V1 specification | 23/12/2026 | Moussa | Ancienne version de documents mis à jour depuis sur `documentation` | `git push origin archive/docs/lokoto-v1-gap-audit:refs/heads/docs/lokoto-v1-gap-audit` |
-| `test_youssoupha` | `efce61a` test Youssoupha | 20/09/2026 | youssoupha-marega | Un fichier de test d'une ligne | `git push origin archive/test_youssoupha:refs/heads/test_youssoupha` |
 | `release` | `d585dc3` Merge pull request #90 from trycompai/main | 08/08/2026 | Lewis Carhart | Branche du projet d'origine : 7 fusions et un changement de version | `git push origin archive/release:refs/heads/release` |
 | `release-please--branches--main--components--crm` | `64a5b46` chore(main): release 1.6.0 | 11/10/2026 | github-actions[bot] | Créée par un robot : numéro de version et journal des changements. Peut réapparaître seule | `git push origin archive/release-please--branches--main--components--crm:refs/heads/release-please--branches--main--components--crm` |
