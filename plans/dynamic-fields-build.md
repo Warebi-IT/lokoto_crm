@@ -3,7 +3,7 @@
 Build instructions for the agent implementing dynamic fields on companies,
 contacts and deals.
 
-[`dynamic-fields.md`](./dynamic-fields.md) is the **design record** — it owns the
+[`dynamic-fields.md`](dynamic-fields.md) is the **design record** — it owns the
 schema and the reasoning behind every decision. This document is the **build
 order**: what to type, where, and in what sequence. Where they disagree, the
 design doc wins on *why* and this one wins on *how*.
@@ -22,14 +22,14 @@ Two constraints govern everything below.
 
 | Before touching | Read |
 | --- | --- |
-| Anything | [`AGENTS.md`](../../AGENTS.md), [`design.md`](../design.md), [`dynamic-fields.md`](./dynamic-fields.md) |
-| `apps/api` | [`api.md`](../api.md), `.agents/skills/nestjs-trpc/SKILL.md` |
+| Anything | [`AGENTS.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/AGENTS.md), [`design.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/design.md), [`dynamic-fields.md`](dynamic-fields.md) |
+| `apps/api` | [`api.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/api.md), `.agents/skills/nestjs-trpc/SKILL.md` |
 | `packages/db` | `.agents/skills/prisma-database-setup/SKILL.md` |
 | `apps/app` | `apps/app/AGENTS.md` → then the relevant guide in `apps/app/node_modules/next/dist/docs/01-app/` |
 | URL state | `.agents/skills/nuqs/SKILL.md` |
 | Any UI | `.agents/skills/shadcn/SKILL.md` and `rules/styling.md`, `rules/composition.md`, `rules/forms.md` |
 | `apps/agent` | `.agents/skills/eve/SKILL.md` → then `apps/agent/node_modules/eve/docs/README.md` |
-| A telemetry event | [`telemetry.md`](../telemetry.md) |
+| A telemetry event | [`telemetry.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/telemetry.md) |
 
 ## 1. The design
 
@@ -55,7 +55,7 @@ Every user-visible string is in §7. They are final.
 
 ## 2. Schema
 
-Copy the Prisma models from **[`dynamic-fields.md` §3](./dynamic-fields.md)**
+Copy the Prisma models from **[`dynamic-fields.md` §3](dynamic-fields.md)**
 verbatim — `FieldEntity`, `FieldType`, `FieldDefinition`, `FieldOption`,
 `FieldValue`. That section also explains why values are typed columns rather than
 JSON, why one value table carries three nullable FKs, and why `key` is immutable.
@@ -69,7 +69,7 @@ On top of that:
 - Add the back-relations on `Company`, `Contact` and `Deal`
   (`fieldValues FieldValue[]`).
 - `agentFilled Boolean @default(true)` — the default is the feature. See
-  [`dynamic-fields.md` §5](./dynamic-fields.md).
+  [`dynamic-fields.md` §5](dynamic-fields.md).
 - No `organizationId`. Single tenant.
 
 ## 3. `@crm/db/fields` — the shared core
@@ -344,7 +344,7 @@ Each phase ends green — typecheck, lint, tests — before the next begins.
 ## 10. Decisions already made — do not relitigate
 
 - Agent-first: `agentFilled` defaults true, the brief sits above the type in the
-  editor, and only manual fields are badged. [`dynamic-fields.md` §5](./dynamic-fields.md).
+  editor, and only manual fields are badged. [`dynamic-fields.md` §5](dynamic-fields.md).
 - Archive over delete for definitions, with delete kept as a separate loud action.
 - Standard fields appear in the list, reorderable and hideable, never deletable.
 - Custom fields render inline in DETAILS with no grouping of their own.

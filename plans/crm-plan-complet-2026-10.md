@@ -6,8 +6,8 @@ object; Contacts and Deals hang off them; everything that happens is an
 [Context.dev](https://docs.context.dev) rather than typed by a human.
 
 This is the build plan: decisions, data model, contracts, conventions and
-phased delivery. Read it with [`AGENTS.md`](../AGENTS.md),
-[`design.md`](./design.md) and [`api.md`](./api.md).
+phased delivery. Read it with [`AGENTS.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/AGENTS.md),
+[`design.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/design.md) and [`api.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/api.md).
 
 ---
 

@@ -5,10 +5,10 @@ research, how hard, when to look again, and how sure it is. Every claim it
 writes carries its evidence; the contact sheet shows the person, the background,
 and how much of it to believe — live, while the agent works.
 
-Read it with [`AGENTS.md`](../../AGENTS.md), [`api.md`](../api.md),
-[`design.md`](../design.md), [`crm-plan.md`](./crm-plan.md),
-[`gmail-calendar-plan.md`](./gmail-calendar-plan.md) and
-[`people-enrichment-agent.md`](./people-enrichment-agent.md), which is v1 and
+Read it with [`AGENTS.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/AGENTS.md), [`api.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/api.md),
+[`design.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/design.md), [`crm-plan.md`](crm-plan-premier-jet-2026-07.md),
+[`gmail-calendar-plan.md`](gmail-calendar-plan.md) and
+[`people-enrichment-agent.md`](people-enrichment-agent.md), which is v1 and
 whose §0 findings still hold. Conventions there are assumed, not repeated.
 
 **Two rules from the top, and everything below obeys them:**

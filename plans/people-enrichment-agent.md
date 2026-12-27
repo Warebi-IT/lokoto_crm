@@ -3,9 +3,9 @@
 An [eve](https://eve.dev/docs) agent that works out who the people in the CRM
 actually are, using real profile data rather than inference.
 
-Read it with [`AGENTS.md`](../../AGENTS.md), [`api.md`](../api.md),
-[`design.md`](../design.md) and
-[`gmail-calendar-plan.md`](./gmail-calendar-plan.md), whose sync is what puts
+Read it with [`AGENTS.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/AGENTS.md), [`api.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/api.md),
+[`design.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/design.md) and
+[`gmail-calendar-plan.md`](gmail-calendar-plan.md), whose sync is what puts
 these contacts in the CRM in the first place.
 
 ---

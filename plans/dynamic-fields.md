@@ -10,11 +10,11 @@ document is the half Paper cannot hold: the model, the API and the agent.
 
 This document is the design record — what we decided and why. The build order —
 files, procedures, component mapping, phases — is
-[`dynamic-fields-build.md`](./dynamic-fields-build.md), which points back here
+[`dynamic-fields-build.md`](dynamic-fields-build.md), which points back here
 for the schema in §3 rather than copying it.
 
-Read it with [`AGENTS.md`](../../AGENTS.md), [`api.md`](../api.md) and
-[`design.md`](../design.md).
+Read it with [`AGENTS.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/AGENTS.md), [`api.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/api.md) and
+[`design.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/design.md).
 
 ---
 

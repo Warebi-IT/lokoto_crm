@@ -11,8 +11,8 @@ be built:
    two-way thread with a new domain creates the company and the contact, so
    nobody types what Google already knows.
 
-Read it with [`AGENTS.md`](../../AGENTS.md), [`api.md`](../api.md),
-[`design.md`](../design.md) and [`crm-plan.md`](../crm-plan.md). The conventions
+Read it with [`AGENTS.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/AGENTS.md), [`api.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/api.md),
+[`design.md`](https://github.com/Warebi-IT/lokoto_crm/blob/dev-v1/docs/design.md) and [`crm-plan.md`](crm-plan-complet-2026-10.md). The conventions
 there are assumed, not repeated: single tenant, tRPC as the data surface,
 services throw `HttpException`, freshness via `useCrmCache()`, all UI from
 `/packages/ui`.

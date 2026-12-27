@@ -149,7 +149,7 @@ démonstration du script de remplissage n'y figure donc pas.
 Branche `fix/lokoto-securite` (`0e1ba1e`), fusionnée par `e0a5b3b` après l'inscription
 libre de la session design (`b4a1902`). La branche est poussée sur `origin` ; son
 dernier commit est `4a1781a`. Elle corrige les failles F1 à F13 de
-[l'audit de sécurité](audit-securite.md), où chaque faille est détaillée dans la
+[l'audit de sécurité](../audits/audit-securite.md), où chaque faille est détaillée dans la
 partie « Corrections du 26 décembre 2026 ».
 
 | Faille | État |
