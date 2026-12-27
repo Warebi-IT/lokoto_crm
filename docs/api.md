@@ -60,7 +60,8 @@ What the extension does **not** cover, so the service has to:
 - **Nested writes and nested reads are not rewritten**, and neither is `$queryRaw`: put
   `requireTenant()` in the SQL.
 
-Several services do not yet do this; `docs/lokoto-v1-ecarts.md` lists them.
+Several services do not yet do this; [`lokoto-v1-ecarts.md`](https://github.com/Warebi-IT/lokoto_crm/blob/documentation/specifications/lokoto-v1-ecarts.md),
+on the `documentation` branch, lists them.
 
 ### Membership and the active agency
 
