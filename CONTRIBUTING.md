@@ -64,39 +64,30 @@ A few things that trip people up:
 
 ## Shipping a change
 
-**Start from `main`, which is not the default branch.** `release` is the default so that a plain
-clone runs the last tagged release; the only things that ever merge into it are the two release
-pull requests below. Run `git switch main && git pull` before you branch. If you open a pull request
-by hand, pass `--base main`; one opened against `release` is retargeted to `main` automatically, so
-this costs you a comment rather than a rebase.
+**Start from `dev-v1`.** It holds all of the V1. Run `git switch dev-v1 && git pull` before you
+branch, give the branch one subject (`feat/...` or `fix/...`), and delete it once it is merged. If
+you open a pull request by hand, pass `--base dev-v1`. Reports, audits, mock-ups and screenshots go
+on the `documentation` branch, never on `dev-v1`. `dev` holds the code that is live today.
 
-Push a branch and the rest is mechanical. There are exactly three things you click, and every one
-of them is a pull request — neither `main` nor `release` accepts a direct push.
+Push a branch and the rest is mechanical. Nobody pushes directly to `main`.
 
 ```
-push a branch ──▶ PR opens by itself, titled from the diff
+push a branch ──▶ PR into dev-v1 opens by itself, titled from the diff
                         │
                   CI runs, and the title follows the diff as you push
                         │
-                  ◀── click 1: squash into main
-                        │
-        two pull requests open, and stay open, together
-          `chore(main): release 0.2.0` ──▶ main
-          `release: promote main` ──▶ release
-                        │
-        ◀── click 2: the release PR — tag, notes, CHANGELOG.md
-                        │
-        ◀── click 3: the promotion PR — `release` moves up
+                  ◀── squash into dev-v1
 ```
 
-**Pushing any branch that isn't `main` or `release` opens a pull request into `main`.** You do not
+**Pushing any branch other than `main`, `dev`, `dev-v1`, `documentation` or `release` opens a pull
+request into `dev-v1`.** You do not
 create it, and re-pushing does not create a second one. If you close it on purpose it stays closed.
 It opens ready for review rather than as a draft, because there is no longer anything you have to do
 to it before it is reviewable — convert it to a draft yourself if you want the checks to leave you
 alone while you work.
 
 **The pull request title is the release note.** The repo squashes, so the title becomes the commit
-subject on `main`, and that subject is the line somebody reads in the changelog six months from now.
+subject on `dev-v1`, and that subject is the line somebody reads in the changelog six months from now.
 It has to be a [Conventional Commit](https://www.conventionalcommits.org/) — `feat(api): …`,
 `fix(db): …`.
 
@@ -126,11 +117,10 @@ because the squashed commit body is left empty on purpose — the title is the w
 
 ## Releases
 
-Nothing is released by merging to `main`, and nothing is pushed to `release` by hand. Both branches
-only ever move through a pull request, and shipping is two of them.
+Nothing is released by merging to `main`. A release is a pull request of its own.
 
-Both open as soon as something lands on `main`, and both stay open and up to date until you use
-them — so the version you are about to cut is readable *before* you decide to ship it.
+It opens as soon as something lands on `main`, and stays open and up to date until you use it — so
+the version you are about to cut is readable *before* you decide to ship it.
 
 **The release pull request — `chore(main): release 0.2.0`, into `main`.**
 [release-please](https://github.com/googleapis/release-please) accumulates every releasable commit
@@ -138,23 +128,12 @@ into this one. Merging it writes `CHANGELOG.md`, bumps the version, tags `v0.2.0
 GitHub Release. The notes are reviewable before they are public, and a stack of merges is one
 release rather than five.
 
-**The promotion pull request — `release: promote main`, into `release`.** Its body is the list of
-commits `release` does not have yet, so it is a standing answer to "what is waiting to ship".
-**Merge it with a merge commit, not a squash** — `release` only permits that method, because a
-squash would give `release` a commit of its own and the tags on `main` would stop being ancestors
-of what you shipped.
-
-**Merge the release one first.** Then the tag sits on a commit the promotion carries over, and
-`release` gets the code and its version together. The other order still works — it just ships
-untagged code and leaves the bump for the next promotion.
-
 Three consequences worth knowing:
 
 - **A release PR with nothing in it is not a bug.** A run of `chore:` and `test:` commits bumps
   nothing, so no PR appears. That is the type doing its job.
-- **Neither automated PR runs CI.** A PR opened by `GITHUB_TOKEN` cannot trigger workflows — that is
-  GitHub's own loop guard, not something to work around. The promotion PR does not care, because
-  `release` has no required checks and the code was already green on `main`. The release PR targets
+- **The release PR does not run CI.** A PR opened by `GITHUB_TOKEN` cannot trigger workflows — that
+  is GitHub's own loop guard, not something to work around. The release PR targets
   `main`, which does have them, so **an admin merges it past the missing checks** — safe, because it
   only ever touches `CHANGELOG.md`, the root `version` and the manifest, none of which CI can judge.
 - **`AUTOMATION_TOKEN` removes that click.** A PAT or GitHub App token in that secret makes the
@@ -162,7 +141,7 @@ Three consequences worth knowing:
   `GITHUB_TOKEN`. A branch you push yourself never needed it — your own push triggers CI and the
   auto-opened PR inherits the result.
 
-`main` is expected to be green when it is promoted, and the thing that guarantees that is **branch
+`main` is expected to be green when it is released, and the thing that guarantees that is **branch
 protection requiring the `check-types, lint, test` and `conventional commit` checks** — not the
 release workflow, which cannot wait on a run in another workflow.
 

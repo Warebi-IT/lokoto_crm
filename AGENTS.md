@@ -41,6 +41,14 @@ rules and skills you read.
   installed version. Read the relevant guide before writing eve code rather than
   working from memory — guessing typechecks, builds, and then behaves differently.
 
+## Branches
+
+- All new work starts from `dev-v1` and goes back into it.
+- One branch per subject, `feat/...` or `fix/...`, deleted once it is merged.
+- Reports, audits, mock-ups and screenshots go on the `documentation` branch,
+  never on `dev-v1`.
+- Nobody pushes directly to `main`.
+
 ## Design
 
 @docs/design.md
